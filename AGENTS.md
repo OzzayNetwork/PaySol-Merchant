@@ -1,6 +1,8 @@
 # AGENTS.md - PaySol Tenant App (Vue)
 
 > **New here? Read `PAYSOL.md` first:** what PaySol is, who it is for, the scope we are building, and this repository's part in it.
+>
+> **Designing or changing a feature? Read `PLAYBOOK.md`:** the product and behavioural design playbook (Kelvin, 27 Nov 2026): why we build what we build, the experience to create, the EAST test, the feature checklist (§14) and how to present decisions (§15). Same file in every PaySol repo; it complements this file, it doesn't replace it.
 
 Rules for anyone, person or AI agent, working on this app. The goal: every screen should look
 and read as if Kelvin wrote it, and any agent opening this folder should know what the app is,

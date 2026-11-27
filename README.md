@@ -6,6 +6,7 @@ each person's role decides which parts they see.
 
 > **New here (person or AI agent)? Read in this order:**
 > 0. `PAYSOL.md`: what PaySol is, the problem, the wedge, the projects and the full feature scope (§6).
+> 0a. `PLAYBOOK.md`: the product and behavioural design playbook — read before designing or changing a feature (Kelvin, 27 Nov 2026).
 > 1. This README: what the app is, where it stands (§3), what is left (§4), which APIs exist and which this app uses (§8, §9).
 > 2. `AGENTS.md`: how to write code here so it reads like Kelvin's.
 > 3. The backend's `README.md`, `AGENTS.md` and Postman collection for every endpoint's exact shape.
@@ -369,6 +370,7 @@ same date in the backend README.
 - **Look:** document palettes darken a brand colour that is too light for white text to the nearest readable shade (`utils/brandColors.js` `readableOnWhite`, 4.5:1; `utils/documentPalettes.js`); the brand fallback colour is PaySol green `#157A60` (Sidebar, Choose business); Business Details shows its header stats from xl only and its tab row scrolls (new `custom.css` section "Scrollable tab row", `.nav-tabs-scroll`) instead of clipping the last tabs at 1024 px; invoice templates' `<img src="">` placeholders (each reloaded the page) are icons.
 - **Business Details:** the header shows the county from `ward.county`; the address pickers fill from the business's ward ids instead of calling `/geo/locate` with a ward id (422).
 - **Branch-aware:** the Receipts export offers Email to owners and managers only, with plain messages for 403 and 429 (5 a minute); the shift store offers only the person's own branches (`/auth/me` branches); the Staff forms say managers see every branch.
+- **`PLAYBOOK.md`** added (product and behavioural design playbook, same file in every repo), with a pointer in `AGENTS.md` and this README's reading list.
 - **Checked** in the browser at 1024 px as the Arsenal test owner (temporary proxy, removed; signed out). Build passes.
 
 ### 26 Nov 2026 - Unified 3-Panel Document Preview & Designer
