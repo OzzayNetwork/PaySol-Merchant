@@ -27,6 +27,9 @@ export const useShiftStore = defineStore("shift", {
     activeShiftId: (state) => state.activeShift?.id ?? null,
     activeShiftNumber: (state) => state.activeShift?.shift_number ?? "",
     openingFloat: (state) => state.activeShift?.opening_float ?? 0,
+    // Sales so far on this shift (GET /shifts/current: total_sales_amount / _count), 27 Nov 2026
+    salesTotal: (state) => Number(state.activeShift?.total_sales_amount ?? 0),
+    salesCount: (state) => Number(state.activeShift?.total_sales_count ?? 0),
     activeMembersCount: (state) => state.activeShift?.active_members_count ?? 0,
     activeMembers: (state) => state.activeShift?.active_members ?? [],
   },
@@ -37,7 +40,11 @@ export const useShiftStore = defineStore("shift", {
       try {
         const authStore = useAuthStore();
         const res = await branchesApi.list();
-        this.branches = res.data?.data || res.data || [];
+        const all = res.data?.data || res.data || [];
+        // Only branches this person may work in (/auth/me branches): the API answers 403
+        // for any other branch_id (27 Nov 2026). Owners and managers get them all.
+        const allowed = (authStore.accessibleBranches || []).map((b) => Number(b.id));
+        this.branches = allowed.length ? all.filter((b) => allowed.includes(Number(b.id))) : all;
         if (authStore.activeBranchId && this.branches.some((b) => Number(b.id) === Number(authStore.activeBranchId))) {
           this.selectedBranchId = Number(authStore.activeBranchId);
         } else if (!this.selectedBranchId && this.branches.length > 0) {

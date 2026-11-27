@@ -1,10 +1,10 @@
 <template>
     <div class="bill-container">
         <button class="print-btn d-none" @click="handlePrint">
-            <img src="" alt="Printer Icon">
+            <i class="mdi mdi-printer" aria-label="Print"></i>
         </button>
         <button class="print-btn email-doc d-none" title="send On Email">
-            <img src="" alt="Printer Icon">
+            <i class="mdi mdi-email-outline" aria-label="Email"></i>
         </button>
 
         <div class="page">

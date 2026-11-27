@@ -263,8 +263,9 @@
                         </div>
                     </div>
 
-                    <!-- 4. Optional: Send to Email -->
-                    <div class="p-3 exp-section-box">
+                    <!-- 4. Optional: Send to Email. Owners and managers only: the API refuses
+                         other roles (403) and allows 5 a minute (27 Nov 2026) -->
+                    <div v-if="canUseEmail" class="p-3 exp-section-box">
                         <div class="d-flex align-items-center justify-content-between gap-2">
                             <div class="d-flex align-items-center gap-2">
                                 <Icon icon="ri:mail-send-line" class="fs-5 text-primary" />
@@ -420,6 +421,8 @@ const props = defineProps({
 const emit = defineEmits(["close", "exported", "emailed"]);
 
 const authStore = useAuthStore();
+// Emailing sales data out of the business is for owners and managers (API: tenant.role:owner,manager)
+const canUseEmail = computed(() => authStore.hasRole(["owner", "manager"]));
 
 const formatChoices = [
     { key: "pdf", label: "PDF", desc: "Corporate A4 with page #s", icon: "ri:file-pdf-2-line", color: "#dc2626" },
@@ -1082,7 +1085,10 @@ async function handleSendEmail() {
         emit("close");
     } catch (err) {
         console.error("Failed to email receipts report:", err);
+        const status = err?.response?.status;
         errorMessage.value =
+            (status === 429 && "You've sent 5 reports in the last minute. Please wait a minute and try again.") ||
+            (status === 403 && "Only owners and managers can email reports.") ||
             err?.response?.data?.message ||
             Object.values(err?.response?.data?.errors || {})?.flat()?.[0] ||
             "Could not send email report.";

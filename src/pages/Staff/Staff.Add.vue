@@ -63,7 +63,10 @@
             <div class="card">
                 <div class="card-body">
                     <h4 class="card-title mb-1">Where do they work?</h4>
-                    <p class="text-muted mb-3">They only see sales, stock and shifts for these branches.</p>
+                    <!-- Managers see every branch whatever is picked (TenantRole::seesWholeBusiness, 27 Nov 2026) -->
+                    <p class="text-muted mb-3">{{ form.role === 'manager'
+                        ? 'Managers see every branch. The branches picked here are where they usually work.'
+                        : 'They only see sales, stock and shifts for these branches.' }}</p>
                     <BranchScopePicker ref="scopePicker" id="addStaffScope" v-model="form.branch_scope" :branches="branches" :loading="loadingBranches" />
                     <small v-if="errors.branch_scope" class="text-danger d-block mt-2">{{ errors.branch_scope }}</small>
                 </div>

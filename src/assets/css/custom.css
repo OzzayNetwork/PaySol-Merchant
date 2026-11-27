@@ -5631,3 +5631,21 @@ body[data-sidebar-size="sm"] .sidebar-business-dropdown-menu {
   color: #2b59ff !important;
 }
 
+
+/* =====================================================================
+   Scrollable tab row (27 Nov 2026)
+   A one-line nav-tabs row that scrolls sideways when its tabs don't fit,
+   instead of being clipped by a card with overflow: hidden (Business
+   Details at 1024 px lost its last tabs). Add to the <ul class="nav ...">.
+   ===================================================================== */
+.nav-tabs-scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nav-tabs-scroll > .nav-item {
+  flex-shrink: 0;
+}

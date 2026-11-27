@@ -85,7 +85,8 @@
                             <span class="font-monospace text-dark fw-semibold">{{ business.human_code }}</span> ·
                             <span class="text-primary fw-medium">@{{ business.short_name }}</span> ·
                             <span v-if="business.business_type?.name"><Icon icon="ri:store-2-line" class="align-middle" /> {{ business.business_type.name }} · </span>
-                            <span>{{ business.ward?.constituency?.county?.name || business.city || 'Kenya' }}</span> ·
+                            <!-- ward.county is a name (GET /tenant/business); ward.constituency.county never existed -->
+                            <span>{{ business.ward?.county || business.city || 'Kenya' }}</span> ·
                             <template v-if="form.kra_pin">
                                 <span>KRA: <strong class="text-dark">{{ form.kra_pin }}</strong> · </span>
                             </template>
@@ -95,8 +96,9 @@
                         </p>
                     </div>
 
-                    <!-- Middle: Stats & Metrics Divider -->
-                    <div class="d-none d-lg-flex gap-4 px-4 border-start border-end">
+                    <!-- Middle: Stats & Metrics Divider. From xl only: at 1024 px the stats,
+                         name and buttons didn't fit and the card scrolled sideways (27 Nov 2026) -->
+                    <div class="d-none d-xl-flex gap-4 px-4 border-start border-end">
                         <div>
                             <small class="text-muted d-block font-size-11">Branches</small>
                             <span class="text-black fw-medium font-size-15">{{ business.stats?.branches_count ?? 0 }}</span>
@@ -141,7 +143,8 @@
                 </div>
 
                 <!-- Navigation Tabs: Matching [Arsenal Sports Bar · Tenants] -->
-                <ul class="nav nav-tabs nav-tabs-custom px-3 border-top flex-nowrap border-bottom-0" role="tablist">
+                <!-- nav-tabs-scroll: scrolls sideways when the tabs don't fit (27 Nov 2026) -->
+                <ul class="nav nav-tabs nav-tabs-custom nav-tabs-scroll px-3 border-top flex-nowrap border-bottom-0" role="tablist">
                     <li v-for="tab in tabs" :key="tab.key" class="nav-item">
                         <a href="javascript:void(0);" class="nav-link text-nowrap p-3 px-4 font-size-13"
                             :class="{ active: tab.key === activeTab }" @click="setTab(tab.key)">
@@ -2763,8 +2766,10 @@ async function onWardSelect(wardId) {
 async function initJurisdictionFromWard(wardId) {
     if (!wardId) return;
     try {
-        const res = await geoApi.locate({ ward_id: wardId });
-        const loc = res.data?.data || res.data;
+        // The business's own ward carries its constituency and county ids (GET /tenant/business).
+        // This used /geo/locate with a ward id, which only takes a map point (422). 27 Nov 2026.
+        const w = business.value?.ward;
+        const loc = w && Number(w.id) === Number(wardId) ? { county_id: w.county_id, constituency_id: w.constituency_id } : null;
         if (loc?.county_id) {
             selectedCountyId.value = loc.county_id;
             const constRes = await geoApi.constituencies(loc.county_id);

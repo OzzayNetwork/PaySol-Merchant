@@ -5,6 +5,8 @@
  * Selecting a document palette NEVER mutates the tenant's underlying branding guide.
  */
 
+import { readableOnWhite } from "./brandColors";
+
 export const DOCUMENT_DESIGNS = [
     {
         id: "angled_ribbon",
@@ -80,8 +82,11 @@ export function hexToRgba(hex, alpha) {
  * existing primary & accent brand colours.
  */
 export function buildBrandPalettes(rawPrimary, rawAccent) {
-    const brandPrimary = normalizeHex(rawPrimary, "#1e56a0");
-    const brandAccent = normalizeHex(rawAccent, "#0f172a");
+    // Banners and table headers put white text on these colours, so a brand colour
+    // too light for that is darkened to the nearest readable shade of the same hue
+    // (4.5:1, like the console's onboarding check). 27 Nov 2026.
+    const brandPrimary = readableOnWhite(normalizeHex(rawPrimary, "#1e56a0"));
+    const brandAccent = readableOnWhite(normalizeHex(rawAccent, "#0f172a"));
     const charcoal = "#1e293b";
 
     return [

@@ -311,7 +311,10 @@
                                             <span class="avatar-title rounded-circle bg-dark bg-soft font-size-24 flex-shrink-0" style="height:3rem;width:3rem;"><i class="mdi mdi-storefront-outline text-black"></i></span>
                                             <div>
                                                 <p class="mb-0 fw-semibold">Works at</p>
-                                                <small class="text-muted">They only see sales, stock and shifts for these branches.</small>
+                                                <!-- Managers see every branch whatever is picked (27 Nov 2026) -->
+                                                <small class="text-muted">{{ form.role === 'manager'
+                                                    ? 'Managers see every branch. The branches picked here are where they usually work.'
+                                                    : 'They only see sales, stock and shifts for these branches.' }}</small>
                                             </div>
                                         </div>
                                         <BranchScopePicker :key="`scope-${person.id}-${formKey}`" ref="scopePicker" id="accScope" v-model="form.branch_scope" :branches="branches" :loading="loadingBranches" :disabled="!canManage" />

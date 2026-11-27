@@ -4,10 +4,10 @@
     <button
       v-if="shiftStore.isOnDuty"
       type="button"
-      class="btn btn-sm d-flex align-items-center gap-2 px-3 py-1 rounded-pill transition-all border"
+      class="btn btn-sm d-flex align-items-center gap-2 px-3 py-1 rounded-pill transition-all border text-nowrap"
       style="background: rgba(52, 195, 143, 0.1); border-color: rgba(52, 195, 143, 0.3) !important; color: #208e64;"
       @click="shiftStore.openModal"
-      title="View shift details"
+      :title="`Sales this shift: ${formatMoney(shiftStore.salesTotal)} (${shiftStore.salesCount}) · Opening float ${formatMoney(shiftStore.openingFloat)}`"
     >
       <span
         class="spinner-grow spinner-grow-sm text-success flex-shrink-0"
@@ -16,7 +16,8 @@
       ></span>
       <span class="fw-bold font-monospace fs-12">{{ shiftStore.activeShiftNumber }}</span>
       <span class="d-none d-md-inline opacity-75">·</span>
-      <span class="d-none d-md-inline fw-semibold fs-12">{{ formatMoney(shiftStore.openingFloat) }}</span>
+      <!-- Sales so far, not the opening float (that read KES 0.00 all shift; fixed 27 Nov 2026) -->
+      <span class="d-none d-md-inline fw-semibold fs-12">{{ formatMoney(shiftStore.salesTotal) }}</span>
       <span class="badge bg-success rounded-pill fs-10 px-1 py-0 d-none d-sm-inline">
         {{ shiftStore.activeMembersCount }} on duty
       </span>

@@ -4,22 +4,25 @@
             <!-- No align-items-center here: the logo box must stretch the full header height (as in the console) -->
             <div class="d-flex flex-grow-1" style="min-width: 0;">
                 <!-- LOGO -->
+                <!-- PaySol's own logo and mark, copied from the console's Settings › Logos
+                     (branding.logo_url / logo_inverse_url / mark_url). The header showed the
+                     admin template's "cs payments" image until 27 Nov 2026. -->
                 <div class="navbar-brand-box">
                     <router-link to="/" class="logo logo-dark">
                         <span class="logo-sm">
-                            <img src="../assets/images/logo.svg" alt="PaySol" height="32">
+                            <img src="../assets/images/paysol-mark.png" alt="PaySol" height="30">
                         </span>
                         <span class="logo-lg">
-                            <img src="../assets/images/logo-dark.png" alt="PaySol" height="42">
+                            <img src="../assets/images/paysol-logo.png" alt="PaySol" height="34">
                         </span>
                     </router-link>
 
                     <router-link to="/" class="logo logo-light">
                         <span class="logo-sm">
-                            <img src="../assets/images/logo-light.svg" alt="PaySol" height="32">
+                            <img src="../assets/images/paysol-mark.png" alt="PaySol" height="30">
                         </span>
                         <span class="logo-lg">
-                            <img src="../assets/images/logo-white.svg" alt="PaySol" height="42">
+                            <img src="../assets/images/paysol-logo-inverse.png" alt="PaySol" height="34">
                         </span>
                     </router-link>
                 </div>

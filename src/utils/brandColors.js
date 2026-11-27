@@ -40,6 +40,21 @@ export function contrastWithWhite(hex) {
     return 1.05 / (luminance(rgb) + 0.05)
 }
 
+/**
+ * The colour itself if white text on it is readable (4.5:1), else the same hue
+ * darkened in small steps until it is (27 Nov 2026). Used by document palettes,
+ * where a light brand colour (a pale yellow, a mint) would otherwise put white
+ * header text on a near-white band.
+ */
+export function readableOnWhite(hex, min = 4.5) {
+    let rgb = hexToRgb(hex)
+    if (!rgb) return hex
+    for (let i = 0; i < 20 && contrastWithWhite(rgbToHex(rgb)) < min; i++) {
+        rgb = rgb.map((c) => Math.round(c * 0.9))
+    }
+    return rgbToHex(rgb)
+}
+
 /** Rough saturation (0–1): grey has none, a strong red has lots. */
 function saturation([r, g, b]) {
     const max = Math.max(r, g, b)

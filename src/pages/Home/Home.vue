@@ -32,11 +32,13 @@
                             </div>
                             <span class="role-chip"><Icon icon="ri:shield-user-fill" /> {{ authStore.roleLabel || 'Team member' }}</span>
                         </div>
-                        <p class="text-muted mt-3 mb-0">
-                            Selling, stock, staff and reports land here as they are built. For now you can
-                            <template v-if="canOversee"> follow everything that happens in the <router-link to="/activity-log">Activity Log</router-link>.</template>
-                            <template v-else> sign in and out, and switch business from the top bar.</template>
-                        </p>
+                        <!-- Where to go next, by role (27 Nov 2026: the old line said selling and
+                             stock were still to come). Each link follows its route's roles. -->
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <router-link v-for="l in quickLinks" :key="l.to" :to="l.to" class="btn btn-white btn-sm d-inline-flex align-items-center gap-1">
+                                <Icon :icon="l.icon" class="fs-5" /> {{ l.label }}
+                            </router-link>
+                        </div>
                     </template>
                 </div>
             </div>
@@ -93,6 +95,18 @@ const authStore = useAuthStore()
 const loading = ref(false)
 
 const canOversee = computed(() => authStore.hasRole(['owner', 'manager']))
+
+// Shortcuts to pages this person can open (roles match router/index.js)
+const quickLinks = computed(() => [
+    { to: '/sell', label: 'Counter', icon: 'ri:shopping-cart-2-line', roles: ['owner', 'manager', 'cashier', 'waiter'] },
+    { to: '/sell/tabs', label: 'Open tabs', icon: 'ri:file-list-3-line', roles: ['owner', 'manager', 'cashier', 'waiter'] },
+    { to: '/sell/receipts', label: 'Receipts', icon: 'ri:receipt-line', roles: ['owner', 'manager', 'cashier', 'waiter'] },
+    { to: '/shifts', label: 'Shifts', icon: 'ri:time-line', roles: ['owner', 'manager', 'cashier'] },
+    { to: '/stock', label: 'Stock', icon: 'ri:archive-line', roles: ['owner', 'manager'] },
+    { to: '/products', label: 'Products & prices', icon: 'ri:price-tag-3-line', roles: ['owner', 'manager'] },
+    { to: '/staff', label: 'Staff', icon: 'ri:team-line', roles: ['owner', 'manager'] },
+    { to: '/activity-log', label: 'Activity log', icon: 'ri:history-line', roles: ['owner', 'manager'] },
+].filter(l => authStore.hasRole(l.roles)))
 const setup = computed(() => authStore.tenant?.setup_progress || null)
 const setupPercent = computed(() => setup.value?.total ? Math.round((setup.value.completed / setup.value.total) * 100) : 0)
 

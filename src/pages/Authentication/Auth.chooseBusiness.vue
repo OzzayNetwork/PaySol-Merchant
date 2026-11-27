@@ -56,7 +56,7 @@
                         <span
                           v-else
                           class="avatar-title rounded-circle w-100 h-100 text-white font-size-14 fw-bold d-flex align-items-center justify-content-center text-uppercase"
-                          :style="{ backgroundColor: b.primary_color || '#2164F3' }"
+                          :style="{ backgroundColor: b.primary_color || '#157A60' }"
                         >
                           {{ initialsOf(b.name) }}
                         </span>

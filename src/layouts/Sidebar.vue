@@ -111,7 +111,7 @@
                             <span
                                 v-else
                                 class="avatar-title rounded-circle w-100 h-100 font-size-11 fw-bold text-white text-uppercase d-flex align-items-center justify-content-center"
-                                :style="{ backgroundColor: b.primary_color || '#2164F3' }"
+                                :style="{ backgroundColor: b.primary_color || '#157A60' }"
                             >
                                 {{ initialsOf(b.name) }}
                             </span>
@@ -388,7 +388,7 @@ const businessDropdownRoot = ref(null);
 
 const tenantName = computed(() => authStore.tenant?.name || 'Your business');
 const tenantLogo = computed(() => authStore.tenant?.logo_url || null);
-const tenantPrimaryColor = computed(() => authStore.tenant?.primary_color || '#2164F3');
+const tenantPrimaryColor = computed(() => authStore.tenant?.primary_color || '#157A60');
 const tenantLocation = computed(() => {
     const t = authStore.tenant;
     return t?.address_line || t?.location || t?.business_type || 'Main Branch';

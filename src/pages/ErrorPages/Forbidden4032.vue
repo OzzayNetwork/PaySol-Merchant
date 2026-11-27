@@ -40,7 +40,7 @@
           <div class="d-flex justify-content-center align-items-center gap-2 mt-3">
             <div>
               <img
-                src="../../assets/images/logo-dark.png"
+                src="../../assets/images/paysol-logo.png"
                 alt="Logo" 
                 height="40px"
                 class="img-fluid opacity-25 mt-4"
