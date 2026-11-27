@@ -361,6 +361,16 @@ then moves to §8.
 Newest first. One entry per session that changes this app; the matching backend entry has the
 same date in the backend README.
 
+### 27 Nov 2026 - Review fixes: shift pill, PaySol logo, Home shortcuts, look, branch-aware screens
+- **Why:** Kelvin's 27 Nov review (backend `docs/HANDOFF.md` items 5, 7, 8 and the follow-ups from the backend fixes). Backend: README 120th and 121st.
+- **Shift pill (`components/Shifts/HeaderShiftWidget.vue`, `stores/shift.js`):** shows sales this shift (`total_sales_amount`), not the opening float that read KES 0.00 all shift; float and sale count in the tooltip; never wraps.
+- **Home (`pages/Home/Home.vue`):** the "land here as they are built" line is replaced by shortcuts to the pages this role can open (roles as in the router). The setup checklist ticks "Record a first sale" now that the API does.
+- **PaySol logo:** header (`layouts/Header.vue`), error pages and the Add Product watermark use PaySol's own logo and mark (`assets/images/paysol-logo.png`, `paysol-logo-inverse.png`, `paysol-mark.png`, copied from the console's Settings › Logos) instead of the admin template's "cs payments" image.
+- **Look:** document palettes darken a brand colour that is too light for white text to the nearest readable shade (`utils/brandColors.js` `readableOnWhite`, 4.5:1; `utils/documentPalettes.js`); the brand fallback colour is PaySol green `#157A60` (Sidebar, Choose business); Business Details shows its header stats from xl only and its tab row scrolls (new `custom.css` section "Scrollable tab row", `.nav-tabs-scroll`) instead of clipping the last tabs at 1024 px; invoice templates' `<img src="">` placeholders (each reloaded the page) are icons.
+- **Business Details:** the header shows the county from `ward.county`; the address pickers fill from the business's ward ids instead of calling `/geo/locate` with a ward id (422).
+- **Branch-aware:** the Receipts export offers Email to owners and managers only, with plain messages for 403 and 429 (5 a minute); the shift store offers only the person's own branches (`/auth/me` branches); the Staff forms say managers see every branch.
+- **Checked** in the browser at 1024 px as the Arsenal test owner (temporary proxy, removed; signed out). Build passes.
+
 ### 26 Nov 2026 - Unified 3-Panel Document Preview & Designer
 - **Reusable Document Designer (`src/components/Documents/DocumentDesignerModal.vue`, `src/components/Reports/ReportDocumentPreview.vue`)**:
   - Three-panel PDF/print preview inspired by modern PDF editors: collapsible **Left Panel** (synchronized multi-page thumbnails), **Centre Panel** (paginated A4 Portrait/Landscape canvas with Zoom In/Out, Fit Width, Fit Page, and Page X of Y navigation), and collapsible **Right Panel** (**Choose Design** visual thumbnail grid + **Customize** tab).
