@@ -14,6 +14,19 @@ where it stands and what to do next without asking.
   `AGENTS.md` and Postman collection (`docs/postman/`) describe every endpoint.
 - **Plans and decisions** live in Kelvin's Claude project "Paysol POS API" (`claude/` files:
   working agreement, decisions log, parking lot, status, `14-business-app-handoff.md`).
+  Agents that can't read those use `docs/HANDOFF.md` in this repo and the backend's.
+
+### Two agents work on this app (Kelvin, 27 Nov 2026)
+Claude and Antigravity both change this code.
+1. **Start:** read `docs/HANDOFF.md` (here and in the backend), the latest `README.md` §10 entries and
+   this file. Run `git status`; uncommitted changes you didn't make: stop and ask Kelvin.
+2. **Edit, never rewrite:** re-read a file from disk right before editing; change only what you mean
+   to. Never paste back a whole file from memory or an older copy.
+3. **The screen never replaces the server's rules:** hiding a button for a cashier or locking a Gold
+   design is fine, but the API must refuse it too. If it doesn't, write it in `docs/HANDOFF.md`.
+4. **Finish:** README §7/§8/§10, AGENTS §12, Test Page cards (rule 0), then 3–5 lines in
+   `docs/HANDOFF.md`: date, agent, files, what's half-done, what the other agent must not undo.
+   Commit in small pieces, only when Kelvin asks.
 
 ---
 
