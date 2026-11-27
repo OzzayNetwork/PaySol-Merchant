@@ -28,7 +28,8 @@ Claude and Antigravity both change this code.
    design is fine, but the API must refuse it too. If it doesn't, write it in `docs/HANDOFF.md`.
 4. **Finish:** README §7/§8/§10, AGENTS §12, Test Page cards (rule 0), then 3–5 lines in
    `docs/HANDOFF.md`: date, agent, files, what's half-done, what the other agent must not undo.
-   Commit in small pieces, only when Kelvin asks.
+   Commit in small pieces, only when Kelvin asks, and stage only the files you changed
+   (`git add <paths>`, never `git add -A`): the other agent may have uncommitted work here.
 
 ---
 
@@ -50,6 +51,7 @@ Claude and Antigravity both change this code.
    and follow his development style: structure, naming, comments, patterns.
 9. **The mascot** follows `MASCOT.md`: only through `MascotIllustration.vue`, never on money,
    security or counter-in-progress screens, and no made-up character before the reference exists.
+10. **Soft bordered action buttons & repeating form blocks (27 Nov 2026):** for intentional inline/section form actions (e.g. `+ Add Contact`, `+ Add Link`, `"I'm at this location"`, `Remove` inside a cloned card, `Clear pin`), use a tinted soft background with a subtle border (`btn-soft-primary border border-primary-subtle`, `btn-soft-danger border border-danger-subtle`) — not on every neutral table-row icon button (keep table-row View/Edit/icon actions clean `btn-white` / `btn-light`). Repeating/cloned form fields follow `Team.Invite.vue` / `SupplierForm.modal.vue`: empty-state card with Add button in the header when empty; numbered rounded-square `bg-info bg-soft` badge + `Remove` button + full labeled inputs in `bg-light` cards with subtle `#e6ebf1` borders when populated, and the Add Another button below the last card. Maps inside modals stay hidden until a place is searched/pinned and use `scrollwheel: false, gestureHandling: "none"` so modal scrolling never traps.
 
 ## 1. Before you write anything
 
