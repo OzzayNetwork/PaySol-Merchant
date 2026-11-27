@@ -239,3 +239,66 @@ export function resolveOrderTypeProfile(businessType) {
   // Sensible default for unknown/unset business types
   return PROFILES.hospitality;
 }
+
+/**
+ * Color-coded badge metadata (label, Remix Icon, subtle tint & border)
+ * for displaying order / fulfilment types consistently across Receipts & Modals.
+ */
+export function getOrderTypeBadge(order) {
+  const fm = String(order?.fulfilment_method || '').toLowerCase();
+  const ch = String(order?.channel || '').toLowerCase();
+
+  if (fm === 'dine_in') {
+    return {
+      label: 'Dine-In',
+      icon: 'ri:restaurant-2-line',
+      bg: '#eff6ff',
+      color: '#1d4ed8',
+      border: '#bfdbfe',
+    };
+  }
+  if (fm === 'delivery' || ch === 'delivery') {
+    return {
+      label: 'Delivery',
+      icon: 'ri:e-bike-2-line',
+      bg: '#f5f3ff',
+      color: '#6d28d9',
+      border: '#ddd6fe',
+    };
+  }
+  if (fm === 'takeaway') {
+    return {
+      label: 'Takeaway',
+      icon: 'ri:shopping-bag-3-line',
+      bg: '#fffbeb',
+      color: '#b45309',
+      border: '#fde68a',
+    };
+  }
+  if (ch === 'tab') {
+    return {
+      label: 'Tab Settlement',
+      icon: 'ri:file-list-3-line',
+      bg: '#f1f5f9',
+      color: '#475569',
+      border: '#cbd5e1',
+    };
+  }
+  if (fm === 'collection' || ch === 'counter') {
+    return {
+      label: 'Counter Sale',
+      icon: 'ri:store-2-line',
+      bg: '#ecfeff',
+      color: '#0e7490',
+      border: '#a5f3fc',
+    };
+  }
+
+  return {
+    label: fm || ch || 'POS Sale',
+    icon: 'ri:store-2-line',
+    bg: '#f8fafc',
+    color: '#475569',
+    border: '#e2e8f0',
+  };
+}

@@ -1763,6 +1763,10 @@ const authStore = useAuthStore();
 const cartStore = useCartStore();
 const shiftStore = useShiftStore();
 
+const activeBranchId = computed(() =>
+  authStore.activeBranchId || shiftStore.selectedBranchId || shiftStore.activeShift?.branch_id || null
+);
+
 const isTabAsideOpen = ref(false);
 const leftPanelTab = ref('products'); // 'products' | 'tabs'
 const openTabs = ref([]);
@@ -2268,7 +2272,7 @@ async function fetchOpenTabs(silent = true) {
     isLoadingOpenTabs.value = true;
   }
   try {
-    const branchId = shiftStore.activeShift?.branch_id || shiftStore.selectedBranchId || null;
+    const branchId = activeBranchId.value;
     const params = { status: 'active' };
     if (branchId) params.branch_id = branchId;
     const res = await tabsApi.list(params);
@@ -2480,7 +2484,8 @@ const customersList = ref([]);
 const completedOrder = ref(null);
 
 const currentBranchName = computed(() => {
-  const branch = shiftStore.branches.find((b) => b.id === shiftStore.selectedBranchId);
+  if (authStore.activeBranch?.name) return authStore.activeBranch.name;
+  const branch = shiftStore.branches.find((b) => Number(b.id) === Number(activeBranchId.value));
   return branch?.name || shiftStore.activeShift?.branch?.name || 'Main Branch';
 });
 
@@ -2514,7 +2519,7 @@ const formatMoney = (val) => {
 const fetchProducts = async () => {
   isLoadingProducts.value = true;
   try {
-    const branchId = shiftStore.selectedBranchId || shiftStore.activeShift?.branch_id || null;
+    const branchId = activeBranchId.value;
     const params = { per_page: 100 };
     if (branchId) params.branch_id = branchId;
     const res = await productsApi.list(params);
@@ -2817,7 +2822,12 @@ const onTabSaved = () => {
 
 const onSaleCompleted = (order) => {
   completedOrder.value = order;
+  // Immediately clear cart & reset active tab state once backend has persisted the sale
+  cartStore.clearCart();
+  // Silently refresh open tabs, product stock quantities, and shift tallies
   fetchOpenTabs(true);
+  fetchProducts();
+  shiftStore.fetchActiveShift?.().catch?.(() => {});
   if (window.bootstrap) {
     const el = document.getElementById('receiptModal');
     if (el) {
@@ -2888,7 +2898,7 @@ onMounted(async () => {
 
   if (route.query.table_id) {
     try {
-      const res = await tablesApi.list({ branch_id: shiftStore.selectedBranchId || 4 });
+      const res = await tablesApi.list({ branch_id: activeBranchId.value || undefined });
       if (res.data?.success && res.data?.data) {
         const found = res.data.data.find((t) => t.id === route.query.table_id);
         if (found) {
@@ -2899,6 +2909,17 @@ onMounted(async () => {
       console.error('Failed to load table from query:', err);
     }
   }
+});
+
+watch(activeBranchId, (newBranchId, oldBranchId) => {
+  if (!newBranchId || Number(newBranchId) === Number(oldBranchId)) return;
+  if (oldBranchId) {
+    // Switching branches clears any cart from the previous branch and reloads
+    // this branch's exact stock levels and open tabs immediately.
+    cartStore.clearCart();
+  }
+  fetchProducts();
+  fetchOpenTabs(true);
 });
 
 onBeforeUnmount(() => {

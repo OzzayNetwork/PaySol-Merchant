@@ -361,6 +361,27 @@ then moves to §8.
 Newest first. One entry per session that changes this app; the matching backend entry has the
 same date in the backend README.
 
+### 26 Nov 2026 - Unified 3-Panel Document Preview & Designer
+- **Reusable Document Designer (`src/components/Documents/DocumentDesignerModal.vue`, `src/components/Reports/ReportDocumentPreview.vue`)**:
+  - Three-panel PDF/print preview inspired by modern PDF editors: collapsible **Left Panel** (synchronized multi-page thumbnails), **Centre Panel** (paginated A4 Portrait/Landscape canvas with Zoom In/Out, Fit Width, Fit Page, and Page X of Y navigation), and collapsible **Right Panel** (**Choose Design** visual thumbnail grid + **Customize** tab).
+  - **Typography (`src/utils/documentFonts.js`):** 7 curated Figma font pairings (*Inter + Krub*, *Montserrat + Karla*, *Playfair Display + Lato*, *Roboto + Lora*, *Nunito + PT Sans*, *Raleway + Merriweather*, *Space Mono + Plus Jakarta Sans*) with visual preview cards, row density controls (`Compact` / `Standard` / `Comfortable`), and unified font loading across browser preview and print/PDF output (`src/utils/documentPrint.js`).
+  - **Brand-Derived Colour Palettes (`src/utils/documentPalettes.js`):** generates 5 approved high-contrast palettes directly from the tenant's existing branding guide without mutating it.
+  - **Bottom Message, Persistence & Entitlements:** editable bottom message with presets, tenant-level **Save Defaults** via `PATCH /api/v1/tenant/business`, and config-driven subscription-tier gating (`Free` / `Standard` / `Gold` / `Enterprise`).
+- **Integrated Across:** `ReceiptsExportModal.vue` (POS Receipts Reports), `Business.Details.vue` (*Documents & Printing → Report Headers & PDFs* with live micro-thumbnails), and the **Component Test Page** (`src/components/testing.vue`, demonstrating single-page, 42-row multi-page, wide landscape, brand presets, and plan tiers).
+
+### 26 Nov 2026 - Receipt Management (`/sell/receipts`), Multi-Format Printing & Post-Checkout Hardening
+- **Receipt Management Page (`src/pages/Sell/Receipts.List.vue`, `src/api/sales.js`, `src/nav/manageMenu.js`, `src/router/index.js`)**:
+  - Activated **Receipts** (`/sell/receipts`) in the sidebar under *Selling* for all POS roles (`owner`, `manager`, `cashier`, `waiter`), and fixed **Counter** (`/sell`) active-link matching in `manageMenu.js` so `/sell/tabs`, `/sell/tables`, and `/sell/receipts` no longer highlight Counter.
+  - 4-card KPI strip styled identically to **Open Tabs & Bills** (`Tabs.List.vue`): **Total Receipts**, **Cash Transactions**, **M-PESA Transactions**, and **Pending Verification** (clickable to filter unconfirmed M-PESA/bank transactions).
+  - Shared `DateRangePicker` (`datePicker.facebookstyle.vue`) defaulting to **Last 30 days**, responsive Skote `.search-box` + `< xl` circular filter menu with active `.filter-dot`, **Payment Method**, **Order Type** (color-coded badges with icons via `src/utils/orderTypes.js`), **Cashier** (`Mine`), **Payment Status**, compact `items_preview` ellipsis with `+N` overflow badge & tooltip, **click-to-sort table headers**, **Columns** visibility control, and pagination.
+  - **Corporate Report Export & Email (`src/pages/Sell/components/ReceiptsExportModal.vue`)**: export filtered receipts as **Corporate A4 PDF** (organization logo/monogram header, executive KPI summary strip, outlined table, `"Powered by PaySol"` footer with `color-log0.svg`, and `Page X of Y` numbering), **Excel `.xlsx`**, or **CSV**, with custom **DateRangePicker**, auto-predicted editable **Document Title**, **Column picker**, and **Send to Email** delivery (`POST /tenant/sales/orders/export-email`).
+  - Owner/Manager inline **Mark Verified** and **Flag** actions inside `ReceiptDetailsModal.vue` (`POST /tenant/sales/orders/{id}/payments/{paymentId}/verify`) for M-PESA / electronic payments (`Auto-Verified` / `Manager Verified` / `Pending Check` / `Flagged`; Cash shows `Paid`).
+- **Reusable Receipt Viewer & Printer (`src/pages/Sell/components/ReceiptDetailsModal.vue`)**:
+  - Displays full business info, transaction metadata, delivery/rider details, itemized breakdown, split payment allocations, discounts, tax, change, and footer.
+  - Supports **Thermal 58mm**, **Thermal 80mm**, **A4 Official**, and **Download PDF** via `src/utils/printerDetection.js`, logging non-financial reprints via `POST /tenant/sales/orders/{id}/reprint`.
+- **Post-Checkout Reliability (`src/pages/Sell/Counter.vue`, `src/pages/Sell/components/SellingAside.vue`)**:
+  - Clears cart immediately on checkout success (`onSaleCompleted`), silently refreshes product stock, open tabs, and active shift totals; preserves cart and displays error toast cleanly on checkout failure.
+
 ### 26 Nov 2026 - POS Tab Audit Timeline, Counter Open Tab Filters & Checkout Polish
 - **Tab Audit Timeline (`src/pages/Sell/components/TabDetailsModal.vue`, `src/api/tabs.js`)**:
   - Added `tabsApi.timeline(id)` calling `GET /api/v1/tenant/tabs/{id}/timeline`.

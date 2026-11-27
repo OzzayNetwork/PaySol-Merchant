@@ -1067,8 +1067,9 @@ async function loadTables() {
       await shiftStore.fetchBranches();
     }
     const branchId =
-      shiftStore.activeShift?.branch_id ||
+      authStore.activeBranchId ||
       shiftStore.selectedBranchId ||
+      shiftStore.activeShift?.branch_id ||
       (shiftStore.branches?.length
         ? shiftStore.branches.find((b) => b.is_main)?.id || shiftStore.branches[0].id
         : null);
@@ -1088,8 +1089,9 @@ async function loadOpenTabs(silent = false) {
       loadingOpenTabs.value = true;
     }
     const branchId =
-      shiftStore.activeShift?.branch_id ||
+      authStore.activeBranchId ||
       shiftStore.selectedBranchId ||
+      shiftStore.activeShift?.branch_id ||
       (shiftStore.branches?.length ? (shiftStore.branches.find((b) => b.is_main)?.id || shiftStore.branches[0].id) : null) ||
       null;
     const params = { status: 'open' };
@@ -1239,8 +1241,9 @@ async function saveTab() {
       .slice(0, 500);
 
     const branchId =
-      shiftStore.activeShift?.branch_id ||
+      authStore.activeBranchId ||
       shiftStore.selectedBranchId ||
+      shiftStore.activeShift?.branch_id ||
       (shiftStore.branches?.length ? (shiftStore.branches.find((b) => b.is_main)?.id || shiftStore.branches[0].id) : null) ||
       6;
 

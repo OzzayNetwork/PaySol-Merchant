@@ -50,8 +50,8 @@ export default [
 
   { heading: true, label: 'Selling', roles: SELLERS },
 
-  // The till: product grid, cart, payment (checkout S1)
-  { label: 'Counter', to: '/sell', icon: 'ri:shopping-cart-2-line', iconActive: 'ri:shopping-cart-2-fill', roles: SELLERS, otherLinks: ['/sell'] },
+  // The till: product grid, cart, payment (checkout S1). Exact match only so /sell/tabs, /sell/tables, /sell/receipts don't light up Counter.
+  { label: 'Counter', to: '/sell', icon: 'ri:shopping-cart-2-line', iconActive: 'ri:shopping-cart-2-fill', roles: SELLERS },
 
   // Open bills: rounds, split and partial payments, handover (checkout S3)
   { label: 'Open Tabs', to: '/sell/tabs', icon: 'ri:file-list-3-line', iconActive: 'ri:file-list-3-fill', roles: SELLERS, otherLinks: ['/sell/tabs'] },
@@ -59,8 +59,8 @@ export default [
   // Floor and tables management (checkout S3 / restaurant operations)
   { label: 'Floor & Tables', to: '/sell/tables', icon: 'ri:restaurant-2-line', iconActive: 'ri:restaurant-2-fill', roles: SELLERS, otherLinks: ['/sell/tables'] },
 
-  // Find and reprint a receipt
-  { label: 'Receipts', to: '/sell/receipts', icon: 'ri:bill-line', iconActive: 'ri:bill-fill', roles: SELLERS, soon: true },
+  // Find, view, print, download PDF and reprint receipts (26 Nov 2026)
+  { label: 'Receipts', to: '/sell/receipts', icon: 'ri:bill-line', iconActive: 'ri:bill-fill', roles: SELLERS, otherLinks: ['/sell/receipts'] },
 
   // Counter shifts & cash sessions history (22 Nov 2026)
   { label: 'Counter Shifts', to: '/shifts', icon: 'ri:time-line', iconActive: 'ri:time-fill', roles: SHIFT_TAKERS, otherLinks: ['/shifts'] },

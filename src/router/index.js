@@ -43,6 +43,8 @@ const SuppliersList = () => import("@/pages/Suppliers/Suppliers.List.vue");
 const BranchesList = () => import("@/pages/Branches/Branches.List.vue");
 // Business › Business Details (§5.1)
 const BusinessDetails = () => import("@/pages/Business/Business.Details.vue");
+// Selling › Receipts (26 Nov 2026)
+const ReceiptsList = () => import("@/pages/Sell/Receipts.List.vue");
 // Money › How You Get Paid (§10.2)
 const PaymentMethodsList = () => import("@/pages/PaymentMethods/PaymentMethods.List.vue");
 // Selling › Counter Shifts & History (22 Nov 2026)
@@ -118,6 +120,14 @@ const routes = [
     name: "FloorTablesList",
     component: TablesList,
     meta: { requiresAuth: true, roles: ["owner", "manager", "cashier", "waiter"], title: "Floor & Table Management" },
+  },
+
+  // ---- Selling (owner, manager, cashier, waiter) › Receipts Management (26 Nov 2026) ----
+  {
+    path: "/sell/receipts",
+    name: "ReceiptsList",
+    component: ReceiptsList,
+    meta: { requiresAuth: true, roles: ["owner", "manager", "cashier", "waiter"], title: "Receipts" },
   },
 
   // ---- Selling (owner, manager, cashier) › Counter Shifts & History ----

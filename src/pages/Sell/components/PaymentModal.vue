@@ -393,6 +393,7 @@ import salesApi from '@/api/sales';
 import GoogleLocationInput from '@/components/GoogleLocationInput.vue';
 import GoogleMapPreview from '@/components/GoogleMapPreview.vue';
 import { useShiftStore } from '@/stores/shift';
+import { useAuthStore } from '@/stores/auth';
 
 const props = defineProps({
   cartItems: { type: Array, required: true },
@@ -410,6 +411,7 @@ const props = defineProps({
 const emit = defineEmits(['sale-completed']);
 
 const shiftStore = useShiftStore();
+const authStore = useAuthStore();
 
 const modalRef = ref(null);
 const isSubmitting = ref(false);
@@ -560,7 +562,7 @@ const handleCompleteSale = async () => {
 
   isSubmitting.value = true;
   try {
-    const branchId = shiftStore.selectedBranchId || shiftStore.activeShift?.branch_id;
+    const branchId = authStore.activeBranchId || shiftStore.selectedBranchId || shiftStore.activeShift?.branch_id;
 
     // Assemble line items
     const items = props.cartItems.map((item) => ({

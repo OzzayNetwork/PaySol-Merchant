@@ -88,6 +88,136 @@ const sampleBranches = [
 
 // POS Shifts & Registers (22 Nov 2026)
 import HeaderShiftWidget from '@/components/Shifts/HeaderShiftWidget.vue'
+
+// Unified Document Preview & Designer (26 Nov 2026)
+import DocumentDesignerModal from '@/components/Documents/DocumentDesignerModal.vue'
+
+const docDesignerOpen = ref(false)
+const docDesignerScenario = ref('multi') // 'single' | 'multi' | 'landscape'
+const docDesignerBrandPreset = ref('green') // 'green' | 'crimson'
+const docDesignerPlanPreset = ref('gold') // 'free' | 'standard' | 'gold'
+const docDesignerStatus = ref('')
+
+const docDesignerBrandingMap = {
+    green: {
+        business_name: 'SAVANNAH WINES & SPIRITS',
+        branch_name: 'Westlands Flagship',
+        primary_color: '#1b7a3d',
+        accent_color: '#0f172a',
+        address: 'P.O Box 1240-00100, Westlands, Nairobi',
+        phone: '+254 712 345 678',
+        email: 'finance@savannahwines.co.ke',
+        kra_pin: 'P051234567X',
+        tagline: 'Quality Drinks · Trusted Service',
+        report: {
+            header_style: 'angled_ribbon',
+            font_pairing: 'corporate',
+            font_scale: 'standard',
+            palette_id: 'brand_primary',
+            logo_position: 'left',
+            footer_label: 'Confidential · Internal Management Report',
+            disclaimer: 'The amounts shown on this report reflect recorded POS transactions as at this report generation date.',
+        },
+    },
+    crimson: {
+        business_name: 'ARSENAL SPORTS BAR',
+        branch_name: 'Main Counter',
+        primary_color: '#c81e1e',
+        accent_color: '#1e293b',
+        address: 'Delta Riverside, Nairobi',
+        phone: '+254 711 425 720',
+        email: 'arsenal@gmail.com',
+        kra_pin: 'KRA1234',
+        tagline: 'Matchday Hospitality',
+        report: {
+            header_style: 'dual_chevron',
+            font_pairing: 'modern_professional',
+            font_scale: 'standard',
+            palette_id: 'brand_primary',
+            logo_position: 'left',
+            footer_label: 'Thank you for your business!',
+            disclaimer: 'Audited POS sales summary generated from PaySol.',
+        },
+    },
+}
+
+const docDesignerEntitlementsMap = {
+    free: {
+        plan_key: 'free',
+        plan_name: 'Free',
+        allowed_fonts: ['modern_professional', 'corporate', 'friendly_business'],
+        max_palettes: 2,
+        can_customize_font_scale: false,
+    },
+    standard: {
+        plan_key: 'standard',
+        plan_name: 'Standard',
+        allowed_fonts: ['modern_professional', 'corporate', 'elegant_business', 'classic_professional', 'friendly_business'],
+        max_palettes: 4,
+        can_customize_font_scale: true,
+    },
+    gold: {
+        plan_key: 'gold',
+        plan_name: 'Gold',
+        allowed_fonts: ['modern_professional', 'corporate', 'elegant_business', 'classic_professional', 'friendly_business', 'contemporary_editorial', 'technical'],
+        max_palettes: 5,
+        can_customize_font_scale: true,
+    },
+}
+
+function makeSampleDocRows(count) {
+    const customers = ['Jane Wanjiku', 'Walk-in', 'Brian Otieno', 'Mercy Achieng', 'David Kamau', 'Faith Nyambura']
+    const types = ['Dine-In', 'Counter Sale', 'Takeaway', 'Delivery']
+    const methods = ['M-PESA', 'CASH', 'SPLIT (CASH + M-PESA)']
+    const cashiers = ['Alice Cashier', 'Bob Waiter', 'Mikel Arteta']
+    const rows = []
+    for (let i = 0; i < count; i += 1) {
+        const amt = 450 + ((i * 370) % 4200)
+        rows.push({
+            receipt_number: `ORD-20261126-${String(1040 - i).padStart(4, '0')}`,
+            date: `26 Nov 2026, ${String(9 + (i % 11)).padStart(2, '0')}:${String((i * 7) % 60).padStart(2, '0')} AM`,
+            customer: customers[i % customers.length],
+            order_type: types[i % types.length],
+            items: `${1 + (i % 4)}x Tusker Lager, ${1 + (i % 2)}x Nyama Choma Platter`,
+            payment_method: methods[i % methods.length],
+            cashier: cashiers[i % cashiers.length],
+            paid_amount: `KES ${amt.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+        })
+    }
+    return rows
+}
+
+const sampleSingleRows = makeSampleDocRows(4)
+const sampleMultiRows = makeSampleDocRows(42)
+
+const samplePortraitCols = [
+    { key: 'receipt_number', label: 'Receipt #', mono: true },
+    { key: 'customer', label: 'Customer' },
+    { key: 'order_type', label: 'Order Type' },
+    { key: 'payment_method', label: 'Payment' },
+    { key: 'paid_amount', label: 'Amount Paid', align: 'right' },
+]
+
+const sampleLandscapeCols = [
+    { key: 'receipt_number', label: 'Receipt #', mono: true },
+    { key: 'date', label: 'Date & Time' },
+    { key: 'customer', label: 'Customer' },
+    { key: 'order_type', label: 'Order Type' },
+    { key: 'items', label: 'Items Summary' },
+    { key: 'payment_method', label: 'Payment' },
+    { key: 'cashier', label: 'Cashier' },
+    { key: 'paid_amount', label: 'Amount Paid', align: 'right' },
+]
+
+const sampleDocSummary = [
+    { category: 'Cash Payments', count: 16, amount: 28450 },
+    { category: 'M-PESA Payments', count: 26, amount: 64200 },
+]
+
+function openDocDesignerDemo(scenario) {
+    docDesignerScenario.value = scenario
+    docDesignerOpen.value = true
+}
 import ShiftActionModal from '@/components/Shifts/ShiftActionModal.vue'
 import { useShiftStore } from '@/stores/shift'
 const shiftStoreRef = useShiftStore()
@@ -1830,6 +1960,91 @@ function handleInventoryFilter() {
                     </div>
                 </div>
             </section>
+
+            <!-- Unified Document Preview & Designer (26 Nov 2026) -->
+            <section class="col-12">
+                <div class="card h-100">
+                    <div class="card-header d-flex align-items-start justify-content-between flex-wrap gap-2">
+                        <div>
+                            <h2 class="h5 mb-1">Unified Document Preview &amp; Designer (3-Panel)</h2>
+                            <code>src/components/Documents/DocumentDesignerModal.vue</code>
+                        </div>
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-size-11 px-2 py-1">
+                            7 Designs · 7 Figma Font Pairings · Brand Palettes
+                        </span>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">
+                            Reusable 3-panel PDF/print preview &amp; designer for receipts, invoices, sales reports, stock reports, and statements.
+                            Features collapsible left page thumbnails, paginated A4 canvas (portrait &amp; landscape), and a right panel with visual design switcher, 7 curated Figma font pairings, brand-derived colour palettes, custom bottom message, and subscription-tier entitlements.
+                        </p>
+
+                        <div class="row g-3 align-items-end mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label font-size-12 fw-semibold mb-1">Sample Tenant Brand</label>
+                                <div class="btn-group btn-group-sm w-100 border rounded bg-light">
+                                    <button
+                                        type="button"
+                                        class="btn font-size-12"
+                                        :class="docDesignerBrandPreset === 'green' ? 'btn-primary text-white' : 'btn-light text-dark'"
+                                        @click="docDesignerBrandPreset = 'green'"
+                                    >
+                                        Savannah Wines (Green)
+                                    </button>
+                                    <button
+                                        type="button"
+                                        class="btn font-size-12"
+                                        :class="docDesignerBrandPreset === 'crimson' ? 'btn-primary text-white' : 'btn-light text-dark'"
+                                        @click="docDesignerBrandPreset = 'crimson'"
+                                    >
+                                        Arsenal Bar (Crimson)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label font-size-12 fw-semibold mb-1">Subscription Tier Entitlements</label>
+                                <div class="btn-group btn-group-sm w-100 border rounded bg-light">
+                                    <button
+                                        v-for="tier in ['free', 'standard', 'gold']"
+                                        :key="tier"
+                                        type="button"
+                                        class="btn font-size-12 text-capitalize"
+                                        :class="docDesignerPlanPreset === tier ? 'btn-primary text-white' : 'btn-light text-dark'"
+                                        @click="docDesignerPlanPreset = tier"
+                                    >
+                                        {{ tier }}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="col-md-4">
+                                <label class="form-label font-size-12 fw-semibold mb-1">Launch Interactive Scenario</label>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-sm btn-white border" @click="openDocDesignerDemo('single')">
+                                        Single Page (4 rows)
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-primary" @click="openDocDesignerDemo('multi')">
+                                        Multi-Page (42 rows)
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-white border" @click="openDocDesignerDemo('landscape')">
+                                        Wide Table (Landscape)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <p v-if="docDesignerStatus" class="small text-success fw-semibold mb-2">
+                            <Icon icon="ri:checkbox-circle-line" class="me-1" /> {{ docDesignerStatus }}
+                        </p>
+                        <p class="small text-muted mb-0">
+                            Props: <code>open</code>, <code>orientation</code> (portrait|landscape), <code>branding</code>, <code>entitlements</code>,
+                            <code>reportTitle</code>, <code>reportSubtitle</code>, <code>summaryRows</code>, <code>detailColumns</code>, <code>detailRows</code>, <code>demoMode</code>.
+                            Utilities: <code>src/utils/documentFonts.js</code>, <code>src/utils/documentPalettes.js</code>, <code>src/utils/documentPrint.js</code>.
+                        </p>
+                    </div>
+                </div>
+            </section>
         </div>
 
         <!-- Toast instance: included once at page level, as in regular screens. -->
@@ -1972,6 +2187,27 @@ function handleInventoryFilter() {
 
     <!-- Shift Action Modal Reference -->
     <ShiftActionModal />
+
+    <!-- Unified Document Preview & Designer Demo Modal -->
+    <DocumentDesignerModal
+        :open="docDesignerOpen"
+        :demo-mode="true"
+        :orientation="docDesignerScenario === 'landscape' ? 'landscape' : 'portrait'"
+        :branding="docDesignerBrandingMap[docDesignerBrandPreset]"
+        :entitlements="docDesignerEntitlementsMap[docDesignerPlanPreset]"
+        :report-title="docDesignerScenario === 'landscape' ? 'DETAILED POS AUDIT REPORT (LANDSCAPE)' : docDesignerScenario === 'multi' ? 'MONTHLY POS RECEIPTS REPORT (42 ROWS)' : 'DAILY POS RECEIPTS SUMMARY'"
+        report-subtitle="For The Period 1st Nov 2026 To 26th Nov 2026 · Sample Demo Data"
+        prepared-by="Kelvin Njuguna"
+        prepared-on="26 Nov 2026 3:00 PM"
+        :summary-rows="sampleDocSummary"
+        :detail-columns="docDesignerScenario === 'landscape' ? sampleLandscapeCols : samplePortraitCols"
+        :detail-rows="docDesignerScenario === 'single' ? sampleSingleRows : sampleMultiRows"
+        :detail-total-amount="docDesignerScenario === 'single' ? 4920 : 92650"
+        detail-total-label="RECEIPTS"
+        @close="docDesignerOpen = false"
+        @preferences-saved="(p) => (docDesignerStatus = `Saved demo defaults: ${p.report_header_style} · ${p.report_font_pairing} · ${p.report_palette_id}`)"
+        @printed="(e) => (docDesignerStatus = `Sent ${e.totalPages}-page document (${e.style.headerStyle}, ${e.style.fontPairing}) to print/PDF.`)"
+    />
 </template>
 
 <style scoped>

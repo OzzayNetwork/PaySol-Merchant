@@ -1,6 +1,7 @@
 import { defineStore } from "pinia";
 import shiftsApi from "@/api/shifts";
 import branchesApi from "@/api/branches";
+import { useAuthStore } from "@/stores/auth";
 
 let pendingShiftCheck = null;
 
@@ -34,9 +35,12 @@ export const useShiftStore = defineStore("shift", {
     async fetchBranches(force = false) {
       if (!force && this.branches.length > 0) return;
       try {
+        const authStore = useAuthStore();
         const res = await branchesApi.list();
         this.branches = res.data?.data || res.data || [];
-        if (!this.selectedBranchId && this.branches.length > 0) {
+        if (authStore.activeBranchId && this.branches.some((b) => Number(b.id) === Number(authStore.activeBranchId))) {
+          this.selectedBranchId = Number(authStore.activeBranchId);
+        } else if (!this.selectedBranchId && this.branches.length > 0) {
           const mainBranch = this.branches.find((b) => b.is_main) || this.branches[0];
           this.selectedBranchId = mainBranch?.id ?? null;
         }
@@ -54,7 +58,8 @@ export const useShiftStore = defineStore("shift", {
       this.isLoading = true;
       const run = (async () => {
         try {
-          const targetBranch = branchId || this.selectedBranchId;
+          const authStore = useAuthStore();
+          const targetBranch = branchId || authStore.activeBranchId || this.selectedBranchId;
           const [, res] = await Promise.all([
             this.fetchBranches(),
             shiftsApi.current({ branch_id: targetBranch || undefined }),
@@ -69,8 +74,10 @@ export const useShiftStore = defineStore("shift", {
           this.activeShift = data.shift || null;
           this.lastCheckedAt = new Date().toISOString();
 
-          if (this.activeShift?.branch?.id) {
-            this.selectedBranchId = this.activeShift.branch.id;
+          if (targetBranch) {
+            this.selectedBranchId = Number(targetBranch);
+          } else if (this.activeShift?.branch?.id) {
+            this.selectedBranchId = Number(this.activeShift.branch.id);
           }
 
           return data;

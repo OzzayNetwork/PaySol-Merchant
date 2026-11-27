@@ -8,7 +8,7 @@
 // router and the menu (the backend's EnsureTenantRole is still the authority).
 
 import { defineStore } from "pinia";
-import { setAuthToken } from "@/api/index";
+import { setAuthToken, setActiveBranchHeader } from "@/api/index";
 
 // Storage keys (separate from the admin console's, which uses authToken/authUser)
 const TOKEN_KEY = "psBizToken";
@@ -23,8 +23,10 @@ export const useAuthStore = defineStore("auth", {
     token: null,          // Sanctum token, scoped to ONE business
     user: null,           // { id, name, phone, email, status, can_use_pin, last_seen_at }
     tenant: null,         // { id, name, short_name, human_code, business_type, plan, status?, setup_progress? }
-    membership: null,     // { role, role_label, branch_scope }
+    membership: null,     // { role, role_label, branch_scope, sees_all_branches?, can_switch_branch? }
     otherBusinesses: [],  // [{ tenant_id, name, short_name, human_code, role }] for "Switch business"
+    accessibleBranches: [], // [{ id, name, is_main, address_line }] branches this user can work in
+    activeBranchId: null,   // Currently selected branch ID for this session
   }),
 
   // -------------------
@@ -36,6 +38,28 @@ export const useAuthStore = defineStore("auth", {
     roleLabel: (state) => state.membership?.role_label ?? state.membership?.role ?? "",
     // Owners see every branch; others only their branch_scope (null = all)
     branchScope: (state) => state.membership?.branch_scope ?? null,
+    activeBranch: (state) => {
+      if (!state.accessibleBranches.length) return null;
+      return (
+        state.accessibleBranches.find((b) => Number(b.id) === Number(state.activeBranchId)) ||
+        state.accessibleBranches.find((b) => b.is_main) ||
+        state.accessibleBranches[0]
+      );
+    },
+    /**
+     * Only select users (owners, managers, or staff assigned multiple branches)
+     * with 2+ accessible branches may switch branches from the user card.
+     */
+    canSwitchBranch: (state) => {
+      if (state.accessibleBranches.length <= 1) return false;
+      if (typeof state.membership?.can_switch_branch === "boolean") {
+        return state.membership.can_switch_branch;
+      }
+      const role = state.membership?.role;
+      if (role === "owner" || role === "manager") return true;
+      const scope = state.membership?.branch_scope;
+      return scope === null || (Array.isArray(scope) && scope.length > 1);
+    },
   },
 
   // -------------------
@@ -64,14 +88,38 @@ export const useAuthStore = defineStore("auth", {
 
     /**
      * Fill in the rest from GET /auth/me (status, setup progress, other
-     * businesses). Called after sign-in and on a refresh.
+     * businesses, accessible branches). Called after sign-in and on a refresh.
      */
     applyMe(me) {
       if (me.user) this.user = { ...this.user, ...me.user };
       if (me.tenant) this.tenant = { ...this.tenant, ...me.tenant };
       if (me.membership) this.membership = { ...me.membership };
       this.otherBusinesses = me.other_businesses ?? [];
+
+      if (Array.isArray(me.branches)) {
+        this.accessibleBranches = me.branches;
+        const stillValid = this.accessibleBranches.some((b) => Number(b.id) === Number(this.activeBranchId));
+        if (!stillValid) {
+          const fallback = this.accessibleBranches.find((b) => b.is_main) || this.accessibleBranches[0];
+          this.activeBranchId = fallback ? Number(fallback.id) : null;
+        }
+        setActiveBranchHeader(this.activeBranchId);
+      }
+
       this.persist(!!localStorage.getItem(TOKEN_KEY));
+    },
+
+    /**
+     * Switch the active branch for this session (only allowed for branches
+     * inside `accessibleBranches`).
+     */
+    setActiveBranch(branchId) {
+      const target = this.accessibleBranches.find((b) => Number(b.id) === Number(branchId));
+      if (!target) return false;
+      this.activeBranchId = Number(target.id);
+      setActiveBranchHeader(this.activeBranchId);
+      this.persist(!!localStorage.getItem(TOKEN_KEY));
+      return true;
     },
 
     /** Write token + session to the chosen storage, clearing the other one. */
@@ -84,7 +132,12 @@ export const useAuthStore = defineStore("auth", {
       const storage = remember ? localStorage : sessionStorage;
       storage.setItem(TOKEN_KEY, this.token);
       storage.setItem(SESSION_KEY, JSON.stringify({
-        user: this.user, tenant: this.tenant, membership: this.membership, otherBusinesses: this.otherBusinesses,
+        user: this.user,
+        tenant: this.tenant,
+        membership: this.membership,
+        otherBusinesses: this.otherBusinesses,
+        accessibleBranches: this.accessibleBranches,
+        activeBranchId: this.activeBranchId,
       }));
     },
 
@@ -95,8 +148,11 @@ export const useAuthStore = defineStore("auth", {
       this.tenant = null;
       this.membership = null;
       this.otherBusinesses = [];
+      this.accessibleBranches = [];
+      this.activeBranchId = null;
       this.persist(true);
       setAuthToken(null);
+      setActiveBranchHeader(null);
       // The legal prompt's "Remind me later" lasts one sign-in only
       sessionStorage.removeItem("psLegalLater");
       try {
@@ -137,6 +193,9 @@ export const useAuthStore = defineStore("auth", {
         this.tenant = s.tenant ?? null;
         this.membership = s.membership ?? null;
         this.otherBusinesses = s.otherBusinesses ?? [];
+        this.accessibleBranches = Array.isArray(s.accessibleBranches) ? s.accessibleBranches : [];
+        this.activeBranchId = s.activeBranchId ? Number(s.activeBranchId) : null;
+        setActiveBranchHeader(this.activeBranchId);
       } catch {
         // A damaged session copy: keep the token, /auth/me fills the rest
       }

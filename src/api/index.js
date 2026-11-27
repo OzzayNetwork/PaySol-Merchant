@@ -99,6 +99,17 @@ export function setAuthToken(token) {
   });
 }
 
+/** Set (or clear, with null) the active branch header on tenant requests. */
+export function setActiveBranchHeader(branchId) {
+  clients.forEach((client) => {
+    if (branchId) {
+      client.defaults.headers["X-Branch-Id"] = String(branchId);
+    } else {
+      delete client.defaults.headers["X-Branch-Id"];
+    }
+  });
+}
+
 /**
  * A one-off Bearer header for a short-lived token that must not replace the
  * session token: the picker token (choose a business) and the setup token

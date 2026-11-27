@@ -805,10 +805,11 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { useRoute } from "vue-router";
 import StockAPI from "@/api/stock";
 import BranchesAPI from "@/api/branches";
+import { useAuthStore } from "@/stores/auth";
 import {
   calculateStockHealth,
   formatQty,
@@ -828,6 +829,7 @@ import successImage from "@/assets/images/icons/check.png";
 import errorImage from "@/assets/images/icons/error.png";
 
 const route = useRoute();
+const authStore = useAuthStore();
 
 // Branch State
 const branches = ref([]);
@@ -1049,7 +1051,10 @@ async function loadBranches() {
     const { data } = await BranchesAPI.list();
     branches.value = data.data || [];
     if (branches.value.length) {
-      const main = branches.value.find((b) => b.is_main) || branches.value[0];
+      const fromAuth = authStore.activeBranchId
+        ? branches.value.find((b) => Number(b.id) === Number(authStore.activeBranchId))
+        : null;
+      const main = fromAuth || branches.value.find((b) => b.is_main) || branches.value[0];
       selectedBranchId.value = main.id;
     }
   } catch (err) {
@@ -1111,8 +1116,22 @@ function reload() {
 
 function changeBranch(id) {
   selectedBranchId.value = id;
+  if (authStore.canSwitchBranch) {
+    authStore.setActiveBranch(id);
+  }
   reload();
 }
+
+watch(
+  () => authStore.activeBranchId,
+  (newBranchId) => {
+    if (!newBranchId || Number(newBranchId) === Number(selectedBranchId.value)) return;
+    if (branches.value.some((b) => Number(b.id) === Number(newBranchId))) {
+      selectedBranchId.value = Number(newBranchId);
+      reload();
+    }
+  }
+);
 
 function setStatus(key) {
   selectedStatus.value = key;

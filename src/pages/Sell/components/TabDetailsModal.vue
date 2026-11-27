@@ -295,8 +295,14 @@
 
                     <!-- Audit Timeline View -->
                     <template v-else>
-                        <div v-if="isLoadingTimeline" class="py-2">
-                            <SkeletonLoader variant="list" :rows="4" />
+                        <div v-if="isLoadingTimeline" class="d-flex flex-column gap-3 py-2">
+                            <div v-for="n in 3" :key="`sk-tl-${n}`" class="d-flex align-items-start gap-3">
+                                <SkeletonLoader type="circle" width="32px" height="32px" />
+                                <div class="flex-grow-1 p-3 rounded-2 tab-detail-section">
+                                    <SkeletonLoader type="text" width="55%" height="14px" class="mb-2" />
+                                    <SkeletonLoader type="text" width="38%" height="11px" />
+                                </div>
+                            </div>
                         </div>
 
                         <div v-else-if="timelineError" class="alert alert-danger py-2 px-3 font-size-12 d-flex align-items-center justify-content-between gap-2">

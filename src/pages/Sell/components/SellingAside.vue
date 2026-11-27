@@ -1814,7 +1814,7 @@ const handleCompleteSale = async () => {
       err.response?.data?.message ||
       Object.values(err.response?.data?.errors || {})?.[0]?.[0] ||
       "Sale transaction failed. Please check payment details and try again.";
-    showToast("Checkout Failed", msg);
+    showToast("error", "Checkout Failed", msg);
   } finally {
     isSubmitting.value = false;
   }

@@ -66,28 +66,96 @@
                             <span class="avatar-title rounded-circle bg-dark-muted bg-loader font-size-16 placeholder"><strong class="opacity-25">?</strong></span>
                         </div>
                         <h5 class="text-left mb-0 mx-3 d-none d-md-flex flex-column text-capitalize">
-                            <div>
+                            <div class="d-flex align-items-center gap-1">
                                 <span v-if="user" class="d-inline-block">{{ user.name }}</span>
                                 <span v-else class="d-inline-block placeholder-glow overflow-hidden" style="height: 15px; width: 150px;">
                                     <span class="placeholder col-8 me-1"></span><span class="placeholder col-3"></span>
                                 </span>
                                 <i class="mdi mdi-chevron-down d-inline-block"></i>
                             </div>
-                            <p v-if="user" class="fs-12 mb-0 text-muted text-lowercase">{{ user.phone || user.email }}</p>
+                            <p v-if="user" class="fs-12 mb-0 text-muted d-flex align-items-center gap-1">
+                                <span class="text-lowercase">{{ user.phone || user.email }}</span>
+                                <template v-if="auth.activeBranch">
+                                    <span class="opacity-50">·</span>
+                                    <span class="text-primary fw-semibold text-truncate" style="max-width: 110px;">
+                                        {{ auth.activeBranch.name }}
+                                    </span>
+                                </template>
+                            </p>
                         </h5>
                     </button>
-                    <div class="dropdown-menu dropdown-menu-end p-0">
+                    <div class="dropdown-menu dropdown-menu-end p-0 header-user-dropdown">
                         <!-- Who and where -->
                         <div class="p-3 d-flex align-items-center gap-2">
                             <div class="avatar-sm header-profile-user d-flex flex-shrink-0">
                                 <span class="avatar-title rounded-circle bg-primary font-size-14"><strong class="text-uppercase">{{ initials }}</strong></span>
                             </div>
                             <div class="d-flex flex-column min-w-0">
-                                <span class="text-capitalize text-black text-truncate">{{ user?.name }}</span>
+                                <span class="text-capitalize text-black fw-semibold text-truncate">{{ user?.name }}</span>
                                 <span class="small text-muted text-truncate">{{ user?.phone || user?.email }}</span>
                                 <span class="small text-muted text-truncate">{{ auth.roleLabel }} at {{ auth.tenant?.name }}</span>
                             </div>
                         </div>
+
+                        <!-- Branch Switcher (only for select users: owners, managers, or multi-branch staff) -->
+                        <div v-if="auth.canSwitchBranch" class="p-2 border-top">
+                            <div class="d-flex align-items-center justify-content-between px-2 py-1">
+                                <span class="text-muted font-size-11 text-uppercase fw-semibold d-inline-flex align-items-center gap-1">
+                                    <Icon icon="ri:store-2-line" class="font-size-13 text-primary" />
+                                    <span>Switch Branch</span>
+                                </span>
+                                <span class="badge bg-primary-subtle text-primary font-size-10">
+                                    {{ auth.accessibleBranches.length }} branches
+                                </span>
+                            </div>
+                            <div class="d-flex flex-column gap-1 header-branch-list">
+                                <button
+                                    v-for="branch in auth.accessibleBranches"
+                                    :key="branch.id"
+                                    type="button"
+                                    class="dropdown-item px-2 py-2 rounded d-flex align-items-center gap-2"
+                                    :class="{ 'header-branch-active': Number(auth.activeBranch?.id) === Number(branch.id) }"
+                                    :disabled="switchingBranchId === branch.id"
+                                    @click="handleSwitchBranch(branch)"
+                                >
+                                    <span
+                                        class="avatar-xs rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                                        :class="Number(auth.activeBranch?.id) === Number(branch.id) ? 'bg-primary text-white' : 'bg-light text-muted'"
+                                    >
+                                        <span
+                                            v-if="switchingBranchId === branch.id"
+                                            class="spinner-border spinner-border-sm"
+                                            style="width: 12px; height: 12px;"
+                                            role="status"
+                                        ></span>
+                                        <Icon v-else icon="ri:building-2-line" class="font-size-13" />
+                                    </span>
+                                    <div class="min-w-0 flex-grow-1 text-start">
+                                        <div class="d-flex align-items-center gap-1">
+                                            <span class="fw-semibold text-dark font-size-13 text-truncate">{{ branch.name }}</span>
+                                            <span v-if="branch.is_main" class="badge bg-light text-muted border font-size-10">Main</span>
+                                        </div>
+                                        <div v-if="branch.location || branch.address_line" class="font-size-11 text-muted text-truncate">
+                                            {{ branch.location || branch.address_line }}
+                                        </div>
+                                    </div>
+                                    <Icon
+                                        v-if="Number(auth.activeBranch?.id) === Number(branch.id)"
+                                        icon="ri:checkbox-circle-fill"
+                                        class="text-primary font-size-16 flex-shrink-0"
+                                    />
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Read-only current branch for single-branch staff -->
+                        <div v-else-if="auth.activeBranch" class="px-3 py-2 border-top bg-light d-flex align-items-center gap-2">
+                            <Icon icon="ri:store-2-line" class="font-size-14 text-muted flex-shrink-0" />
+                            <span class="font-size-12 text-muted text-truncate">
+                                Branch: <strong class="text-dark">{{ auth.activeBranch.name }}</strong>
+                            </span>
+                        </div>
+
                         <!-- Links the role may open -->
                         <div v-if="auth.hasRole(['owner', 'manager'])" class="p-2 border-top d-flex flex-column gap-2">
                             <router-link class="dropdown-item px-3" to="/activity-log">
@@ -144,15 +212,15 @@
                     <div class="modal-body p-4">
                         <p class="text-dark font-size-13 mb-0">
                             You have <strong>{{ cartStore.isEditingTab ? cartStore.pendingTabItemsCount : cartStore.itemCount }} unsaved item{{ (cartStore.isEditingTab ? cartStore.pendingTabItemsCount : cartStore.itemCount) === 1 ? '' : 's' }}</strong> in your active cart.
-                            Signing out now will discard them. Do you want to continue?
+                            {{ pendingBranchSwitch ? `Switching to ${pendingBranchSwitch.name} will discard them.` : 'Signing out now will discard them.' }} Do you want to continue?
                         </p>
                     </div>
                     <div class="modal-footer bg-white border-top py-3 px-4 d-flex justify-content-end gap-2">
-                        <button type="button" class="btn btn-white" @click="showLogoutCartWarning = false">
+                        <button type="button" class="btn btn-white" @click="cancelCartWarning">
                             Cancel
                         </button>
-                        <button type="button" class="btn btn-outline-muted-danger" @click="confirmLogoutWithCart">
-                            Discard &amp; Sign Out
+                        <button type="button" class="btn btn-outline-muted-danger" @click="confirmCartWarning">
+                            {{ pendingBranchSwitch ? 'Discard & Switch Branch' : 'Discard & Sign Out' }}
                         </button>
                     </div>
                 </div>
@@ -174,7 +242,7 @@
 // ---------------------------------------------------------------
 
 // Vue
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRouter } from "vue-router";
 import { Icon } from "@iconify/vue";
 
@@ -192,6 +260,7 @@ import { useShiftStore } from "@/stores/shift";
 import { useCartStore } from "@/stores/cart";
 import { useSessionStart } from "@/composables/useSessionStart";
 import errorImage from "@/assets/images/icons/error.png";
+import successImage from "@/assets/images/icons/check.png";
 import HeaderShiftWidget from "@/components/Shifts/HeaderShiftWidget.vue";
 import ShiftActionModal from "@/components/Shifts/ShiftActionModal.vue";
 
@@ -200,7 +269,24 @@ const shiftStore = useShiftStore();
 const cartStore = useCartStore();
 const router = useRouter();
 const showLogoutCartWarning = ref(false);
+const pendingBranchSwitch = ref(null);
+const switchingBranchId = ref(null);
 const { startSession } = useSessionStart();
+
+onMounted(async () => {
+    // Hydrate accessibleBranches (and structured branch locations) on already-signed-in sessions
+    const needsBranchRefresh =
+        auth.accessibleBranches.length === 0 ||
+        auth.accessibleBranches.some((b) => b.location === undefined);
+    if (auth.isAuthenticated && needsBranchRefresh) {
+        try {
+            const me = await authApi.me();
+            auth.applyMe(me.data?.data ?? {});
+        } catch (err) {
+            console.warn("Could not refresh session branches:", err?.message || err);
+        }
+    }
+});
 
 function onShiftUpdated() {
   shiftStore.checkCurrentShift();
@@ -230,6 +316,68 @@ function showError(title, message) {
     toastImage.value = errorImage;
 }
 
+function showSuccess(title, message) {
+    toastStatus.value = "success";
+    toastTitle.value = title;
+    toastMessage.value = message;
+    toastImage.value = successImage;
+}
+
+// ---- Switch branch (select users only: owners, managers, multi-branch staff) ----
+async function handleSwitchBranch(branch) {
+    if (!auth.canSwitchBranch || !branch) return;
+    if (Number(auth.activeBranch?.id) === Number(branch.id)) return;
+
+    if (cartStore.hasUnsavedCart) {
+        pendingBranchSwitch.value = branch;
+        showLogoutCartWarning.value = true;
+        return;
+    }
+
+    await performBranchSwitch(branch);
+}
+
+async function performBranchSwitch(branch) {
+    switchingBranchId.value = branch.id;
+    try {
+        const ok = auth.setActiveBranch(branch.id);
+        if (!ok) {
+            showError("Branch unavailable", "You do not have access to that branch.");
+            return;
+        }
+        shiftStore.selectedBranchId = Number(branch.id);
+        await shiftStore.checkCurrentShift(Number(branch.id));
+        window.dispatchEvent(
+            new CustomEvent("paysol:branch-changed", {
+                detail: { branchId: Number(branch.id), branch },
+            })
+        );
+        showSuccess("Branch switched", `Now operating in ${branch.name}.`);
+    } catch (err) {
+        console.error("Failed to switch branch:", err);
+        showError("Switch failed", "Could not switch branch. Please try again.");
+    } finally {
+        switchingBranchId.value = null;
+    }
+}
+
+function cancelCartWarning() {
+    showLogoutCartWarning.value = false;
+    pendingBranchSwitch.value = null;
+}
+
+async function confirmCartWarning() {
+    showLogoutCartWarning.value = false;
+    cartStore.clearCart();
+    if (pendingBranchSwitch.value) {
+        const target = pendingBranchSwitch.value;
+        pendingBranchSwitch.value = null;
+        await performBranchSwitch(target);
+        return;
+    }
+    await performLogout();
+}
+
 // ---- Switch business ----
 // A new token for the other business; data is never mixed on one screen, so
 // the app reloads at Home for that business.
@@ -251,16 +399,11 @@ async function switchTo(business) {
 // ---- Sign out ----
 // Warn if an active cart has unsaved items before signing out.
 async function handleLogout() {
+    pendingBranchSwitch.value = null;
     if (cartStore.hasUnsavedCart) {
         showLogoutCartWarning.value = true;
         return;
     }
-    await performLogout();
-}
-
-async function confirmLogoutWithCart() {
-    showLogoutCartWarning.value = false;
-    cartStore.clearCart();
     await performLogout();
 }
 
@@ -277,4 +420,17 @@ async function performLogout() {
 }
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.header-user-dropdown {
+    min-width: 280px;
+}
+
+.header-branch-list {
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.header-branch-active {
+    background-color: rgba(33, 100, 243, 0.08);
+}
+</style>

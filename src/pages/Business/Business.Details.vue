@@ -1390,6 +1390,213 @@
                                     </div>
                                 </div>
                             </div>
+
+                            <!-- 9. Report Headers & Exported PDFs -->
+                            <div v-show="activeDocType === 'reports'" class="row g-3">
+                                <div class="col-12">
+                                    <div class="card border rounded-2 bg-white p-4">
+                                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3 pb-2 border-bottom">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <Icon icon="ri:file-chart-line" class="fs-4 text-primary" />
+                                                <div>
+                                                    <h5 class="fw-bold text-dark mb-0 font-size-15">Report &amp; Document Headers</h5>
+                                                    <p class="text-muted font-size-12 mb-0">
+                                                        Choose how exported PDF reports (Receipts, Sales, Stock, Shifts) look across your organisation.
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-size-11 px-2 py-1">
+                                                Uses your Brand Colors &amp; Logo
+                                            </span>
+                                        </div>
+
+                                        <!-- Header Layout Style Picker (matches A4 Invoice Template Grid with live micro-thumbnails) -->
+                                        <div class="mb-4">
+                                            <label class="form-label fw-bold font-size-12 mb-2">Choose Report Header Layout Template</label>
+                                            <div class="row g-3">
+                                                <div v-for="(st, idx) in reportHeaderStyles" :key="st.id" class="col-md-3 col-sm-6">
+                                                    <div
+                                                        class="template-card p-2 rounded-2 border cursor-pointer h-100 position-relative transition-all"
+                                                        :class="{ 'active-template border-primary': form.report_header_style === st.id }"
+                                                        @click="form.report_header_style = st.id"
+                                                    >
+                                                        <div class="d-flex align-items-center justify-content-between mb-2">
+                                                            <span
+                                                                class="badge font-size-10 px-2 py-1"
+                                                                :class="form.report_header_style === st.id ? 'bg-primary text-white' : 'bg-light text-muted'"
+                                                            >
+                                                                Template {{ idx + 1 }}
+                                                            </span>
+                                                            <Icon
+                                                                class="fs-5 flex-shrink-0"
+                                                                :icon="form.report_header_style === st.id ? 'ri:checkbox-circle-fill' : 'ri:checkbox-blank-circle-line'"
+                                                                :class="form.report_header_style === st.id ? 'text-primary' : 'text-muted'"
+                                                            />
+                                                        </div>
+
+                                                        <!-- Live micro-scaled A4 Report rendered inside the select card (same as Invoices) -->
+                                                        <div
+                                                            class="template-thumbnail-box rounded border bg-light mb-2 d-flex align-items-start justify-content-center position-relative overflow-hidden"
+                                                            style="height: 155px; cursor: pointer; user-select: none;"
+                                                        >
+                                                            <div
+                                                                class="micro-doc-preview w-100 d-flex justify-content-center"
+                                                                style="zoom: 0.145; width: 794px; pointer-events: none; transform-origin: top center;"
+                                                            >
+                                                                <ReportDocumentPreview
+                                                                    :full-size="true"
+                                                                    :header-style="st.id"
+                                                                    :logo-position="form.report_logo_position"
+                                                                    :show-branch="form.report_show_branch"
+                                                                    :show-kra-pin="form.report_show_kra_pin"
+                                                                    :show-tagline="form.report_show_tagline"
+                                                                    :primary-color="form.primary_color || '#1e56a0'"
+                                                                    :accent-color="form.accent_color || '#0f172a'"
+                                                                    :business-name="form.name || 'YOUR BUSINESS NAME'"
+                                                                    :branch-name="business.main_branch?.name || ''"
+                                                                    :logo-url="business.branding?.logo_url || ''"
+                                                                    :address="form.address_line || ''"
+                                                                    :phone="form.phone || ''"
+                                                                    :email="form.email || ''"
+                                                                    :kra-pin="form.kra_pin || ''"
+                                                                    :footer-label="form.report_footer_label || 'Confidential · Internal Management Report'"
+                                                                    :disclaimer="form.report_disclaimer || 'The amounts shown on this report reflect recorded POS transactions as at this report generation date.'"
+                                                                    :prepared-by="authStore.user?.name || 'Business Owner'"
+                                                                />
+                                                            </div>
+                                                        </div>
+
+                                                        <div class="fw-bold font-size-12 text-dark">{{ st.name }}</div>
+                                                        <p class="text-muted font-size-11 mb-0 mt-1 lh-sm">{{ st.desc }}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Logo Placement + Toggles -->
+                                        <div class="row g-3 mb-4">
+                                            <div class="col-md-6">
+                                                <label class="form-label fw-bold font-size-12 mb-2">Organisation Logo Placement</label>
+                                                <div class="d-flex flex-wrap gap-2">
+                                                    <button
+                                                        v-for="pos in reportLogoPositions"
+                                                        :key="pos.value"
+                                                        type="button"
+                                                        class="btn btn-sm border d-inline-flex align-items-center gap-1 font-size-12"
+                                                        :class="form.report_logo_position === pos.value ? 'btn-primary text-white' : 'btn-light text-dark'"
+                                                        @click="form.report_logo_position = pos.value"
+                                                    >
+                                                        <Icon :icon="pos.icon" class="font-size-14" />
+                                                        <span>{{ pos.label }}</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-6">
+                                                <label class="form-label fw-bold font-size-12 mb-2">Header Details</label>
+                                                <div class="d-flex flex-wrap gap-3 pt-1">
+                                                    <label class="form-check form-switch d-inline-flex align-items-center gap-2 mb-0 cursor-pointer">
+                                                        <input v-model="form.report_show_branch" class="form-check-input mt-0" type="checkbox" role="switch" />
+                                                        <span class="font-size-12 text-dark">Show Branch</span>
+                                                    </label>
+                                                    <label class="form-check form-switch d-inline-flex align-items-center gap-2 mb-0 cursor-pointer">
+                                                        <input v-model="form.report_show_kra_pin" class="form-check-input mt-0" type="checkbox" role="switch" />
+                                                        <span class="font-size-12 text-dark">Show KRA PIN</span>
+                                                    </label>
+                                                    <label class="form-check form-switch d-inline-flex align-items-center gap-2 mb-0 cursor-pointer">
+                                                        <input v-model="form.report_show_tagline" class="form-check-input mt-0" type="checkbox" role="switch" />
+                                                        <span class="font-size-12 text-dark">Show Tagline</span>
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Footer Classification & Disclaimer -->
+                                        <div class="row g-3 mb-4">
+                                            <div class="col-md-6">
+                                                <label class="form-label fw-bold font-size-12 mb-1">Footer Classification Label</label>
+                                                <input
+                                                    v-model="form.report_footer_label"
+                                                    type="text"
+                                                    class="form-control font-size-12"
+                                                    maxlength="120"
+                                                    placeholder="e.g. Confidential · Internal Management Report"
+                                                />
+                                                <div class="d-flex flex-wrap gap-1 mt-2">
+                                                    <button
+                                                        v-for="preset in reportFooterPresets"
+                                                        :key="preset"
+                                                        type="button"
+                                                        class="btn btn-sm btn-light border font-size-10 py-0 px-2"
+                                                        @click="form.report_footer_label = preset"
+                                                    >
+                                                        {{ preset }}
+                                                    </button>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label fw-bold font-size-12 mb-1">Report Disclaimer</label>
+                                                <textarea
+                                                    v-model="form.report_disclaimer"
+                                                    class="form-control font-size-12"
+                                                    rows="2"
+                                                    maxlength="500"
+                                                    placeholder="The amounts shown on this report reflect recorded POS transactions..."
+                                                ></textarea>
+                                            </div>
+                                        </div>
+
+                                        <!-- Live Corporate Header & Footer Preview -->
+                                        <div class="pt-3 border-top">
+                                            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                                                <h6 class="fw-bold text-dark font-size-13 mb-0 d-flex align-items-center gap-2">
+                                                    <Icon icon="ri:eye-line" class="text-primary fs-5" />
+                                                    <span>Live A4 Report Document Preview</span>
+                                                </h6>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="font-size-11 text-muted d-none d-sm-inline">A4 Portrait · Montserrat + Open Sans</span>
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1 font-size-12"
+                                                        @click="showReportPreviewModal = true"
+                                                    >
+                                                        <Icon icon="ri:fullscreen-line" class="font-size-14" />
+                                                        <span>View Full Size</span>
+                                                    </button>
+                                                </div>
+                                            </div>
+
+                                            <!-- Desk Backdrop + Live Scaled A4 Sheet -->
+                                            <div class="p-3 p-md-4 rounded-2 border" style="background-color: #eef2f7;">
+                                                <div class="mx-auto shadow-sm rounded-1 overflow-hidden" style="max-width: 720px;">
+                                                    <ReportDocumentPreview
+                                                        :header-style="form.report_header_style"
+                                                        :font-pairing="form.report_font_pairing"
+                                                        :font-scale="form.report_font_scale"
+                                                        :palette-id="form.report_palette_id"
+                                                        :logo-position="form.report_logo_position"
+                                                        :show-branch="form.report_show_branch"
+                                                        :show-kra-pin="form.report_show_kra_pin"
+                                                        :show-tagline="form.report_show_tagline"
+                                                        :primary-color="form.primary_color || '#1e56a0'"
+                                                        :accent-color="form.accent_color || '#0f172a'"
+                                                        :business-name="form.name || 'YOUR BUSINESS NAME'"
+                                                        :branch-name="business.main_branch?.name || ''"
+                                                        :logo-url="business.branding?.logo_url || ''"
+                                                        :address="form.address_line || ''"
+                                                        :phone="form.phone || ''"
+                                                        :email="form.email || ''"
+                                                        :kra-pin="form.kra_pin || ''"
+                                                        :footer-label="form.report_footer_label || 'Confidential · Internal Management Report'"
+                                                        :disclaimer="form.report_disclaimer || 'The amounts shown on this report reflect recorded POS transactions as at this report generation date.'"
+                                                        :prepared-by="authStore.user?.name || 'Business Owner'"
+                                                    />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1756,6 +1963,20 @@
                     </div>
                 </div>
             </div>
+
+        <!-- Unified 3-Panel Document Designer Modal (replaces single-panel report preview) -->
+        <DocumentDesignerModal
+            :open="showReportPreviewModal"
+            :branding="liveReportBranding"
+            :entitlements="business.document_entitlements || null"
+            report-title="POS RECEIPTS REPORT"
+            report-subtitle="For The Period 1st Nov 2026 To 26th Nov 2026"
+            :prepared-by="authStore.user?.name || 'Business Owner'"
+            prepared-on="26 Nov 2026 1:10 PM"
+            @close="showReportPreviewModal = false"
+            @style-change="onReportDesignerStyleChange"
+            @preferences-saved="onReportDesignerSaved"
+        />
     </div>
 </template>
 
@@ -1784,8 +2005,11 @@ import GoogleMapPreview from "@/components/GoogleMapPreview.vue";
 import SkeletonLoader from "@/components/Loaders/SkeletonLoader.vue";
 import ImageUploader from "@/components/ImageUploader.vue";
 import ImageToast from "@/components/ImageToast.vue";
+import ReportDocumentPreview from "@/components/Reports/ReportDocumentPreview.vue";
+import DocumentDesignerModal from "@/components/Documents/DocumentDesignerModal.vue";
 import successImage from "@/assets/images/icons/check.png";
 import errorImage from "@/assets/images/icons/error.png";
+import paysolLogoUrl from "@/assets/images/color-log0.svg";
 
 // User's actual Invoice Templates from src/pages/Invoices/sigleInvoicesTemplates
 import InvoiceOne from "@/pages/Invoices/sigleInvoicesTemplates/Invoice.one.vue";
@@ -1953,9 +2177,42 @@ const docTypes = [
     { key: "delivery", label: "Delivery Notes", desc: "A4 Dispatch transit slips", icon: "ri:truck-line", badge: "A4" },
     { key: "credit_note", label: "Credit Notes & Returns", desc: "A4 Return vouchers & credits", icon: "ri:refund-2-line", badge: "A4" },
     { key: "purchase_order", label: "Purchase Orders (LPO)", desc: "A4 Official orders to suppliers", icon: "ri:shopping-bag-3-line", badge: "A4" },
+    { key: "reports", label: "Report Headers & PDFs", desc: "A4 exported report headers", icon: "ri:file-chart-line", badge: "PDF" },
     { key: "banking", label: "Bank & Remittance", desc: "Bank accounts & M-Pesa", icon: "ri:bank-card-line", badge: "Accounts" },
 ];
 const activeDocType = ref("thermal");
+
+const reportHeaderStyles = [
+    { id: "angled_ribbon", name: "Corporate Angled Ribbon", desc: "Centered letterhead with decorative top-right brand ribbon." },
+    { id: "modern_bar", name: "Modern Slash Bar", desc: "Left brand identity paired with diagonal accent bar & two-tone footer." },
+    { id: "left_ribbon", name: "Left Vertical Ribbon", desc: "Folded top-left geometric corner flowing down the left page margin." },
+    { id: "dual_chevron", name: "Executive Dual Chevron", desc: "Bold dark & brand-color chevron bars framing top and bottom edges." },
+    { id: "classic_centered", name: "Classic Centered", desc: "Clean institutional letterhead with bold brand divider." },
+    { id: "left_executive", name: "Executive Split", desc: "Logo & company details on left, report title & period on right." },
+    { id: "solid_banner", name: "Solid Brand Banner", desc: "Full-width brand-colored banner header with crisp white text." },
+];
+
+const reportLogoPositions = [
+    { value: "left", label: "Left", icon: "ri:align-left" },
+    { value: "center", label: "Center", icon: "ri:align-center" },
+    { value: "right", label: "Right", icon: "ri:align-right" },
+    { value: "none", label: "Hide Logo", icon: "ri:eye-off-line" },
+];
+
+const reportFooterPresets = [
+    "Confidential · Internal Management Report",
+    "Official System-Generated Report",
+    "Audited POS Financial Record",
+];
+
+function reportBrandTint(alpha) {
+    let h = String(form.primary_color || "#1e56a0").replace("#", "").trim();
+    if (h.length === 3) h = h.split("").map((c) => c + c).join("");
+    const r = parseInt(h.slice(0, 2), 16) || 30;
+    const g = parseInt(h.slice(2, 4), 16) || 86;
+    const b = parseInt(h.slice(4, 6), 16) || 160;
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
 
 // Available A4 Templates (including designs from graphics/invoices folder)
 const templateComponentMap = {
@@ -1991,6 +2248,49 @@ const checkingShortName = ref(false);
 // Document Preview Modal State
 const showDocPreviewModal = ref(false);
 const docModalZoom = ref(0.9);
+const showReportPreviewModal = ref(false);
+
+const liveReportBranding = computed(() => ({
+    business_name: form.name || "YOUR BUSINESS NAME",
+    branch_name: business.value.main_branch?.name || "",
+    logo_url: business.value.branding?.logo_url || "",
+    primary_color: form.primary_color || "#1e56a0",
+    accent_color: form.accent_color || "#0f172a",
+    address: form.address_line || "",
+    phone: form.phone || "",
+    email: form.email || "",
+    kra_pin: form.kra_pin || "",
+    report: {
+        header_style: form.report_header_style,
+        font_pairing: form.report_font_pairing,
+        font_scale: form.report_font_scale,
+        palette_id: form.report_palette_id,
+        logo_position: form.report_logo_position,
+        show_branch: form.report_show_branch,
+        show_kra_pin: form.report_show_kra_pin,
+        show_tagline: form.report_show_tagline,
+        footer_label: form.report_footer_label,
+        disclaimer: form.report_disclaimer,
+    },
+}));
+
+function onReportDesignerStyleChange(st) {
+    form.report_header_style = st.headerStyle;
+    form.report_font_pairing = st.fontPairing;
+    form.report_font_scale = st.fontScale;
+    form.report_palette_id = st.paletteId;
+    form.report_logo_position = st.logoPosition;
+    form.report_show_branch = st.showBranch;
+    form.report_show_kra_pin = st.showKraPin;
+    form.report_show_tagline = st.showTagline;
+    form.report_footer_label = st.footerLabel;
+    form.report_disclaimer = st.disclaimer;
+}
+
+function onReportDesignerSaved() {
+    originalFormSnapshot.value = JSON.stringify(form);
+    showSuccessToast("Defaults Saved", "Your document design, font, palette, and footer preferences were saved.");
+}
 const showItemEditor = ref(false);
 
 // Dynamic sample items for realistic A4 preview
@@ -2087,6 +2387,18 @@ const form = reactive({
     delivery_prefix: "DN-",
     credit_note_prefix: "CN-",
     purchase_order_prefix: "LPO-",
+
+    // Report Headers & Exported PDFs
+    report_header_style: "angled_ribbon",
+    report_font_pairing: "corporate",
+    report_font_scale: "standard",
+    report_palette_id: "brand_primary",
+    report_logo_position: "left",
+    report_show_branch: true,
+    report_show_kra_pin: true,
+    report_show_tagline: true,
+    report_footer_label: "Confidential · Internal Management Report",
+    report_disclaimer: "The amounts shown on this report reflect recorded POS transactions as at this report generation date.",
 
     // Bank Accounts & Remittance
     bank_name: "",
@@ -2204,6 +2516,18 @@ async function fetchBusinessDetails() {
         form.delivery_prefix = data.documents?.delivery_prefix || "DN-";
         form.credit_note_prefix = data.documents?.credit_note_prefix || "CN-";
         form.purchase_order_prefix = data.documents?.purchase_order_prefix || "LPO-";
+
+        // Report Headers & Exported PDFs
+        form.report_header_style = data.report?.header_style || "angled_ribbon";
+        form.report_font_pairing = data.report?.font_pairing || "corporate";
+        form.report_font_scale = data.report?.font_scale || "standard";
+        form.report_palette_id = data.report?.palette_id || "brand_primary";
+        form.report_logo_position = data.report?.logo_position || "left";
+        form.report_show_branch = data.report?.show_branch ?? true;
+        form.report_show_kra_pin = data.report?.show_kra_pin ?? true;
+        form.report_show_tagline = data.report?.show_tagline ?? true;
+        form.report_footer_label = data.report?.footer_label || "Confidential · Internal Management Report";
+        form.report_disclaimer = data.report?.disclaimer || "The amounts shown on this report reflect recorded POS transactions as at this report generation date.";
 
         // Bank Accounts & Remittance
         form.bank_name = data.bank?.name || "";

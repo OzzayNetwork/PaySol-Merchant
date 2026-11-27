@@ -23,4 +23,19 @@ export default {
   update(id, data) {
     return tenantClient.patch(`/sales/orders/${id}`, data);
   },
+
+  reprint(id, format = "thermal_58") {
+    return tenantClient.post(`/sales/orders/${id}/reprint`, { format });
+  },
+
+  verifyPayment(orderId, paymentId, action = "verify", note = null) {
+    return tenantClient.post(`/sales/orders/${orderId}/payments/${paymentId}/verify`, {
+      action,
+      note,
+    });
+  },
+
+  emailReport(payload) {
+    return tenantClient.post("/sales/orders/export-email", payload);
+  },
 };

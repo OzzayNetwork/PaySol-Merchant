@@ -320,8 +320,16 @@ the backend offers, used or not, is `README.md` §8; what is still missing is §
 | POST | `/tenant/tabs` | `tabs.open` | `pages/Sell/components/SaveTabAside.vue` | owner, manager, cashier, waiter |
 | POST | `/tenant/tabs/{id}/items` | `tabs.addItems` | `pages/Sell/components/SaveTabAside.vue` | owner, manager, cashier, waiter |
 | POST | `/tenant/tabs/{id}/payments` | `tabs.recordPayment` | `pages/Sell/Tabs.List.vue` | owner, manager, cashier, waiter |
-| POST | `/tenant/tabs/{id}/split` | `tabs.split` | `pages/Sell/Tabs.List.vue` | owner, manager, cashier, waiter |
+| POST | `/tenant/tabs/{id}/split` | `tabs.split` | `pages/Sell/Tabs.List.vue`, `pages/Sell/Counter.vue`, `SplitTabModal.vue` | owner, manager, cashier, waiter |
 | POST | `/tenant/tabs/{id}/merge` | `tabs.merge` | `pages/Sell/Tabs.List.vue` | owner, manager, cashier, waiter |
+| GET | `/tenant/tabs/{id}/timeline` | `tabs.timeline` | `pages/Sell/components/TabDetailsModal.vue` | owner, manager, cashier, waiter |
+| GET | `/tenant/sales/orders` | `sales.list` | `pages/Sell/Receipts.List.vue` | owner, manager, cashier, waiter |
+| POST | `/tenant/sales/orders` | `sales.create` | `pages/Sell/components/SellingAside.vue` | owner, manager, cashier, waiter |
+| GET | `/tenant/sales/orders/{id}` | `sales.get` | `pages/Sell/Receipts.List.vue` → `ReceiptDetailsModal.vue` | owner, manager, cashier, waiter |
+| PATCH | `/tenant/sales/orders/{id}` | `sales.update` | `pages/Sell/components/ReceiptModal.vue` | owner, manager, cashier, waiter |
+| POST | `/tenant/sales/orders/{id}/reprint` | `sales.reprint` | `pages/Sell/components/ReceiptDetailsModal.vue` | owner, manager, cashier, waiter |
+| POST | `/tenant/sales/orders/{id}/payments/{paymentId}/verify` | `sales.verifyPayment` | `pages/Sell/components/ReceiptDetailsModal.vue` | owner, manager |
+| POST | `/tenant/sales/orders/export-email` | `sales.emailReport` | `pages/Sell/components/ReceiptsExportModal.vue` | owner, manager, cashier, waiter |
 
 ## 13. `_admin_leftovers/` (11 Nov 2026)
 
