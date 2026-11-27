@@ -41,15 +41,16 @@
                                     <span>{{ orderTypeBadge.label }}</span>
                                 </span>
                             </div>
+                            <!-- When, where and who, in one line: 27 Nov, 7:42 pm · Dine-in, table T4 · Served by Simon -->
                             <div class="font-size-12 text-muted mt-1 text-truncate">
                                 <span>{{ formattedDateTime }}</span>
-                                <template v-if="order?.cashier?.name">
-                                    <span class="mx-1">•</span>
-                                    <span>Cashier: {{ order.cashier.name }}</span>
+                                <template v-if="order">
+                                    <span class="mx-1">·</span>
+                                    <span>{{ orderTypeBadge.label }}<template v-if="order.table?.name">, table {{ order.table.name }}</template></span>
                                 </template>
-                                <template v-if="order?.customer?.name">
-                                    <span class="mx-1">•</span>
-                                    <span>{{ order.customer.name }}</span>
+                                <template v-if="order?.cashier?.name">
+                                    <span class="mx-1">·</span>
+                                    <span>Served by {{ order.cashier.name }}</span>
                                 </template>
                             </div>
                         </div>
@@ -110,7 +111,7 @@
                 </div>
 
                 <!-- Body -->
-                <div class="modal-body p-4" style="background-color: #f4f6f9;">
+                <div class="modal-body p-4 bg-white">
                     <!-- Loading Skeleton -->
                     <div v-if="loading" class="d-flex flex-column gap-3">
                         <div class="row g-2">
@@ -215,9 +216,8 @@
                         <div class="bg-white rounded-3 rcp-section-border overflow-hidden">
                             <div class="px-3 py-2.5 bg-light rcp-divider d-flex align-items-center justify-content-between">
                                 <div class="d-flex align-items-center gap-2">
-                                    <Icon icon="ri:restaurant-2-line" class="text-primary font-size-16" />
-                                    <span class="font-size-12 fw-bold text-dark text-uppercase" style="letter-spacing: 0.35px;">
-                                        Menu Items
+                                    <span class="font-size-11 fw-bold text-muted text-uppercase" style="letter-spacing: 0.35px;">
+                                        Items
                                     </span>
                                 </div>
                                 <span class="badge bg-white text-dark border font-size-11 fw-semibold rcp-num">
@@ -232,40 +232,36 @@
                                     class="px-3 py-2.5 d-flex align-items-center justify-content-between gap-3 rcp-item-row"
                                 >
                                     <div class="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
-                                        <div class="rcp-item-thumb flex-shrink-0">
+                                        <!-- A photo when the product has one, else a tinted icon (never a broken image) -->
+                                        <div class="rcp-item-thumb flex-shrink-0" :style="item.image_url ? null : { backgroundColor: itemTint(item).bg, color: itemTint(item).fg, borderColor: 'transparent' }">
                                             <img
                                                 v-if="item.image_url"
                                                 :src="item.image_url"
                                                 :alt="item.product_name"
                                                 class="w-100 h-100 object-fit-cover rounded-2"
                                             />
-                                            <Icon v-else icon="ri:shopping-bag-3-line" class="text-muted fs-5" />
+                                            <Icon v-else :icon="itemTint(item).icon" class="fs-5" />
                                         </div>
                                         <div class="min-w-0 flex-grow-1">
-                                            <div class="d-flex align-items-center gap-2 flex-wrap">
-                                                <span class="fw-semibold text-dark font-size-13 text-truncate">
-                                                    {{ item.product_name }}
+                                            <div class="fw-semibold text-dark font-size-13 text-truncate">
+                                                {{ item.product_name }}
+                                            </div>
+                                            <div class="font-size-12 text-muted rcp-num">
+                                                {{ formatQty(item.quantity) }} × {{ formatKES(item.unit_price) }}
+                                            </div>
+                                            <!-- The discount, its reason and who approved it, read from the line's note -->
+                                            <div v-if="Number(item.discount_amount) > 0" class="d-flex align-items-center flex-wrap gap-2 mt-1">
+                                                <span class="badge rounded-pill bg-success-subtle text-success font-size-11 fw-semibold">
+                                                    − {{ formatKES(item.discount_amount) }}
+                                                    <template v-if="discountPercent(item)"> · {{ discountPercent(item) }}%</template>
+                                                    <template v-if="discountInfo(item).reason"> · {{ discountInfo(item).reason }}</template>
                                                 </span>
-                                                <span
-                                                    v-if="item.sku"
-                                                    class="font-monospace font-size-10 text-muted bg-light px-1.5 py-0.5 rounded border"
-                                                >
-                                                    {{ item.sku }}
+                                                <span v-if="discountInfo(item).approver" class="font-size-11 text-muted">
+                                                    approved by {{ discountInfo(item).approver }}
                                                 </span>
                                             </div>
-                                            <div class="d-flex align-items-center flex-wrap gap-2 mt-1 font-size-11 text-muted">
-                                                <span class="rcp-num">
-                                                    <strong class="text-dark">{{ formatQty(item.quantity) }}</strong> × {{ formatKES(item.unit_price) }}
-                                                </span>
-                                                <span
-                                                    v-if="Number(item.discount_amount) > 0"
-                                                    class="badge bg-success-subtle text-success font-size-10 fw-semibold"
-                                                >
-                                                    Disc -{{ formatKES(item.discount_amount) }}
-                                                </span>
-                                                <span v-if="item.notes" class="fst-italic text-muted">
-                                                    “{{ item.notes }}”
-                                                </span>
+                                            <div v-if="discountInfo(item).otherNote" class="font-size-11 text-muted fst-italic mt-1">
+                                                {{ discountInfo(item).otherNote }}
                                             </div>
                                         </div>
                                     </div>
@@ -320,11 +316,8 @@
                                     <div class="font-size-11 fw-bold text-uppercase text-muted mb-2" style="letter-spacing: 0.35px;">
                                         Where and Who
                                     </div>
+                                    <!-- The receipt number is already in the header, so it isn't repeated here -->
                                     <div class="d-flex flex-column gap-2 font-size-12">
-                                        <div class="d-flex justify-content-between gap-2">
-                                            <span class="text-muted">Receipt #</span>
-                                            <span class="font-monospace fw-semibold text-dark">{{ order.receipt_number || order.order_number }}</span>
-                                        </div>
                                         <div v-if="order.branch?.name" class="d-flex justify-content-between gap-2">
                                             <span class="text-muted">Branch</span>
                                             <span class="text-dark fw-medium">{{ order.branch.name }}</span>
@@ -404,17 +397,18 @@
                                                             <span>{{ paymentVerifyBadge(p).label }}</span>
                                                         </span>
                                                     </div>
-                                                    <div v-if="p.external_reference || p.payment_reference" class="font-monospace text-muted font-size-11 mt-1">
-                                                        Ref: {{ p.external_reference || p.payment_reference }}
+                                                    <!-- The M-PESA / bank code people check against; the internal PAY-… reference stays out of the way -->
+                                                    <div v-if="p.external_reference" class="font-monospace text-dark font-size-12 mt-1">
+                                                        {{ p.external_reference }}
                                                     </div>
                                                     <div v-if="p.payer_phone" class="text-muted font-size-11">
-                                                        Payer: {{ p.payer_phone }}
+                                                        From {{ maskPhone(p.payer_phone) }}
                                                     </div>
                                                     <div v-if="Number(p.tendered_amount) > Number(p.amount)" class="text-muted font-size-11">
                                                         Given {{ formatKES(p.tendered_amount) }} · change {{ formatKES(p.change_amount) }}
                                                     </div>
-                                                    <div v-if="p.verified_by_name && p.verification_source === 'manual_manager'" class="text-muted font-size-10 mt-1">
-                                                        Verified by {{ p.verified_by_name }}
+                                                    <div v-if="p.verified_by_name && p.verification_source === 'manual_manager'" class="text-muted font-size-11 mt-1">
+                                                        {{ p.verification_status === 'flagged' ? 'Flagged' : 'Confirmed' }} by {{ p.verified_by_name }}<template v-if="p.verified_at"> · {{ formatEventTime(p.verified_at) }}</template>
                                                     </div>
                                                     <div v-if="p.verification_status === 'flagged' && p.verification_note" class="text-danger font-size-11 mt-1">
                                                         Flagged: {{ p.verification_note }}
@@ -422,7 +416,7 @@
                                                 </div>
                                                 <div class="text-end flex-shrink-0 rcp-num">
                                                     <div class="fw-bold text-dark font-size-13">{{ formatKES(p.amount) }}</div>
-                                                    <div v-if="Number(p.change_amount) > 0" class="font-size-10 text-muted">
+                                                    <div v-if="Number(p.change_amount) > 0 && !(Number(p.tendered_amount) > Number(p.amount))" class="font-size-10 text-muted">
                                                         Chg: {{ formatKES(p.change_amount) }}
                                                     </div>
                                                 </div>
@@ -493,10 +487,11 @@
                         </div>
                     </div>
 
-                    <!-- TAB 2: Receipt Print Preview (58mm / 80mm / A4) -->
+                    <!-- TAB 2: Customer Receipt — the paper (58mm / 80mm / A4) with a short note beside it -->
+                    <div v-else-if="order && activeView === 'preview'" class="d-flex flex-wrap gap-4 align-items-start">
                     <div
-                        v-else-if="order && activeView === 'preview'"
-                        class="mx-auto bg-white shadow-sm rcp-paper"
+                        class="bg-white shadow-sm rcp-paper flex-shrink-0"
+                        :style="selectedFormat === 'a4' ? { width: '100%' } : null"
                         :class="[
                             selectedFormat === 'a4' ? 'rcp-paper-a4 p-4' : 'rcp-paper-thermal p-3',
                             selectedFormat === 'thermal_58' ? 'rcp-paper-58' : '',
@@ -509,10 +504,12 @@
                             :class="selectedFormat === 'a4' ? 'd-flex justify-content-between align-items-start gap-3' : 'text-center'"
                         >
                             <div :class="selectedFormat === 'a4' ? 'd-flex align-items-center gap-3' : ''">
+                                <!-- A logo that fails to load is left out rather than shown broken -->
                                 <img
-                                    v-if="businessLogo"
+                                    v-if="businessLogo && !logoFailed"
                                     :src="businessLogo"
-                                    :alt="businessName"
+                                    alt=""
+                                    @error="logoFailed = true"
                                     class="rcp-biz-logo"
                                     :class="selectedFormat === 'a4' ? '' : 'mb-2 mx-auto d-block'"
                                 />
@@ -552,28 +549,17 @@
                         <!-- Transaction Metadata -->
                         <div class="pb-3 mb-3 rcp-dashed-bottom font-size-12">
                             <div class="row g-1">
-                                <div class="col-6 text-muted">Receipt / Order #</div>
+                                <div class="col-6 text-muted">Receipt</div>
                                 <div class="col-6 text-end font-monospace fw-semibold text-dark">
                                     {{ order.order_number }}
                                 </div>
 
-                                <div class="col-6 text-muted">Date &amp; Time</div>
-                                <div class="col-6 text-end text-dark">{{ formattedDateTime }}</div>
+                                <!-- Plain text on paper: a short date that fits 58 mm, the order type without a coloured badge -->
+                                <div class="col-6 text-muted">Date</div>
+                                <div class="col-6 text-end text-dark text-nowrap">{{ paperDateTime }}</div>
 
-                                <div class="col-6 text-muted">Order Type</div>
-                                <div class="col-6 text-end">
-                                    <span
-                                        class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1"
-                                        :style="{
-                                            backgroundColor: orderTypeBadge.bg,
-                                            color: orderTypeBadge.color,
-                                            border: '1px solid ' + orderTypeBadge.border,
-                                        }"
-                                    >
-                                        <Icon :icon="orderTypeBadge.icon" class="font-size-12" />
-                                        <span>{{ orderTypeBadge.label }}</span>
-                                    </span>
-                                </div>
+                                <div class="col-6 text-muted">Order</div>
+                                <div class="col-6 text-end text-dark">{{ orderTypeBadge.label }}</div>
 
                                 <!-- The customer sees who served them, not internal numbers like the shift (27 Nov 2026) -->
                                 <div class="col-6 text-muted">Served by</div>
@@ -627,7 +613,23 @@
 
                         <!-- Items Breakdown -->
                         <div class="pb-3 mb-3 rcp-dashed-bottom">
-                            <table class="table table-sm table-borderless mb-0 font-size-12 rcp-items-table">
+                            <!-- Thermal paper: the name on its own line, then qty × price and the line total,
+                                 so long names never squeeze the numbers. A4 keeps the table. -->
+                            <div v-if="selectedFormat !== 'a4'" class="d-flex flex-column gap-2 font-size-12">
+                                <div v-for="(item, idx) in (order.items || [])" :key="item.id || idx">
+                                    <div class="fw-semibold text-dark">{{ item.product_name }}</div>
+                                    <div class="d-flex justify-content-between rcp-num">
+                                        <span class="text-muted">{{ formatQty(item.quantity) }} × {{ formatKES(item.unit_price) }}</span>
+                                        <span class="text-dark">{{ formatKES(item.subtotal) }}</span>
+                                    </div>
+                                    <div v-if="Number(item.discount_amount) > 0" class="d-flex justify-content-between rcp-num text-success ps-2">
+                                        <span>{{ discountInfo(item).reason || 'Discount' }}<template v-if="discountPercent(item)"> {{ discountPercent(item) }}%</template></span>
+                                        <span>-{{ formatKES(item.discount_amount) }}</span>
+                                    </div>
+                                </div>
+                                <div v-if="!(order.items && order.items.length)" class="text-center text-muted fst-italic">No line items recorded</div>
+                            </div>
+                            <table v-else class="table table-sm table-borderless mb-0 font-size-12 rcp-items-table">
                                 <thead>
                                     <tr class="text-muted text-uppercase" style="font-size: 10px; border-bottom: 1px solid #edf0f5;">
                                         <th class="ps-0">Item</th>
@@ -693,10 +695,16 @@
                                         </span>
                                         <span class="rcp-num fw-semibold text-dark text-nowrap">{{ formatKES(p.amount) }}</span>
                                     </div>
-                                    <div v-if="Number(p.tendered_amount) > Number(p.amount)" class="d-flex justify-content-between text-muted font-size-11">
-                                        <span>Cash given / change</span>
-                                        <span class="rcp-num">{{ formatKES(p.tendered_amount) }} / {{ formatKES(p.change_amount) }}</span>
-                                    </div>
+                                    <template v-if="Number(p.tendered_amount) > Number(p.amount)">
+                                        <div class="d-flex justify-content-between text-muted font-size-11">
+                                            <span>Cash given</span>
+                                            <span class="rcp-num">{{ formatKES(p.tendered_amount) }}</span>
+                                        </div>
+                                        <div class="d-flex justify-content-between text-muted font-size-11">
+                                            <span>Change</span>
+                                            <span class="rcp-num">{{ formatKES(p.change_amount) }}</span>
+                                        </div>
+                                    </template>
                                 </div>
                             </div>
 
@@ -714,6 +722,23 @@
                             <div class="fw-semibold text-dark">{{ footerMessage }}</div>
                             <div class="mt-1 opacity-75">Powered by PaySol POS</div>
                         </div>
+                    </div>
+
+                    <!-- Beside the paper: what the customer gets, and what is kept off it on purpose -->
+                    <div class="flex-grow-1 d-flex flex-column gap-3" style="min-width: 240px; flex-basis: 260px;">
+                        <div class="rounded-3 p-3 font-size-12" style="background-color: #f5f8ff; color: #3a4a6b; line-height: 1.6;">
+                            <div class="fw-semibold mb-1">What the customer gets</div>
+                            The business's name, address, phone and KRA PIN come from Business Details.
+                            Discounts sit under their item; cash given and change are shown.
+                        </div>
+                        <div class="rounded-3 p-3 rcp-section-border font-size-12" style="line-height: 1.7;">
+                            <div class="font-size-11 fw-bold text-uppercase text-muted mb-1" style="letter-spacing: 0.35px;">Kept off the paper</div>
+                            Shift number · internal payment reference · confirmation status · who approved a discount · full phone number
+                        </div>
+                        <div v-if="!businessTaxPin" class="rounded-3 p-3 font-size-12" style="background-color: #fff6da; color: #7a5c03;">
+                            No KRA PIN on the receipt yet. Add it in Business Details.
+                        </div>
+                    </div>
                     </div>
 
                     <!-- TAB 3: History — every step of this receipt, newest first (27 Nov 2026).
@@ -994,6 +1019,49 @@ function firstName(name) {
     return String(name || "").trim().split(/\s+/)[0] || "";
 }
 
+const logoFailed = ref(false);
+
+// 27/11/2026 17:16: fits a 58 mm line without wrapping
+const paperDateTime = computed(() => {
+    const d = new Date(props.order?.created_at || "");
+    if (isNaN(d.getTime())) return "—";
+    return d.toLocaleString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", "");
+});
+
+// An item without a photo gets a tinted icon guessed from its name, so a bottle looks like a
+// bottle and food like food (the order doesn't carry the product's category).
+const ITEM_TINTS = [
+    { test: /beer|lager|tusker|guinness|white ?cap|pilsner|stout|cider/i, icon: "ri:goblet-line", bg: "#fff8e1", fg: "#cc9a06" },
+    { test: /whisk|gin|vodka|rum|brandy|wine|tequila|liqueur|spirit/i, icon: "ri:goblet-2-line", bg: "#f2eefc", fg: "#7b5cd6" },
+    { test: /cola|coke|soda|fanta|sprite|water|juice|energy|tonic|soft/i, icon: "ri:cup-line", bg: "#e6f6f9", fg: "#0b8fa8" },
+    { test: /choma|chicken|beef|goat|fish|chips|fries|burger|pizza|rice|ugali|food|meal|plate/i, icon: "ri:restaurant-2-line", bg: "#fdf0e9", fg: "#d9652b" },
+];
+function itemTint(item) {
+    const name = String(item?.product_name || "");
+    return ITEM_TINTS.find((t) => t.test.test(name)) || { icon: "ri:shopping-bag-3-line", bg: "#f1f2f4", fg: "#74788d" };
+}
+
+// The discount note is written by the Counter as "Discount: <reason> | Approved by: <name>"
+// (or with "—"); pull the reason and approver out so they read as a tag, not a quoted string.
+function discountInfo(item) {
+    const note = String(item?.notes || "").trim();
+    if (!note) return { reason: "", approver: "", otherNote: "" };
+    const m = note.match(/discount:?\s*(.*?)\s*(?:\||—|-)\s*approved by:?\s*(.+)$/i);
+    if (m) return { reason: m[1].trim(), approver: m[2].trim(), otherNote: "" };
+    const r = note.match(/^discount:?\s*(.+)$/i);
+    if (r && Number(item?.discount_amount) > 0) return { reason: r[1].trim(), approver: "", otherNote: "" };
+    return { reason: "", approver: "", otherNote: note };
+}
+
+// 10 % reads better than "KES 128" alone when the discount is a round percentage
+function discountPercent(item) {
+    const base = Number(item?.subtotal || 0);
+    const d = Number(item?.discount_amount || 0);
+    if (base <= 0 || d <= 0) return 0;
+    const pct = (d / base) * 100;
+    return Math.abs(pct - Math.round(pct)) < 0.05 ? Math.round(pct) : 0;
+}
+
 function selectFormat(fmt) {
     selectedFormat.value = fmt;
     saveWorkstationPrinter(fmt);
@@ -1079,6 +1147,18 @@ function buildPrintableHtml(order, format) {
     const profileKey = isPdf ? "a4" : format;
     const profile = PRINTER_PROFILES[profileKey] || PRINTER_PROFILES.thermal_58;
     const isThermal = profileKey !== "a4";
+    // Thermal: name on its own line, then qty × price and the line total, discount under it
+    const thermalItems = (order.items || [])
+        .map(
+            (item) => `
+            <div class="item">
+                <div class="bold">${escapeHtml(item.product_name)}</div>
+                <div class="row"><span>${escapeHtml(formatQty(item.quantity))} x ${escapeHtml(formatKES(item.unit_price))}</span><span class="num">${escapeHtml(formatKES(item.subtotal))}</span></div>
+                ${Number(item.discount_amount) > 0 ? `<div class="row sub" style="padding-left:6px;"><span>${escapeHtml(discountInfo(item).reason || "Discount")}${discountPercent(item) ? ` ${discountPercent(item)}%` : ""}</span><span class="num">-${escapeHtml(formatKES(item.discount_amount))}</span></div>` : ""}
+            </div>`
+        )
+        .join("");
+
     const itemsRows = (order.items || [])
         .map(
             (item) => `
@@ -1103,7 +1183,7 @@ function buildPrintableHtml(order, format) {
                 <span>${escapeHtml(formatMethod(p.method))}${p.external_reference ? ` ${escapeHtml(p.external_reference)}` : ""}</span>
                 <span class="num bold">${escapeHtml(formatKES(p.amount))}</span>
             </div>
-            ${Number(p.tendered_amount) > Number(p.amount) ? `<div class="row sub"><span>Cash given / change</span><span class="num">${escapeHtml(formatKES(p.tendered_amount))} / ${escapeHtml(formatKES(p.change_amount))}</span></div>` : ""}`
+            ${Number(p.tendered_amount) > Number(p.amount) ? `<div class="row sub"><span>Cash given</span><span class="num">${escapeHtml(formatKES(p.tendered_amount))}</span></div><div class="row sub"><span>Change</span><span class="num">${escapeHtml(formatKES(p.change_amount))}</span></div>` : ""}`
         )
         .join("");
 
@@ -1149,6 +1229,7 @@ body {
 table { width: 100%; border-collapse: collapse; margin-top: 4px; }
 th, td { padding: 3px 2px; vertical-align: top; }
 th { border-bottom: 1px solid #d1d5db; font-size: 9px; text-transform: uppercase; text-align: left; }
+.item { margin: 4px 0; }
 .total-row { font-size: ${isThermal ? "13px" : "15px"}; font-weight: 700; border-top: 1px solid #111827; padding-top: 5px; margin-top: 5px; }
 .footer { border-top: 1px dashed #9ca3af; padding-top: 8px; margin-top: 10px; text-align: center; }
 </style>
@@ -1166,7 +1247,7 @@ th { border-bottom: 1px solid #d1d5db; font-size: 9px; text-transform: uppercase
 
     <div class="section">
         <div class="row"><span>Receipt #</span><span class="bold">${escapeHtml(order.order_number)}</span></div>
-        <div class="row"><span>Date</span><span>${escapeHtml(formattedDateTime.value)}</span></div>
+        <div class="row"><span>Date</span><span>${escapeHtml(paperDateTime.value)}</span></div>
         <div class="row"><span>Order Type</span><span>${escapeHtml(orderTypeLabel.value)}</span></div>
         <div class="row"><span>Served by</span><span>${escapeHtml(firstName(order.cashier?.name) || "Staff")}</span></div>
         ${order.table?.name ? `<div class="row"><span>Table</span><span>${escapeHtml(order.table.name)}</span></div>` : ""}
@@ -1175,7 +1256,7 @@ th { border-bottom: 1px solid #d1d5db; font-size: 9px; text-transform: uppercase
     </div>
     ${deliveryHtml}
     <div class="section">
-        <table>
+        ${isThermal ? thermalItems : `<table>
             <thead>
                 <tr>
                     <th>Item</th>
@@ -1185,7 +1266,7 @@ th { border-bottom: 1px solid #d1d5db; font-size: 9px; text-transform: uppercase
                 </tr>
             </thead>
             <tbody>${itemsRows}</tbody>
-        </table>
+        </table>`}
     </div>
     <div class="section">
         <div class="row"><span>Subtotal</span><span class="num">${escapeHtml(formatKES(order.subtotal))}</span></div>
