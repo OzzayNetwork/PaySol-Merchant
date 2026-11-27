@@ -200,9 +200,7 @@
                                     <div class="font-size-11 text-muted mt-1 text-truncate">
                                         <template v-if="order.customer">
                                             {{ maskPhone(order.customer.phone) }}
-                                            <template v-if="Number(order.points_earned) > 0">
-                                                · +{{ order.points_earned }} pts ({{ order.customer.loyalty_points }})
-                                            </template>
+                                            <template v-if="order.customer.loyalty_tier"> · {{ order.customer.loyalty_tier }}</template>
                                         </template>
                                         <template v-else>
                                             {{ order.table?.name ? `Table ${order.table.name}` : orderTypeBadge.label }}
@@ -210,6 +208,32 @@
                                     </div>
                                 </div>
                             </div>
+                        </div>
+
+                        <!-- Loyalty: what this sale earned the customer, shown as plainly as the money
+                             (Kelvin, 27 Nov 2026). Recorded at the sale with the balance straight after it;
+                             older receipts have no recorded balance, so today's is shown and says so. -->
+                        <div
+                            v-if="order.customer && Number(order.points_earned) > 0"
+                            class="rcp-loyalty d-flex align-items-center gap-3 rounded-3 px-3 py-2"
+                        >
+                            <span class="rcp-loyalty-icon">
+                                <Icon icon="ri:star-smile-line" class="fs-5" />
+                            </span>
+                            <span class="flex-grow-1 min-w-0">
+                                <span class="d-block fw-semibold text-dark">
+                                    +{{ order.points_earned }} loyalty point{{ Number(order.points_earned) === 1 ? '' : 's' }} earned
+                                </span>
+                                <span class="d-block font-size-12 text-muted text-truncate">
+                                    {{ order.customer.name }} · on this sale
+                                </span>
+                            </span>
+                            <span class="text-end flex-shrink-0">
+                                <span class="d-block rcp-k">{{ order.points_balance_after != null ? 'Balance after' : 'Balance now' }}</span>
+                                <span class="fw-semibold text-dark rcp-num">
+                                    {{ Number(order.points_balance_after ?? order.customer.loyalty_points ?? 0).toLocaleString('en-KE') }} pts
+                                </span>
+                            </span>
                         </div>
 
                         <!-- Items, as in the chosen design (27 Nov 2026): the product's photo (the shop's own,
@@ -702,8 +726,10 @@
                                 <span>Balance Due</span>
                                 <span class="rcp-num">{{ formatKES(order.outstanding_balance) }}</span>
                             </div>
-                            <div v-if="order.customer && Number(order.points_earned) > 0" class="text-center text-muted font-size-11 pt-2 mt-1 rcp-dashed-top">
-                                Points earned: {{ order.points_earned }} · Balance {{ order.customer.loyalty_points }}
+                            <!-- The customer's points from this sale, and their balance right after it -->
+                            <div v-if="order.customer && Number(order.points_earned) > 0" class="text-center text-dark font-size-12 pt-2 mt-1 rcp-dashed-top">
+                                <div class="fw-semibold">Points earned: +{{ order.points_earned }}</div>
+                                <div class="text-muted font-size-11">Balance: {{ order.points_balance_after ?? order.customer.loyalty_points }} points</div>
                             </div>
                         </div>
 
@@ -983,6 +1009,7 @@ const HISTORY_KINDS = {
     confirm: { icon: "ri:check-line", color: "#198754", tint: "#e8f5ee" },
     flag: { icon: "ri:flag-line", color: "#dc3545", tint: "#fcebec" },
     print: { icon: "ri:printer-line", color: "#495057", tint: "#f1f2f4" },
+    loyalty: { icon: "ri:star-smile-line", color: "#b7791f", tint: "#fff6da" },
 };
 const historyEvents = computed(() =>
     (props.order?.history || [])
@@ -1287,7 +1314,7 @@ th { border-bottom: 1px solid #d1d5db; font-size: 9px; text-transform: uppercase
         <div class="row bold" style="margin-top:4px;"><span>Amount Paid</span><span class="num">${escapeHtml(formatKES(order.paid_amount))}</span></div>
         ${Number(order.outstanding_balance) > 0 ? `<div class="row bold"><span>Balance Due</span><span class="num">${escapeHtml(formatKES(order.outstanding_balance))}</span></div>` : ""}
     </div>
-    ${order.customer && Number(order.points_earned) > 0 ? `<div class="section center sub">Points earned: ${escapeHtml(order.points_earned)} · Balance ${escapeHtml(order.customer.loyalty_points)}</div>` : ""}
+    ${order.customer && Number(order.points_earned) > 0 ? `<div class="section center"><div class="bold">Points earned: +${escapeHtml(order.points_earned)}</div><div class="sub">Balance: ${escapeHtml(order.points_balance_after ?? order.customer.loyalty_points)} points</div></div>` : ""}
     <div class="footer">
         <div class="bold">${escapeHtml(footerMessage.value)}</div>
         <div class="sub">Powered by PaySol POS</div>
@@ -1474,6 +1501,24 @@ function handleClose() {
     padding: 0 8px;
     font-size: 11px;
     font-weight: 500;
+}
+
+/* Loyalty strip (27 Nov 2026): points earned on this sale, as plain as the money */
+.rcp-loyalty {
+    background-color: #fffaeb;
+    border: 1px solid #fbe3a6;
+}
+
+.rcp-loyalty-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background-color: #fff;
+    color: #b7791f;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
 /* History timeline (27 Nov 2026): a round icon per step joined by a thin line */
