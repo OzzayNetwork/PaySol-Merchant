@@ -212,98 +212,88 @@
                             </div>
                         </div>
 
-                        <!-- Menu Items Card -->
-                        <div class="bg-white rounded-3 rcp-section-border overflow-hidden">
-                            <div class="px-3 py-2.5 bg-light rcp-divider d-flex align-items-center justify-content-between">
-                                <div class="d-flex align-items-center gap-2">
-                                    <span class="font-size-11 fw-bold text-muted text-uppercase" style="letter-spacing: 0.35px;">
-                                        Items
-                                    </span>
-                                </div>
-                                <span class="badge bg-white text-dark border font-size-11 fw-semibold rcp-num">
+                        <!-- Items, as in the chosen design (27 Nov 2026): the product's photo (the shop's own,
+                             else the catalogue's) or a tinted icon, name, qty × price, the discount tag under its
+                             line, the old price struck out on the right, and the sum below a dashed line. -->
+                        <div class="rounded-3 rcp-section-border overflow-hidden">
+                            <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-light">
+                                <span class="rcp-k">Items</span>
+                                <span class="font-size-12 text-muted">
                                     {{ totalItemsCount }} line{{ totalItemsCount === 1 ? '' : 's' }} · {{ formatQty(totalQuantitySum) }} qty
                                 </span>
                             </div>
 
-                            <div v-if="order.items && order.items.length" class="divide-y">
+                            <div v-if="order.items && order.items.length" class="px-3">
                                 <div
                                     v-for="(item, idx) in order.items"
                                     :key="item.id || idx"
-                                    class="px-3 py-2.5 d-flex align-items-center justify-content-between gap-3 rcp-item-row"
+                                    class="d-flex align-items-center gap-2 py-2 rcp-line"
+                                    :class="{ 'is-last': idx === order.items.length - 1 }"
                                 >
-                                    <div class="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
-                                        <!-- A photo when the product has one, else a tinted icon (never a broken image) -->
-                                        <div class="rcp-item-thumb flex-shrink-0" :style="item.image_url ? null : { backgroundColor: itemTint(item).bg, color: itemTint(item).fg, borderColor: 'transparent' }">
-                                            <img
-                                                v-if="item.image_url"
-                                                :src="item.image_url"
-                                                :alt="item.product_name"
-                                                class="w-100 h-100 object-fit-cover rounded-2"
-                                            />
-                                            <Icon v-else :icon="itemTint(item).icon" class="fs-5" />
-                                        </div>
-                                        <div class="min-w-0 flex-grow-1">
-                                            <div class="fw-semibold text-dark font-size-13 text-truncate">
-                                                {{ item.product_name }}
-                                            </div>
-                                            <div class="font-size-12 text-muted rcp-num">
-                                                {{ formatQty(item.quantity) }} × {{ formatKES(item.unit_price) }}
-                                            </div>
-                                            <!-- The discount, its reason and who approved it, read from the line's note -->
-                                            <div v-if="Number(item.discount_amount) > 0" class="d-flex align-items-center flex-wrap gap-2 mt-1">
-                                                <span class="badge rounded-pill bg-success-subtle text-success font-size-11 fw-semibold">
-                                                    − {{ formatKES(item.discount_amount) }}
-                                                    <template v-if="discountPercent(item)"> · {{ discountPercent(item) }}%</template>
-                                                    <template v-if="discountInfo(item).reason"> · {{ discountInfo(item).reason }}</template>
-                                                </span>
-                                                <span v-if="discountInfo(item).approver" class="font-size-11 text-muted">
-                                                    approved by {{ discountInfo(item).approver }}
-                                                </span>
-                                            </div>
-                                            <div v-if="discountInfo(item).otherNote" class="font-size-11 text-muted fst-italic mt-1">
-                                                {{ discountInfo(item).otherNote }}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <div class="text-end flex-shrink-0 rcp-num">
-                                        <!-- A discounted line shows what it was before the discount -->
-                                        <s v-if="Number(item.discount_amount) > 0" class="d-block font-size-11 text-muted">
-                                            {{ formatKES(item.subtotal) }}
+                                    <span
+                                        class="rcp-thumb"
+                                        :style="showPhoto(item, idx) ? null : { backgroundColor: itemTint(item).bg, color: itemTint(item).fg, borderColor: 'transparent' }"
+                                    >
+                                        <img
+                                            v-if="showPhoto(item, idx)"
+                                            :src="item.image_url"
+                                            alt=""
+                                            loading="lazy"
+                                            @error="failedPhotos[item.id || idx] = true"
+                                        />
+                                        <Icon v-else :icon="itemTint(item).icon" class="font-size-16" />
+                                    </span>
+
+                                    <span class="flex-grow-1 min-w-0">
+                                        <span class="d-block fw-medium text-dark text-truncate">{{ item.product_name }}</span>
+                                        <span class="d-block font-size-12 text-muted rcp-num">
+                                            {{ formatQty(item.quantity) }} × {{ formatKES(item.unit_price) }}
+                                        </span>
+                                        <span v-if="Number(item.discount_amount) > 0" class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                                            <span class="rcp-disc-tag">
+                                                − KES {{ plainMoney(item.discount_amount) }}<template v-if="discountPercent(item)"> · {{ discountPercent(item) }}%</template><template v-if="discountInfo(item).reason"> · {{ discountInfo(item).reason }}</template>
+                                            </span>
+                                            <span v-if="discountInfo(item).approver" class="font-size-11 text-muted">
+                                                approved by {{ discountInfo(item).approver }}
+                                            </span>
+                                        </span>
+                                        <span v-if="discountInfo(item).otherNote" class="d-block font-size-11 text-muted fst-italic mt-1">
+                                            {{ discountInfo(item).otherNote }}
+                                        </span>
+                                    </span>
+
+                                    <span class="text-end flex-shrink-0 rcp-num">
+                                        <s v-if="Number(item.discount_amount) > 0" class="d-block font-size-12" style="color: #adb5bd;">
+                                            {{ plainMoney(item.subtotal) }}
                                         </s>
-                                        <div class="fw-bold text-dark font-size-13">{{ formatKES(item.total) }}</div>
-                                        <div v-if="Number(item.tax_amount) > 0" class="font-size-10 text-muted">
-                                            incl. tax {{ formatKES(item.tax_amount) }}
-                                        </div>
-                                    </div>
+                                        <span class="fw-semibold text-dark">{{ formatKES(item.total) }}</span>
+                                    </span>
                                 </div>
                             </div>
                             <div v-else class="p-4 text-center text-muted font-size-12 fst-italic">
                                 No line items recorded for this receipt.
                             </div>
 
-                            <!-- Totals Breakdown Footer -->
-                            <div class="px-3 py-3 bg-light border-top">
-                                <div class="ms-auto d-flex flex-column gap-1 font-size-12" style="max-width: 300px;">
-                                    <div class="d-flex justify-content-between">
-                                        <span class="text-muted">Subtotal</span>
-                                        <span class="rcp-num text-dark">{{ formatKES(order.subtotal) }}</span>
-                                    </div>
-                                    <div v-if="Number(order.discount_amount) > 0" class="d-flex justify-content-between text-success">
-                                        <span>Item discounts ({{ discountedLinesCount }})</span>
-                                        <span class="rcp-num">-{{ formatKES(order.discount_amount) }}</span>
-                                    </div>
-                                    <div v-if="Number(order.tax_amount) > 0" class="d-flex justify-content-between">
-                                        <span class="text-muted">VAT</span>
-                                        <span class="rcp-num text-dark">{{ formatKES(order.tax_amount) }}</span>
-                                    </div>
-                                    <div v-if="Number(order.delivery_fee) > 0" class="d-flex justify-content-between">
-                                        <span class="text-muted">Delivery Fee</span>
-                                        <span class="rcp-num text-dark">{{ formatKES(order.delivery_fee) }}</span>
-                                    </div>
-                                    <div class="d-flex justify-content-between fw-bold text-dark font-size-14 pt-2 mt-1 border-top">
-                                        <span>Total</span>
-                                        <span class="rcp-num">{{ formatKES(order.total_amount) }}</span>
-                                    </div>
+                            <div class="mx-3 py-2 d-flex flex-column gap-1 rcp-dashed-top">
+                                <div class="d-flex justify-content-between">
+                                    <span>Subtotal</span>
+                                    <span class="rcp-num">{{ formatKES(order.subtotal) }}</span>
+                                </div>
+                                <div v-if="Number(order.discount_amount) > 0" class="d-flex justify-content-between text-success">
+                                    <span>Item discounts ({{ discountedLinesCount }})</span>
+                                    <span class="rcp-num">− {{ formatKES(order.discount_amount) }}</span>
+                                </div>
+                                <div v-if="Number(order.tax_amount) > 0" class="d-flex justify-content-between text-muted font-size-12">
+                                    <span>VAT</span>
+                                    <span class="rcp-num">{{ formatKES(order.tax_amount) }}</span>
+                                </div>
+                                <div v-if="Number(order.delivery_fee) > 0" class="d-flex justify-content-between">
+                                    <span>Delivery fee</span>
+                                    <span class="rcp-num">{{ formatKES(order.delivery_fee) }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between fw-semibold text-dark pt-1" style="font-size: 15px;">
+                                    <span>Total</span>
+                                    <span class="rcp-num">{{ formatKES(order.total_amount) }}</span>
                                 </div>
                             </div>
                         </div>
@@ -828,7 +818,7 @@
  * Calls POST /api/v1/tenant/sales/orders/{id}/reprint for audit logging (non-financial;
  * never modifies stock or transaction totals).
  */
-import { computed, ref, watch } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { Icon } from "@iconify/vue";
 import SkeletonLoader from "@/components/Loaders/SkeletonLoader.vue";
 import salesApi from "@/api/sales";
@@ -1021,6 +1011,21 @@ function firstName(name) {
 
 const logoFailed = ref(false);
 
+// Item photos that failed to load fall back to the tinted icon, one by one
+const failedPhotos = reactive({});
+watch(() => [props.order?.id, props.open], () => {
+    Object.keys(failedPhotos).forEach((k) => delete failedPhotos[k]);
+    logoFailed.value = false;
+});
+function showPhoto(item, idx) {
+    return !!item?.image_url && !failedPhotos[item.id || idx];
+}
+
+// 1,280.00 (no currency) for the struck-out price and the discount tag, as in the design
+function plainMoney(n) {
+    return Number(n || 0).toLocaleString("en-KE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
 // 27/11/2026 17:16: fits a 58 mm line without wrapping
 const paperDateTime = computed(() => {
     const d = new Date(props.order?.created_at || "");
@@ -1030,11 +1035,12 @@ const paperDateTime = computed(() => {
 
 // An item without a photo gets a tinted icon guessed from its name, so a bottle looks like a
 // bottle and food like food (the order doesn't carry the product's category).
+// Whole words only, checked soft drinks first: "Coca-Cola Original" contains "gin" (27 Nov 2026).
 const ITEM_TINTS = [
-    { test: /beer|lager|tusker|guinness|white ?cap|pilsner|stout|cider/i, icon: "ri:goblet-line", bg: "#fff8e1", fg: "#cc9a06" },
-    { test: /whisk|gin|vodka|rum|brandy|wine|tequila|liqueur|spirit/i, icon: "ri:goblet-2-line", bg: "#f2eefc", fg: "#7b5cd6" },
-    { test: /cola|coke|soda|fanta|sprite|water|juice|energy|tonic|soft/i, icon: "ri:cup-line", bg: "#e6f6f9", fg: "#0b8fa8" },
-    { test: /choma|chicken|beef|goat|fish|chips|fries|burger|pizza|rice|ugali|food|meal|plate/i, icon: "ri:restaurant-2-line", bg: "#fdf0e9", fg: "#d9652b" },
+    { test: /\b(cola|coke|soda|fanta|sprite|water|juice|energy|tonic|soft drink)\b/i, icon: "ri:cup-line", bg: "#e6f6f9", fg: "#0b8fa8" },
+    { test: /\b(beer|lager|tusker|guinness|white ?cap|pilsner|stout|cider)\b/i, icon: "ri:goblet-line", bg: "#fff8e1", fg: "#cc9a06" },
+    { test: /\b(whisk(e)?y|gin|vodka|rum|brandy|wine|tequila|liqueur|spirits?)\b/i, icon: "ri:goblet-2-line", bg: "#f2eefc", fg: "#7b5cd6" },
+    { test: /\b(choma|chicken|beef|goat|fish|chips|fries|burger|pizza|rice|ugali|food|meal|plate)\b/i, icon: "ri:restaurant-2-line", bg: "#fdf0e9", fg: "#d9652b" },
 ];
 function itemTint(item) {
     const name = String(item?.product_name || "");
@@ -1423,6 +1429,51 @@ function handleClose() {
 
 .rcp-item-row:last-child {
     border-bottom: none;
+}
+
+/* Items section, as in the chosen design (27 Nov 2026) */
+.rcp-k {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+    color: #74788d;
+}
+
+.rcp-line {
+    border-bottom: 1px solid #eff2f7;
+}
+
+.rcp-line.is-last {
+    border-bottom: none;
+}
+
+.rcp-thumb {
+    width: 34px;
+    height: 34px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background-color: #fff;
+    border: 1px solid #eff2f7;
+}
+
+.rcp-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.rcp-disc-tag {
+    background-color: #e8f5ee;
+    color: #198754;
+    border-radius: 20px;
+    padding: 0 8px;
+    font-size: 11px;
+    font-weight: 500;
 }
 
 /* History timeline (27 Nov 2026): a round icon per step joined by a thin line */
