@@ -16,6 +16,12 @@ Business Details.
 
 ## Log
 
+**27 Nov 2026 (evening) · Claude · `main`** — Receipt details modal rebuilt to Kelvin's chosen design
+(`ReceiptDetailsModal.vue` only): fixed 880 px, tabs Details · Customer Receipt · History, paper from
+`GET /tenant/business` (no more "PaySol Business"), nothing internal on the paper, one Paper choice in
+the footer. History reads the order's new `history` (backend 124th). Didn't touch Antigravity's
+uncommitted `Receipts.List.vue` / `documentPrint.js`. Don't undo: the fixed width, the paper rules.
+
 **27 Nov 2026 (afternoon) · Claude · `main`** — Review branch merged into `main`. Items 5, 7, 8 and the
 follow-ups done (`3e969ee`): shift pill shows sales, Home shortcuts, PaySol logo, palette contrast,
 PaySol green fallback, Business Details header / tabs / county / address pickers, no `<img src="">`,

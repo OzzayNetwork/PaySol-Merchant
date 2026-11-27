@@ -362,6 +362,18 @@ then moves to §8.
 Newest first. One entry per session that changes this app; the matching backend entry has the
 same date in the backend README.
 
+### 27 Nov 2026 - Receipt details modal: Details · Customer receipt · History
+- **Why:** Kelvin picked the first of three canvas designs for receipt details and asked for it on the system ("Update the modal now on the system"). Backend README 124th (receipt `history`).
+- **`pages/Sell/components/ReceiptDetailsModal.vue`:**
+  - One width (880 px) for every tab; it used to jump between 780 and 560 px.
+  - Tabs: **Details** (item count), **Customer Receipt**, **History** (step count).
+  - Details: Total shows what was saved; Paid shows cash given and change; Customer shows a masked phone (0704 ••• 858) and points earned; a discounted line shows its price before the discount; "Item discounts (n)"; payments show cash given / change and plain **Confirm** / **Flag** for M-PESA ("Is it on your M-PESA statement?").
+  - Customer Receipt and the printed / PDF copy: the business's own name, address, phone and KRA PIN come from `GET /tenant/business` (the paper said "PaySol Business" because `authStore.business` doesn't exist); "Served by" first name instead of cashier and shift; no internal payment reference (PAY-…), no confirmation badges or controls on the paper; cash given / change per payment; points earned. The KRA PIN follows the business's `receipt.show_kra_pin`.
+  - History: the receipt's steps newest first, icon per kind (tab, sale, payment, confirm, flag, print) with who and a note (M-PESA code, flag reason).
+  - Footer: one **Paper** choice (58 mm / 80 mm / A4, saved on the terminal) used by Download PDF and Reprint from any tab.
+- **Checked** in the browser at 1366 px as the Arsenal owner on ORD-20261127-0002 (discounted whisky, cash): all three tabs, width stays 880, paper header "Arsenal Sports Bar … PIN".
+- **Still to do from the review:** Receipts list fitting a laptop (Antigravity has uncommitted changes in `Receipts.List.vue`); Refund / Void need backend endpoints first.
+
 ### 27 Nov 2026 - Payment status and verification as two badges
 - **Why:** Kelvin: payment status and verification status are separate questions; cash needs no confirmation one by one ("lets go with not_required and display them sensibly ... next to payment status"). Backend README 122nd.
 - **New `utils/paymentStatus.js`** (the words and colours: Paid / Partly paid / Unpaid; Awaiting confirmation / Confirmed / Flagged; cash: "checked at close", Balanced, Short KES x, Over KES x) and **`components/Payments/PaymentStatus.Badges.vue`** (the two badges side by side; props `order` or `payment`, `compact`, `hideMoney`; hover for what each means). Test Page card.
