@@ -588,13 +588,9 @@
                                     <div class="font-monospace fw-bold text-dark font-size-13">
                                         {{ rcp.receipt_number || rcp.order_number }}
                                     </div>
-                                    <span
-                                        class="badge font-size-10 fw-semibold rounded-1 mt-1 d-inline-flex align-items-center gap-1"
-                                        :class="getStatusBadge(rcp).cls"
-                                    >
-                                        <Icon :icon="getStatusBadge(rcp).icon" class="font-size-11" />
-                                        <span>{{ getStatusBadge(rcp).label }}</span>
-                                    </span>
+                                    <!-- The money and its confirmation, side by side (27 Nov 2026) -->
+                                    <PaymentStatusBadges :order="rcp" class="mt-1" />
+
                                 </td>
                                 <td v-if="col('date')" class="text-nowrap font-size-12 text-muted">
                                     {{ formatDateTime(rcp.created_at) }}
@@ -727,12 +723,7 @@
                             </div>
                             <div class="text-end flex-shrink-0 rcp-num">
                                 <div class="fw-bold text-dark font-size-14">{{ formatKES(rcp.paid_amount) }}</div>
-                                <span
-                                    class="badge font-size-10 fw-semibold rounded-1 mt-1"
-                                    :class="getStatusBadge(rcp).cls"
-                                >
-                                    {{ getStatusBadge(rcp).label }}
-                                </span>
+                                <PaymentStatusBadges :order="rcp" compact class="mt-1 justify-content-end" />
                             </div>
                         </div>
 
@@ -901,6 +892,8 @@ import ImageToast from "@/components/ImageToast.vue";
 import DateRangePicker from "@/components/DatePickers/datePicker.facebookstyle.vue";
 import ReceiptDetailsModal from "./components/ReceiptDetailsModal.vue";
 import ReceiptsExportModal from "./components/ReceiptsExportModal.vue";
+import PaymentStatusBadges from "@/components/Payments/PaymentStatus.Badges.vue";
+import { VERIFICATION_FILTERS } from "@/utils/paymentStatus";
 
 // Utils
 import { formatKES } from "@/utils/currency";
@@ -979,13 +972,14 @@ const kpiCards = computed(() => [
     },
     {
         key: "pending",
-        label: "Pending Verification",
+        label: "Awaiting Confirmation",
         value: summary.value.pending_verification_count.toLocaleString(),
+        // Cash needs no confirmation (checked at shift close), so "nothing waiting" is the honest all-clear
         note: summary.value.flagged_count > 0
             ? `${summary.value.flagged_count} flagged · Click to review`
             : summary.value.pending_verification_count > 0
-                ? "Unconfirmed M-PESA / bank"
-                : "All transactions verified",
+                ? "M-PESA / bank not yet confirmed"
+                : "Nothing waiting to be confirmed",
         icon: summary.value.pending_verification_count > 0 ? "ri:error-warning-line" : "ri:verified-badge-fill",
         color: summary.value.pending_verification_count > 0 ? "#ef4444" : "#10b981",
         clickable: true,
@@ -1075,7 +1069,8 @@ const activeExportFilters = computed(() => ({
     order_type: orderTypeFilter.value !== "all" ? orderTypeFilter.value : undefined,
     customer_id: customerFilter.value !== "all" ? customerFilter.value : undefined,
     cashier_id: cashierFilter.value !== "all" ? cashierFilter.value : undefined,
-    payment_status: paymentStatusFilter.value !== "all" ? paymentStatusFilter.value : undefined,
+    payment_status: paymentStatusFilter.value !== "all" && !VERIFICATION_FILTERS.includes(paymentStatusFilter.value) ? paymentStatusFilter.value : undefined,
+    verification_status: VERIFICATION_FILTERS.includes(paymentStatusFilter.value) ? paymentStatusFilter.value : undefined,
     sort_by: sortBy.value,
     sort_order: sortOrder.value,
 }));
@@ -1152,14 +1147,16 @@ const orderTypeOptions = [
     { value: "delivery", label: "Delivery" },
 ];
 
+// Money first, then confirmation; confirmation values go to the API as
+// verification_status (utils/paymentStatus.js), money values as payment_status
 const paymentStatusOptions = [
     { value: "all", label: "All Statuses" },
-    { value: "verified", label: "Verified" },
-    { value: "pending_verification", label: "Pending Verification" },
-    { value: "flagged", label: "Flagged" },
     { value: "paid", label: "Paid" },
-    { value: "partial", label: "Partially Paid" },
+    { value: "partially_paid", label: "Partly paid" },
     { value: "unpaid", label: "Unpaid" },
+    { value: "pending_verification", label: "Awaiting confirmation" },
+    { value: "verified", label: "Confirmed" },
+    { value: "flagged", label: "Flagged" },
 ];
 
 const paymentMethodLabel = computed(
@@ -1263,7 +1260,10 @@ async function fetchReceipts(targetPage = 1) {
         if (orderTypeFilter.value !== "all") params.order_type = orderTypeFilter.value;
         if (customerFilter.value !== "all") params.customer_id = customerFilter.value;
         if (cashierFilter.value !== "all") params.cashier_id = cashierFilter.value;
-        if (paymentStatusFilter.value !== "all") params.payment_status = paymentStatusFilter.value;
+        // Money values filter payment_status, confirmation values verification_status
+        if (paymentStatusFilter.value !== "all") {
+            params[VERIFICATION_FILTERS.includes(paymentStatusFilter.value) ? "verification_status" : "payment_status"] = paymentStatusFilter.value;
+        }
 
         const res = await salesApi.list(params);
         receipts.value = Array.isArray(res.data?.data) ? res.data.data : [];
@@ -1437,34 +1437,6 @@ function methodBadgeClass(m) {
     if (v === "mpesa") return "bg-success-subtle text-success";
     if (v === "card" || v === "bank") return "bg-info-subtle text-info";
     return "bg-secondary-subtle text-secondary";
-}
-
-function getStatusBadge(rcp) {
-    const payments = rcp.payments || [];
-    const electronicPayments = payments.filter((p) => String(p.method || "").toLowerCase() !== "cash");
-    const hasElectronic = electronicPayments.length > 0;
-
-    if (hasElectronic) {
-        if (electronicPayments.some((p) => p.status === "flagged")) {
-            return { label: "Flagged", icon: "ri:spam-2-fill", cls: "bg-danger-subtle text-danger" };
-        }
-        if (electronicPayments.some((p) => p.status === "pending_verification" || p.is_verified === false)) {
-            return { label: "Pending Check", icon: "ri:time-line", cls: "bg-warning-subtle text-warning" };
-        }
-        const isAuto = electronicPayments.every((p) =>
-            ["daraja_stk", "daraja_c2b", "daraja_auto", "statement_match"].includes(String(p.verification_source || ""))
-        );
-        if (isAuto) {
-            return { label: "Auto-Verified", icon: "ri:verified-badge-fill", cls: "bg-success-subtle text-success" };
-        }
-        return { label: "Manager Verified", icon: "ri:shield-check-line", cls: "bg-info-subtle text-info" };
-    }
-
-    // Cash-only receipts: never labelled "Verified" (cash is reconciled at shift close)
-    const st = String(rcp.payment_status || "").toLowerCase();
-    if (st === "paid") return { label: "Paid", icon: "ri:checkbox-circle-line", cls: "bg-success-subtle text-success" };
-    if (st === "partial") return { label: "Partial", icon: "ri:pie-chart-2-line", cls: "bg-info-subtle text-info" };
-    return { label: st || "Unpaid", icon: "ri:close-circle-line", cls: "bg-danger-subtle text-danger" };
 }
 
 onMounted(async () => {

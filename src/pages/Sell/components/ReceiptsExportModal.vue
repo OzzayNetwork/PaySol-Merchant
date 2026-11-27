@@ -218,12 +218,16 @@
                                     <label class="form-label font-size-11 text-muted mb-1">Status</label>
                                     <select v-model="modalPaymentStatus" class="form-select form-select-sm font-size-12" :disabled="isBusy">
                                         <option value="all">All Statuses</option>
-                                        <option value="verified">Verified</option>
-                                        <option value="pending_verification">Pending Verification</option>
-                                        <option value="flagged">Flagged</option>
-                                        <option value="paid">Paid</option>
-                                        <option value="partial">Partially Paid</option>
-                                        <option value="unpaid">Unpaid</option>
+                                        <optgroup label="Payment">
+                                            <option value="paid">Paid</option>
+                                            <option value="partially_paid">Partly paid</option>
+                                            <option value="unpaid">Unpaid</option>
+                                        </optgroup>
+                                        <optgroup label="Confirmation">
+                                            <option value="pending_verification">Awaiting confirmation</option>
+                                            <option value="verified">Confirmed</option>
+                                            <option value="flagged">Flagged</option>
+                                        </optgroup>
                                     </select>
                                 </div>
                             </div>
@@ -401,6 +405,7 @@ import DateRangePicker from "@/components/DatePickers/datePicker.facebookstyle.v
 import SelectSearchBox from "@/components/SelectSearchBox.vue";
 import DocumentDesignerModal from "@/components/Documents/DocumentDesignerModal.vue";
 import { useAuthStore } from "@/stores/auth";
+import { VERIFICATION_FILTERS, orderPaymentMeta, verificationMeta, cashCheckMeta } from "@/utils/paymentStatus";
 import { formatKES } from "@/utils/currency";
 import { getOrderTypeBadge } from "@/utils/orderTypes";
 import { printReportDocument } from "@/utils/documentPrint";
@@ -720,7 +725,10 @@ function buildQueryParams() {
         params.cashier_ids = modalCashierIds.value.join(",");
     }
     if (modalPaymentMethod.value !== "all") params.payment_method = modalPaymentMethod.value;
-    if (modalPaymentStatus.value !== "all") params.payment_status = modalPaymentStatus.value;
+    // Money values filter payment_status, confirmation values verification_status (27 Nov 2026)
+    if (modalPaymentStatus.value !== "all") {
+        params[VERIFICATION_FILTERS.includes(modalPaymentStatus.value) ? "verification_status" : "payment_status"] = modalPaymentStatus.value;
+    }
     if (modalSearch.value.trim()) params.search = modalSearch.value.trim();
     return params;
 }
@@ -756,17 +764,9 @@ function formatCellValue(rcp, key) {
         return rcp.is_split_payment ? `Split (${methods.join(" + ")})` : methods.join(", ") || "—";
     }
     if (key === "status") {
-        const payments = rcp.payments || [];
-        const elec = payments.filter((p) => String(p.method || "").toLowerCase() !== "cash");
-        if (elec.length > 0) {
-            if (elec.some((p) => p.status === "flagged")) return "Flagged";
-            if (elec.some((p) => p.status === "pending_verification" || p.is_verified === false)) return "Pending Check";
-            const isAuto = elec.every((p) =>
-                ["daraja_stk", "daraja_c2b", "daraja_auto", "statement_match"].includes(String(p.verification_source || ""))
-            );
-            return isAuto ? "Auto-Verified" : "Manager Verified";
-        }
-        return String(rcp.payment_status || "paid").toUpperCase();
+        // "Paid · Awaiting confirmation" — the money, then its confirmation (27 Nov 2026)
+        const check = verificationMeta(rcp.verification_status) || cashCheckMeta(rcp.cash_reconciliation);
+        return [orderPaymentMeta(rcp.payment_status).label, check?.label].filter(Boolean).join(" · ");
     }
     if (key === "total_amount") return formatKES(rcp.total_amount);
     if (key === "paid_amount") return formatKES(rcp.paid_amount);

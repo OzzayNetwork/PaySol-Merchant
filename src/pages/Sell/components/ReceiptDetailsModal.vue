@@ -25,13 +25,8 @@
                                 <h5 class="modal-title font-size-16 fw-bold mb-0 text-dark">
                                     Receipt {{ order?.receipt_number || order?.order_number || '' }}
                                 </h5>
-                                <span
-                                    v-if="order"
-                                    class="badge font-size-10 fw-semibold rounded-1 px-2 py-1"
-                                    :class="paymentStatusBadge.cls"
-                                >
-                                    {{ paymentStatusBadge.label }}
-                                </span>
+                                <!-- The money and its confirmation, side by side (27 Nov 2026) -->
+                                <PaymentStatusBadges v-if="order" :order="order" />
                                 <span
                                     v-if="order"
                                     class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1"
@@ -397,7 +392,7 @@
                                                     <div v-if="p.verified_by_name && p.verification_source === 'manual_manager'" class="text-muted font-size-10 mt-1">
                                                         Verified by {{ p.verified_by_name }}
                                                     </div>
-                                                    <div v-if="p.status === 'flagged' && p.verification_note" class="text-danger font-size-11 mt-1">
+                                                    <div v-if="p.verification_status === 'flagged' && p.verification_note" class="text-danger font-size-11 mt-1">
                                                         Flagged: {{ p.verification_note }}
                                                     </div>
                                                 </div>
@@ -411,7 +406,7 @@
 
                                             <!-- Owner / Manager Verification Controls -->
                                             <div
-                                                v-if="canVerifyPayments && (!p.is_verified || p.status === 'flagged')"
+                                                v-if="canVerifyPayments && needsConfirmationControls(p)"
                                                 class="mt-2 pt-2 border-top d-flex flex-column gap-2"
                                             >
                                                 <div v-if="flaggingPaymentId === p.id" class="d-flex align-items-center gap-2">
@@ -696,7 +691,7 @@
                                             <div v-if="p.verified_by_name && p.verification_source === 'manual_manager'" class="text-muted mt-1" style="font-size: 10px;">
                                                 Verified by {{ p.verified_by_name }}
                                             </div>
-                                            <div v-if="p.status === 'flagged' && p.verification_note" class="text-danger mt-1" style="font-size: 10px;">
+                                            <div v-if="p.verification_status === 'flagged' && p.verification_note" class="text-danger mt-1" style="font-size: 10px;">
                                                 Flagged: {{ p.verification_note }}
                                             </div>
                                         </div>
@@ -705,7 +700,7 @@
 
                                     <!-- Owner / Manager Verification Controls (non-cash or unverified/flagged payments) -->
                                     <div
-                                        v-if="canVerifyPayments && (!p.is_verified || p.status === 'flagged')"
+                                        v-if="canVerifyPayments && needsConfirmationControls(p)"
                                         class="mt-2 d-flex flex-column gap-2"
                                     >
                                         <div v-if="flaggingPaymentId === p.id" class="d-flex align-items-center gap-2">
@@ -835,6 +830,8 @@ import salesApi from "@/api/sales";
 import { useAuthStore } from "@/stores/auth";
 import { formatKES } from "@/utils/currency";
 import { getOrderTypeBadge } from "@/utils/orderTypes";
+import { verificationMeta, cashCheckMeta } from "@/utils/paymentStatus";
+import PaymentStatusBadges from "@/components/Payments/PaymentStatus.Badges.vue";
 import {
     PRINTER_PROFILES,
     detectActivePrinter,
@@ -886,23 +883,23 @@ const canVerifyPayments = computed(() => {
     return role === "owner" || role === "manager";
 });
 
+// One payment's confirmation (verification_status, 27 Nov 2026). Cash shows how it is
+// checked (at shift close); a confirmed payment says who confirmed it.
 function paymentVerifyBadge(p) {
-    const method = String(p?.method || "").toLowerCase();
-    // Cash is reconciled at shift close, not individually verified
-    if (method === "cash") return null;
+    const meta = verificationMeta(p?.verification_status);
+    if (!meta) {
+        return String(p?.method || "").toLowerCase() === "cash" ? cashCheckMeta(props.order?.cash_reconciliation || { status: "counted_at_close" }) : null;
+    }
+    if (p.verification_status === "verified") {
+        const isAuto = ["daraja_stk", "daraja_c2b", "daraja_auto", "statement_match"].includes(String(p?.verification_source || ""));
+        return { ...meta, label: isAuto ? "Confirmed by Safaricom" : "Confirmed by a manager" };
+    }
+    return meta;
+}
 
-    if (p?.status === "flagged") {
-        return { label: "Flagged", icon: "ri:spam-2-fill", cls: "bg-danger-subtle text-danger" };
-    }
-    if (p?.is_verified) {
-        const isAuto = ["daraja_stk", "daraja_c2b", "daraja_auto", "statement_match"].includes(
-            String(p?.verification_source || "")
-        );
-        return isAuto
-            ? { label: "Auto-Verified", icon: "ri:verified-badge-fill", cls: "bg-success-subtle text-success" }
-            : { label: "Manager Verified", icon: "ri:shield-check-line", cls: "bg-info-subtle text-info" };
-    }
-    return { label: "Pending Check", icon: "ri:time-line", cls: "bg-warning-subtle text-warning" };
+// Owners and managers can confirm or flag a payment that needs confirming
+function needsConfirmationControls(p) {
+    return ["unverified", "flagged"].includes(String(p?.verification_status || ""));
 }
 
 function startFlag(p) {
@@ -1003,15 +1000,6 @@ const formattedDateTime = computed(() => {
 
 const orderTypeBadge = computed(() => getOrderTypeBadge(props.order || {}));
 const orderTypeLabel = computed(() => orderTypeBadge.value.label);
-
-const paymentStatusBadge = computed(() => {
-    const st = String(props.order?.payment_status || "").toLowerCase();
-    const hasPending = (props.order?.payments || []).some((p) => p.status === "pending_verification");
-    if (st === "paid" && !hasPending) return { label: "Paid", cls: "bg-success-subtle text-success border border-success-subtle" };
-    if (hasPending) return { label: "Pending Verification", cls: "bg-warning-subtle text-warning border border-warning-subtle" };
-    if (st === "partial") return { label: "Partially Paid", cls: "bg-info-subtle text-info border border-info-subtle" };
-    return { label: st || "Unpaid", cls: "bg-danger-subtle text-danger border border-danger-subtle" };
-});
 
 const totalChangeGiven = computed(() => {
     if (props.order?.change_amount !== undefined) return Number(props.order.change_amount || 0);

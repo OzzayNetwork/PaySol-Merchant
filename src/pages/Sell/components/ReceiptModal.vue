@@ -14,7 +14,7 @@
         <!-- Minimal Header with Round Close Button (matching sale.modal.vue) -->
         <div class="modal-header border-0 px-4 pt-3 pb-0 d-flex justify-content-end">
           <h5 class="visually-hidden" id="receiptModalLabel">
-            {{ isPendingVerification ? 'Order Recorded' : 'Sale Completed Successfully' }}
+            {{ isPendingVerification ? 'Sale Completed, Payment Awaiting Confirmation' : 'Sale Completed Successfully' }}
           </h5>
           <button
             type="button"
@@ -32,17 +32,19 @@
           <div class="d-flex flex-column align-items-center text-center mb-3">
             <img
               :src="isPendingVerification ? pendingImage : successImage"
-              :alt="isPendingVerification ? 'Pending Verification' : 'Sale Successful'"
+              :alt="isPendingVerification ? 'Payment awaiting confirmation' : 'Sale Successful'"
               style="width: 56px; height: 56px; object-fit: contain;"
               class="mb-2"
             />
 
+            <!-- The sale is complete either way; an M-PESA / bank / card payment typed in at
+                 the till is awaiting confirmation (27 Nov 2026: payment vs verification status) -->
             <h5 class="fw-bold text-dark mb-1 font-size-18">
-              {{ isPendingVerification ? 'Order Recorded · Pending Verification' : 'Sale Completed Successfully' }}
+              {{ isPendingVerification ? 'Sale Completed · Payment Awaiting Confirmation' : 'Sale Completed Successfully' }}
             </h5>
 
             <div class="text-muted font-size-12 mb-1">
-              {{ isPendingVerification ? 'Amount Pending Verification' : 'Amount Paid' }}
+              {{ isPendingVerification ? 'Amount Paid · not yet confirmed by Safaricom or a manager' : 'Amount Paid' }}
             </div>
 
             <div class="text-dark fw-bold tabular-nums lh-1 mb-2" style="font-size: 28px;">
@@ -71,7 +73,7 @@
               >
                 <span class="text-uppercase">{{ p.method }}</span>
                 <span> · {{ formatMoney(p.amount) }}</span>
-                <span v-if="!p.is_verified && p.method !== 'cash'" class="text-warning-emphasis"> (Pending)</span>
+                <span v-if="p.verification_status === 'unverified'" class="text-warning-emphasis"> (Pending)</span>
               </span>
             </div>
           </div>
@@ -257,7 +259,7 @@
                     <div v-for="p in currentOrder.payments" :key="p.id">
                       <div class="d-flex justify-content-between">
                         <span class="text-uppercase fw-semibold text-dark">
-                          {{ p.method }}<span v-if="!p.is_verified && p.method !== 'cash'" class="text-warning-emphasis"> (Pending)</span>
+                          {{ p.method }}<span v-if="p.verification_status === 'unverified'" class="text-warning-emphasis"> (Pending)</span>
                         </span>
                         <span class="fw-bold text-dark tabular-nums">{{ formatMoney(p.amount) }}</span>
                       </div>
@@ -614,7 +616,7 @@
                   <div v-for="p in currentOrder?.payments" :key="p.id">
                     <div class="d-flex justify-content-between">
                       <span class="text-uppercase fw-semibold">
-                        {{ p.method }}<span v-if="!p.is_verified && p.method !== 'cash'"> (Pending)</span>
+                        {{ p.method }}<span v-if="p.verification_status === 'unverified'"> (Pending)</span>
                       </span>
                       <span class="fw-bold tabular-nums">{{ formatMoney(p.amount) }}</span>
                     </div>
@@ -880,10 +882,8 @@ const receiptSettings = computed(() => ({
 
 const itemCount = computed(() => currentOrder.value?.items?.length || 0);
 
-const isPendingVerification = computed(() => {
-  const status = currentOrder.value?.payment_status;
-  return status === "pending_verification" || status === "partial_pending";
-});
+// Awaiting confirmation is the order's verification, not its payment status (27 Nov 2026)
+const isPendingVerification = computed(() => currentOrder.value?.verification_status === "pending_verification");
 
 const totalChangeGiven = computed(() => {
   const payments = currentOrder.value?.payments || [];

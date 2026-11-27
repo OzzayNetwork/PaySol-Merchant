@@ -78,6 +78,7 @@ import { ROLE_META, ASSIGNABLE_ROLES } from '@/pages/Staff/helpers/staffMeta'
 const sampleRole = ref('cashier')
 // Pack rows card (Products, 12 Nov 2026): sample data only
 import PackRows from '@/components/Data-tools/Pack.Rows.vue'
+import PaymentStatusBadges from '@/components/Payments/PaymentStatus.Badges.vue'
 const samplePacks = ref([{ _key: 1, name: 'Crate', units: 24, selling_price: 5600, cost_price: '', barcode: '' }])
 const sampleScope = ref([])
 const sampleBranches = [
@@ -899,6 +900,36 @@ function handleInventoryFilter() {
                             <code>btn-outline-muted-*</code> has a muted grey fill. Both have tone-colored borders and text.
                             Icon-only buttons need <code>title</code> and <code>aria-label</code>.
                             Styles live in <code>src/assets/css/custom.css</code>.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Payment status and verification, side by side (27 Nov 2026) -->
+            <section class="col-12 col-xl-6">
+                <div class="card h-100">
+                    <div class="card-header bg-white">
+                        <h2 class="h5 mb-1">Payment status and verification</h2>
+                        <code>src/components/Payments/PaymentStatus.Badges.vue</code>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted">
+                            Two questions, two badges: what happened to the money (Paid, Partly paid, Unpaid) and whether it has been
+                            confirmed (Awaiting confirmation, Confirmed, Flagged). Cash needs no confirmation one by one, so it shows how it is
+                            checked instead: at shift close, then Balanced / Short / Over. Use it wherever a sale or payment's status shows;
+                            words and colours come from <code>utils/paymentStatus.js</code>.
+                        </p>
+                        <div class="d-flex flex-column gap-2 mb-3">
+                            <div><PaymentStatusBadges :order="{ payment_status: 'paid', verification_status: 'pending_verification' }" /> <small class="text-muted ms-2">M-PESA typed in at the till</small></div>
+                            <div><PaymentStatusBadges :order="{ payment_status: 'paid', verification_status: 'verified' }" /> <small class="text-muted ms-2">confirmed</small></div>
+                            <div><PaymentStatusBadges :order="{ payment_status: 'unpaid', verification_status: 'flagged' }" /> <small class="text-muted ms-2">flagged: no longer counts as paid</small></div>
+                            <div><PaymentStatusBadges :order="{ payment_status: 'paid', verification_status: 'not_required', cash_reconciliation: { status: 'counted_at_close', shift_number: 'SH-20261127-0001' } }" /> <small class="text-muted ms-2">cash, shift open</small></div>
+                            <div><PaymentStatusBadges :order="{ payment_status: 'paid', verification_status: 'not_required', cash_reconciliation: { status: 'short', variance: -200, shift_number: 'SH-20261126-0001' } }" /> <small class="text-muted ms-2">cash, shift closed short</small></div>
+                            <div><PaymentStatusBadges :order="{ payment_status: 'paid', verification_status: 'pending_verification' }" compact /> <small class="text-muted ms-2">compact (tight rows)</small></div>
+                        </div>
+                        <p class="small text-muted mb-0">
+                            Props: <code>order</code> (payment_status, verification_status, cash_reconciliation), or <code>payment</code>
+                            (one payment's verification_status and method), <code>compact</code>, <code>hideMoney</code>. Hover a badge for what it means.
                         </p>
                     </div>
                 </div>

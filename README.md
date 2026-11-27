@@ -362,6 +362,13 @@ then moves to §8.
 Newest first. One entry per session that changes this app; the matching backend entry has the
 same date in the backend README.
 
+### 27 Nov 2026 - Payment status and verification as two badges
+- **Why:** Kelvin: payment status and verification status are separate questions; cash needs no confirmation one by one ("lets go with not_required and display them sensibly ... next to payment status"). Backend README 122nd.
+- **New `utils/paymentStatus.js`** (the words and colours: Paid / Partly paid / Unpaid; Awaiting confirmation / Confirmed / Flagged; cash: "checked at close", Balanced, Short KES x, Over KES x) and **`components/Payments/PaymentStatus.Badges.vue`** (the two badges side by side; props `order` or `payment`, `compact`, `hideMoney`; hover for what each means). Test Page card.
+- **Receipts:** list rows and phone cards show the two badges; the status filter lists Payment (Paid, Partly paid, Unpaid) then Confirmation (Awaiting confirmation, Confirmed, Flagged), sending `verification_status` for the latter; the summary card is "Awaiting Confirmation" ("Nothing waiting to be confirmed" when clear). Receipt details: header badges; each payment shows its confirmation ("Confirmed by Safaricom" / "Confirmed by a manager") or, for cash, its shift check; confirm / flag controls only on payments that need confirming. The export's status column reads "Paid · Awaiting confirmation" and its filter is grouped the same way.
+- **Checkout receipt:** a typed-in M-PESA reads "Sale Completed · Payment Awaiting Confirmation" (the sale is complete; only the confirmation waits), not "Order Recorded · Pending Verification".
+- **Checked** in the browser as the Arsenal owner (receipts list, details, Test Page card); build passes.
+
 ### 27 Nov 2026 - Review fixes: shift pill, PaySol logo, Home shortcuts, look, branch-aware screens
 - **Why:** Kelvin's 27 Nov review (backend `docs/HANDOFF.md` items 5, 7, 8 and the follow-ups from the backend fixes). Backend: README 120th and 121st.
 - **Shift pill (`components/Shifts/HeaderShiftWidget.vue`, `stores/shift.js`):** shows sales this shift (`total_sales_amount`), not the opening float that read KES 0.00 all shift; float and sale count in the tooltip; never wraps.
