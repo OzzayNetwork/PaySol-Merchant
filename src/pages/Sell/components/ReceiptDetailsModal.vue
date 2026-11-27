@@ -8,8 +8,9 @@
     >
         <div
             class="modal-dialog modal-dialog-centered modal-dialog-scrollable"
-            :style="{ maxWidth: activeView === 'details' || selectedFormat === 'a4' ? '780px' : '560px' }"
+            style="max-width: 880px;"
         >
+            <!-- One width for every tab so the modal never jumps when switching (27 Nov 2026) -->
             <div class="modal-content border-0 rounded-3 overflow-hidden shadow">
                 <!-- Header -->
                 <div class="modal-header bg-white rcp-divider py-3 px-4">
@@ -70,8 +71,8 @@
                             :class="{ 'is-active': activeView === 'details' }"
                             @click="activeView = 'details'"
                         >
-                            <Icon icon="ri:restaurant-2-line" class="font-size-14" />
-                            <span>Order &amp; Menu Items</span>
+                            <Icon icon="ri:file-list-3-line" class="font-size-14" />
+                            <span>Details</span>
                             <span
                                 v-if="order && totalItemsCount > 0"
                                 class="badge rounded-pill font-size-10 ms-1"
@@ -87,22 +88,23 @@
                             @click="activeView = 'preview'"
                         >
                             <Icon icon="ri:printer-line" class="font-size-14" />
-                            <span>Receipt Print Preview</span>
+                            <span>Customer Receipt</span>
                         </button>
-                    </div>
-
-                    <!-- Format Switcher (shown on Print Preview tab) -->
-                    <div v-if="activeView === 'preview'" class="d-flex align-items-center gap-1 py-2">
                         <button
-                            v-for="prof in formatOptions"
-                            :key="prof.key"
                             type="button"
-                            class="btn btn-sm d-inline-flex align-items-center gap-1 font-size-11 py-1 px-2"
-                            :class="selectedFormat === prof.key ? 'btn-primary' : 'btn-white'"
-                            @click="selectFormat(prof.key)"
+                            class="rcp-nav-tab"
+                            :class="{ 'is-active': activeView === 'history' }"
+                            @click="activeView = 'history'"
                         >
-                            <Icon :icon="prof.icon" class="font-size-13" />
-                            <span>{{ prof.label }}</span>
+                            <Icon icon="ri:history-line" class="font-size-14" />
+                            <span>History</span>
+                            <span
+                                v-if="historyEvents.length"
+                                class="badge rounded-pill font-size-10 ms-1"
+                                :class="activeView === 'history' ? 'bg-primary-subtle text-primary' : 'bg-light text-muted'"
+                            >
+                                {{ historyEvents.length }}
+                            </span>
                         </button>
                     </div>
                 </div>
@@ -157,6 +159,9 @@
                                     </div>
                                     <div class="font-size-11 text-muted mt-1">
                                         {{ totalItemsCount }} item{{ totalItemsCount === 1 ? '' : 's' }} · {{ formatQty(totalQuantitySum) }} qty
+                                        <template v-if="Number(order.discount_amount) > 0">
+                                            · <span class="text-success">saved {{ formatKES(order.discount_amount) }}</span>
+                                        </template>
                                     </div>
                                 </div>
                             </div>
@@ -171,6 +176,10 @@
                                     <div v-if="Number(order.outstanding_balance) > 0" class="font-size-11 text-danger fw-semibold mt-1">
                                         Balance: {{ formatKES(order.outstanding_balance) }}
                                     </div>
+                                    <!-- What the customer handed over is what a manager checks in a dispute -->
+                                    <div v-else-if="cashTendered > 0" class="font-size-11 text-muted mt-1">
+                                        Cash given {{ formatKES(cashTendered) }} · change {{ formatKES(totalChangeGiven) }}
+                                    </div>
                                     <div v-else-if="totalChangeGiven > 0" class="font-size-11 text-muted mt-1">
                                         Change given: {{ formatKES(totalChangeGiven) }}
                                     </div>
@@ -182,13 +191,21 @@
                             <div class="col-sm-4">
                                 <div class="bg-white rounded-3 p-3 rcp-section-border h-100">
                                     <div class="font-size-11 text-muted fw-semibold text-uppercase" style="letter-spacing: 0.35px;">
-                                        Customer &amp; Channel
+                                        Customer
                                     </div>
                                     <div class="font-size-14 fw-bold text-dark mt-1 text-truncate">
                                         {{ order.customer?.name || 'Walk-in Customer' }}
                                     </div>
                                     <div class="font-size-11 text-muted mt-1 text-truncate">
-                                        {{ order.customer?.phone || (order.table?.name ? `Table ${order.table.name}` : orderTypeBadge.label) }}
+                                        <template v-if="order.customer">
+                                            {{ maskPhone(order.customer.phone) }}
+                                            <template v-if="Number(order.points_earned) > 0">
+                                                · +{{ order.points_earned }} pts ({{ order.customer.loyalty_points }})
+                                            </template>
+                                        </template>
+                                        <template v-else>
+                                            {{ order.table?.name ? `Table ${order.table.name}` : orderTypeBadge.label }}
+                                        </template>
                                     </div>
                                 </div>
                             </div>
@@ -253,6 +270,10 @@
                                         </div>
                                     </div>
                                     <div class="text-end flex-shrink-0 rcp-num">
+                                        <!-- A discounted line shows what it was before the discount -->
+                                        <s v-if="Number(item.discount_amount) > 0" class="d-block font-size-11 text-muted">
+                                            {{ formatKES(item.subtotal) }}
+                                        </s>
                                         <div class="fw-bold text-dark font-size-13">{{ formatKES(item.total) }}</div>
                                         <div v-if="Number(item.tax_amount) > 0" class="font-size-10 text-muted">
                                             incl. tax {{ formatKES(item.tax_amount) }}
@@ -272,11 +293,11 @@
                                         <span class="rcp-num text-dark">{{ formatKES(order.subtotal) }}</span>
                                     </div>
                                     <div v-if="Number(order.discount_amount) > 0" class="d-flex justify-content-between text-success">
-                                        <span>Discounts</span>
+                                        <span>Item discounts ({{ discountedLinesCount }})</span>
                                         <span class="rcp-num">-{{ formatKES(order.discount_amount) }}</span>
                                     </div>
                                     <div v-if="Number(order.tax_amount) > 0" class="d-flex justify-content-between">
-                                        <span class="text-muted">Tax / VAT</span>
+                                        <span class="text-muted">VAT</span>
                                         <span class="rcp-num text-dark">{{ formatKES(order.tax_amount) }}</span>
                                     </div>
                                     <div v-if="Number(order.delivery_fee) > 0" class="d-flex justify-content-between">
@@ -284,7 +305,7 @@
                                         <span class="rcp-num text-dark">{{ formatKES(order.delivery_fee) }}</span>
                                     </div>
                                     <div class="d-flex justify-content-between fw-bold text-dark font-size-14 pt-2 mt-1 border-top">
-                                        <span>Total Payable</span>
+                                        <span>Total</span>
                                         <span class="rcp-num">{{ formatKES(order.total_amount) }}</span>
                                     </div>
                                 </div>
@@ -297,7 +318,7 @@
                             <div class="col-md-5">
                                 <div class="bg-white rounded-3 rcp-section-border p-3 h-100">
                                     <div class="font-size-11 fw-bold text-uppercase text-muted mb-2" style="letter-spacing: 0.35px;">
-                                        Transaction Details
+                                        Where and Who
                                     </div>
                                     <div class="d-flex flex-column gap-2 font-size-12">
                                         <div class="d-flex justify-content-between gap-2">
@@ -389,6 +410,9 @@
                                                     <div v-if="p.payer_phone" class="text-muted font-size-11">
                                                         Payer: {{ p.payer_phone }}
                                                     </div>
+                                                    <div v-if="Number(p.tendered_amount) > Number(p.amount)" class="text-muted font-size-11">
+                                                        Given {{ formatKES(p.tendered_amount) }} · change {{ formatKES(p.change_amount) }}
+                                                    </div>
                                                     <div v-if="p.verified_by_name && p.verification_source === 'manual_manager'" class="text-muted font-size-10 mt-1">
                                                         Verified by {{ p.verified_by_name }}
                                                     </div>
@@ -424,7 +448,7 @@
                                                         :disabled="verifyingPaymentId === p.id || !flagReason.trim()"
                                                         @click="submitPaymentVerification(p, 'flag')"
                                                     >
-                                                        Confirm
+                                                        Flag Payment
                                                     </button>
                                                     <button
                                                         type="button"
@@ -435,26 +459,27 @@
                                                         Cancel
                                                     </button>
                                                 </div>
-                                                <div v-else class="d-flex align-items-center gap-2">
+                                                <div v-else class="d-flex align-items-center justify-content-end gap-2">
+                                                    <span class="font-size-11 text-muted me-auto">Is it on your M-PESA statement?</span>
                                                     <button
-                                                        type="button"
-                                                        class="btn btn-sm btn-white d-inline-flex align-items-center gap-1 text-success fw-semibold"
-                                                        :disabled="verifyingPaymentId === p.id"
-                                                        @click="submitPaymentVerification(p, 'verify')"
-                                                    >
-                                                        <span v-if="verifyingPaymentId === p.id" class="spinner-border spinner-border-sm" role="status"></span>
-                                                        <Icon v-else icon="ri:verified-badge-fill" class="font-size-13" />
-                                                        <span>Mark Verified</span>
-                                                    </button>
-                                                    <button
-                                                        v-if="p.status !== 'flagged'"
+                                                        v-if="p.verification_status !== 'flagged'"
                                                         type="button"
                                                         class="btn btn-sm btn-white d-inline-flex align-items-center gap-1 text-danger"
                                                         :disabled="verifyingPaymentId === p.id"
                                                         @click="startFlag(p)"
                                                     >
-                                                        <Icon icon="ri:spam-2-line" class="font-size-13" />
+                                                        <Icon icon="ri:flag-line" class="font-size-13" />
                                                         <span>Flag</span>
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
+                                                        :disabled="verifyingPaymentId === p.id"
+                                                        @click="submitPaymentVerification(p, 'verify')"
+                                                    >
+                                                        <span v-if="verifyingPaymentId === p.id" class="spinner-border spinner-border-sm" role="status"></span>
+                                                        <Icon v-else icon="ri:check-line" class="font-size-13" />
+                                                        <span>Confirm</span>
                                                     </button>
                                                 </div>
                                             </div>
@@ -550,13 +575,9 @@
                                     </span>
                                 </div>
 
-                                <div class="col-6 text-muted">Cashier</div>
-                                <div class="col-6 text-end text-dark">{{ order.cashier?.name || 'Staff' }}</div>
-
-                                <template v-if="order.shift?.shift_number">
-                                    <div class="col-6 text-muted">Shift</div>
-                                    <div class="col-6 text-end font-monospace text-dark">{{ order.shift.shift_number }}</div>
-                                </template>
+                                <!-- The customer sees who served them, not internal numbers like the shift (27 Nov 2026) -->
+                                <div class="col-6 text-muted">Served by</div>
+                                <div class="col-6 text-end text-dark">{{ firstName(order.cashier?.name) || 'Staff' }}</div>
 
                                 <template v-if="order.table?.name">
                                     <div class="col-6 text-muted">Table</div>
@@ -568,7 +589,7 @@
                                     <div class="col-6 text-end fw-semibold text-dark">{{ order.customer.name }}</div>
                                     <template v-if="order.customer.phone">
                                         <div class="col-6 text-muted">Phone</div>
-                                        <div class="col-6 text-end text-dark">{{ order.customer.phone }}</div>
+                                        <div class="col-6 text-end text-dark">{{ maskPhone(order.customer.phone) }}</div>
                                     </template>
                                 </template>
 
@@ -658,114 +679,33 @@
                                 <span class="rcp-num">{{ formatKES(order.total_amount) }}</span>
                             </div>
 
-                            <!-- Split / Payment Method Allocations with Verification Status -->
+                            <!-- How it was paid, as the customer should see it: method, M-PESA code, cash given and
+                                 change. No internal references or confirmation status on the paper (27 Nov 2026). -->
                             <div v-if="order.payments && order.payments.length > 0" class="mt-2 pt-2 rcp-dashed-top">
                                 <div class="text-uppercase fw-bold text-muted mb-1" style="font-size: 10px; letter-spacing: 0.4px;">
-                                    {{ order.payments.length > 1 ? 'Split Payment Breakdown' : 'Payment Method' }}
+                                    {{ order.payments.length > 1 ? 'Paid With' : 'Payment' }}
                                 </div>
-                                <div
-                                    v-for="p in order.payments"
-                                    :key="p.id"
-                                    class="py-2"
-                                    :class="{ 'border-bottom': order.payments.length > 1 }"
-                                >
+                                <div v-for="p in order.payments" :key="p.id" class="py-1">
                                     <div class="d-flex justify-content-between align-items-start gap-2">
-                                        <div class="min-w-0">
-                                            <div class="d-flex align-items-center flex-wrap gap-1">
-                                                <span class="fw-semibold text-dark text-uppercase">{{ formatMethod(p.method) }}</span>
-                                                <span v-if="p.external_reference" class="font-monospace text-muted font-size-11">
-                                                    ({{ p.external_reference }})
-                                                </span>
-                                                <span v-else-if="p.payment_reference" class="font-monospace text-muted font-size-11">
-                                                    ({{ p.payment_reference }})
-                                                </span>
-                                                <span
-                                                    v-if="paymentVerifyBadge(p)"
-                                                    class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1"
-                                                    :class="paymentVerifyBadge(p).cls"
-                                                >
-                                                    <Icon :icon="paymentVerifyBadge(p).icon" class="font-size-11" />
-                                                    <span>{{ paymentVerifyBadge(p).label }}</span>
-                                                </span>
-                                            </div>
-                                            <div v-if="p.verified_by_name && p.verification_source === 'manual_manager'" class="text-muted mt-1" style="font-size: 10px;">
-                                                Verified by {{ p.verified_by_name }}
-                                            </div>
-                                            <div v-if="p.verification_status === 'flagged' && p.verification_note" class="text-danger mt-1" style="font-size: 10px;">
-                                                Flagged: {{ p.verification_note }}
-                                            </div>
-                                        </div>
+                                        <span class="text-dark">
+                                            <span class="fw-semibold text-uppercase">{{ formatMethod(p.method) }}</span>
+                                            <span v-if="p.external_reference" class="font-monospace text-muted font-size-11"> {{ p.external_reference }}</span>
+                                        </span>
                                         <span class="rcp-num fw-semibold text-dark text-nowrap">{{ formatKES(p.amount) }}</span>
                                     </div>
-
-                                    <!-- Owner / Manager Verification Controls (non-cash or unverified/flagged payments) -->
-                                    <div
-                                        v-if="canVerifyPayments && needsConfirmationControls(p)"
-                                        class="mt-2 d-flex flex-column gap-2"
-                                    >
-                                        <div v-if="flaggingPaymentId === p.id" class="d-flex align-items-center gap-2">
-                                            <input
-                                                v-model="flagReason"
-                                                type="text"
-                                                class="form-control form-control-sm font-size-11"
-                                                placeholder="Reason (e.g. M-PESA code not received)"
-                                                maxlength="255"
-                                                :disabled="verifyingPaymentId === p.id"
-                                            />
-                                            <button
-                                                type="button"
-                                                class="btn btn-sm btn-danger text-nowrap"
-                                                :disabled="verifyingPaymentId === p.id || !flagReason.trim()"
-                                                @click="submitPaymentVerification(p, 'flag')"
-                                            >
-                                                Confirm Flag
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="btn btn-sm btn-white"
-                                                :disabled="verifyingPaymentId === p.id"
-                                                @click="cancelFlag"
-                                            >
-                                                Cancel
-                                            </button>
-                                        </div>
-                                        <div v-else class="d-flex align-items-center gap-2">
-                                            <button
-                                                type="button"
-                                                class="btn btn-sm btn-white d-inline-flex align-items-center gap-1 text-success fw-semibold"
-                                                :disabled="verifyingPaymentId === p.id"
-                                                @click="submitPaymentVerification(p, 'verify')"
-                                            >
-                                                <span v-if="verifyingPaymentId === p.id" class="spinner-border spinner-border-sm" role="status"></span>
-                                                <Icon v-else icon="ri:verified-badge-fill" class="font-size-13" />
-                                                <span>Mark Verified</span>
-                                            </button>
-                                            <button
-                                                v-if="p.status !== 'flagged'"
-                                                type="button"
-                                                class="btn btn-sm btn-white d-inline-flex align-items-center gap-1 text-danger"
-                                                :disabled="verifyingPaymentId === p.id"
-                                                @click="startFlag(p)"
-                                            >
-                                                <Icon icon="ri:spam-2-line" class="font-size-13" />
-                                                <span>Flag</span>
-                                            </button>
-                                        </div>
+                                    <div v-if="Number(p.tendered_amount) > Number(p.amount)" class="d-flex justify-content-between text-muted font-size-11">
+                                        <span>Cash given / change</span>
+                                        <span class="rcp-num">{{ formatKES(p.tendered_amount) }} / {{ formatKES(p.change_amount) }}</span>
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="d-flex justify-content-between pt-2 mt-1 rcp-dashed-top">
-                                <span class="text-muted">Amount Paid</span>
-                                <span class="rcp-num fw-bold text-success">{{ formatKES(order.paid_amount) }}</span>
-                            </div>
-                            <div v-if="totalChangeGiven > 0" class="d-flex justify-content-between">
-                                <span class="text-muted">Change Given</span>
-                                <span class="rcp-num fw-semibold text-dark">{{ formatKES(totalChangeGiven) }}</span>
-                            </div>
-                            <div v-if="Number(order.outstanding_balance) > 0" class="d-flex justify-content-between text-danger fw-bold">
-                                <span>Outstanding Balance</span>
+                            <div v-if="Number(order.outstanding_balance) > 0" class="d-flex justify-content-between text-danger fw-bold pt-2 mt-1 rcp-dashed-top">
+                                <span>Balance Due</span>
                                 <span class="rcp-num">{{ formatKES(order.outstanding_balance) }}</span>
+                            </div>
+                            <div v-if="order.customer && Number(order.points_earned) > 0" class="text-center text-muted font-size-11 pt-2 mt-1 rcp-dashed-top">
+                                Points earned: {{ order.points_earned }} · Balance {{ order.customer.loyalty_points }}
                             </div>
                         </div>
 
@@ -773,6 +713,35 @@
                         <div class="text-center font-size-11 text-muted">
                             <div class="fw-semibold text-dark">{{ footerMessage }}</div>
                             <div class="mt-1 opacity-75">Powered by PaySol POS</div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: History — every step of this receipt, newest first (27 Nov 2026).
+                         Built by the backend from the tab, the sale, payments, confirmations and reprints. -->
+                    <div v-else-if="order && activeView === 'history'" class="bg-white rounded-3 rcp-section-border p-3">
+                        <div v-if="historyEvents.length" class="d-flex flex-column">
+                            <div v-for="(ev, idx) in historyEvents" :key="idx" class="d-flex gap-3">
+                                <div class="d-flex flex-column align-items-center flex-shrink-0" style="width: 30px;">
+                                    <span class="rcp-hist-dot" :style="{ backgroundColor: ev.meta.tint, color: ev.meta.color }">
+                                        <Icon :icon="ev.meta.icon" class="font-size-14" />
+                                    </span>
+                                    <span v-if="idx < historyEvents.length - 1" class="rcp-hist-line"></span>
+                                </div>
+                                <div class="flex-grow-1 min-w-0 pb-3">
+                                    <div class="d-flex justify-content-between gap-2">
+                                        <span class="fw-semibold text-dark font-size-13">{{ ev.what }}</span>
+                                        <span class="font-size-11 text-muted text-nowrap">{{ formatEventTime(ev.at) }}</span>
+                                    </div>
+                                    <div v-if="ev.who" class="font-size-12 text-muted">{{ ev.who }}</div>
+                                    <div v-if="ev.note" class="mt-1 bg-light rounded-2 px-2 py-1 font-size-12 text-dark">
+                                        <span :class="ev.kind === 'payment' ? 'font-monospace' : ''">{{ ev.note }}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-else class="text-center text-muted font-size-12 py-4">
+                            <Icon icon="ri:history-line" class="fs-3 d-block mx-auto mb-2 opacity-50" />
+                            No history recorded for this receipt yet.
                         </div>
                     </div>
                 </div>
@@ -789,6 +758,17 @@
                     </button>
 
                     <div v-if="order" class="d-flex align-items-center gap-2 ms-auto flex-wrap">
+                        <!-- One paper choice for both buttons, whichever tab is open (saved on this terminal) -->
+                        <label for="rcp-paper-size" class="font-size-12 text-muted mb-0">Paper</label>
+                        <select
+                            id="rcp-paper-size"
+                            class="form-select form-select-sm w-auto"
+                            :value="selectedFormat"
+                            :disabled="isPrinting"
+                            @change="selectFormat($event.target.value)"
+                        >
+                            <option v-for="prof in formatOptions" :key="prof.key" :value="prof.key">{{ prof.label }}</option>
+                        </select>
                         <button
                             type="button"
                             class="btn btn-white d-inline-flex align-items-center gap-2"
@@ -827,6 +807,7 @@ import { computed, ref, watch } from "vue";
 import { Icon } from "@iconify/vue";
 import SkeletonLoader from "@/components/Loaders/SkeletonLoader.vue";
 import salesApi from "@/api/sales";
+import businessApi from "@/api/business";
 import { useAuthStore } from "@/stores/auth";
 import { formatKES } from "@/utils/currency";
 import { getOrderTypeBadge } from "@/utils/orderTypes";
@@ -941,17 +922,77 @@ const formatOptions = [
     PRINTER_PROFILES.a4,
 ];
 
-const business = computed(() => authStore.business || {});
-const businessName = computed(() => business.value.name || "PaySol Business");
-const businessLogo = computed(() => business.value.logo_url || business.value.logo || null);
-const businessAddress = computed(() => business.value.address || business.value.location || "");
+// The business's own details for the paper come from GET /tenant/business (Business Details).
+// authStore has no `business`, so the receipt used to print "PaySol Business" (27 Nov 2026).
+const businessInfo = ref(null);
+async function loadBusinessInfo() {
+    if (businessInfo.value) return;
+    try {
+        const res = await businessApi.get();
+        businessInfo.value = res.data?.data || null;
+    } catch {
+        // The receipt still prints with the business name from the session
+    }
+}
+const business = computed(() => businessInfo.value || authStore.tenant || {});
+const businessName = computed(() => business.value.name || authStore.tenant?.name || "Your business");
+const businessLogo = computed(() => business.value.branding?.logo_url || business.value.logo_url || authStore.tenant?.logo_url || null);
+const businessAddress = computed(() => business.value.address_line || "");
 const businessContact = computed(() =>
-    [business.value.phone, business.value.email].filter(Boolean).join(" · ")
+    [business.value.phone ? `Tel ${business.value.phone}` : "", business.value.email].filter(Boolean).join(" · ")
 );
-const businessTaxPin = computed(() => business.value.kra_pin || business.value.tax_pin || "");
+// The KRA PIN prints unless the business switched it off in its receipt settings
+const businessTaxPin = computed(() =>
+    business.value.receipt?.show_kra_pin === false ? "" : business.value.kra_pin || ""
+);
 const footerMessage = computed(
-    () => business.value.settings?.receipt?.footer_message || "Thank you for your business!"
+    () => business.value.receipt?.footer || "Thank you for your business!"
 );
+
+// What the customer handed over in cash (a dispute is settled with this, not the paid amount)
+const cashTendered = computed(() =>
+    (props.order?.payments || [])
+        .filter((p) => String(p.method || "").toLowerCase() === "cash")
+        .reduce((s, p) => s + Number(p.tendered_amount || 0), 0)
+);
+
+const discountedLinesCount = computed(
+    () => (props.order?.items || []).filter((i) => Number(i.discount_amount) > 0).length
+);
+
+// History rows, newest first, each with its icon and colour by kind
+const HISTORY_KINDS = {
+    tab: { icon: "ri:file-list-2-line", color: "#495057", tint: "#f1f2f4" },
+    sale: { icon: "ri:shopping-bag-3-line", color: "#2164f3", tint: "#e9f0fe" },
+    payment: { icon: "ri:bank-card-line", color: "#2164f3", tint: "#e9f0fe" },
+    confirm: { icon: "ri:check-line", color: "#198754", tint: "#e8f5ee" },
+    flag: { icon: "ri:flag-line", color: "#dc3545", tint: "#fcebec" },
+    print: { icon: "ri:printer-line", color: "#495057", tint: "#f1f2f4" },
+};
+const historyEvents = computed(() =>
+    (props.order?.history || [])
+        .slice()
+        .reverse()
+        .map((ev) => ({ ...ev, meta: HISTORY_KINDS[ev.kind] || HISTORY_KINDS.tab }))
+);
+
+function formatEventTime(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+}
+
+// 0704549858 → 0704 ••• 858: enough for the customer to recognise, not enough to copy
+function maskPhone(phone) {
+    const digits = String(phone || "").replace(/\s+/g, "");
+    if (digits.length < 7) return digits;
+    return `${digits.slice(0, 4)} ••• ${digits.slice(-3)}`;
+}
+
+function firstName(name) {
+    return String(name || "").trim().split(/\s+/)[0] || "";
+}
 
 function selectFormat(fmt) {
     selectedFormat.value = fmt;
@@ -968,6 +1009,9 @@ async function initPrinterFormat() {
 watch(
     () => [props.open, props.order?.id, props.loading],
     async ([isOpen, orderId, isLoading]) => {
+        if (isOpen) {
+            loadBusinessInfo();
+        }
         if (isOpen && !printerSourceLabel.value) {
             await initPrinterFormat();
         }
@@ -1050,13 +1094,16 @@ function buildPrintableHtml(order, format) {
         )
         .join("");
 
+    // Only what the customer should see: the method, the M-PESA code and cash given / change.
+    // The internal payment reference (PAY-…) stays off the paper (27 Nov 2026).
     const paymentRows = (order.payments || [])
         .map(
             (p) => `
             <div class="row">
-                <span>${escapeHtml(formatMethod(p.method))}${p.external_reference ? ` (${escapeHtml(p.external_reference)})` : p.payment_reference ? ` (${escapeHtml(p.payment_reference)})` : ""}</span>
+                <span>${escapeHtml(formatMethod(p.method))}${p.external_reference ? ` ${escapeHtml(p.external_reference)}` : ""}</span>
                 <span class="num bold">${escapeHtml(formatKES(p.amount))}</span>
-            </div>`
+            </div>
+            ${Number(p.tendered_amount) > Number(p.amount) ? `<div class="row sub"><span>Cash given / change</span><span class="num">${escapeHtml(formatKES(p.tendered_amount))} / ${escapeHtml(formatKES(p.change_amount))}</span></div>` : ""}`
         )
         .join("");
 
@@ -1121,7 +1168,8 @@ th { border-bottom: 1px solid #d1d5db; font-size: 9px; text-transform: uppercase
         <div class="row"><span>Receipt #</span><span class="bold">${escapeHtml(order.order_number)}</span></div>
         <div class="row"><span>Date</span><span>${escapeHtml(formattedDateTime.value)}</span></div>
         <div class="row"><span>Order Type</span><span>${escapeHtml(orderTypeLabel.value)}</span></div>
-        <div class="row"><span>Cashier</span><span>${escapeHtml(order.cashier?.name || "Staff")}</span></div>
+        <div class="row"><span>Served by</span><span>${escapeHtml(firstName(order.cashier?.name) || "Staff")}</span></div>
+        ${order.table?.name ? `<div class="row"><span>Table</span><span>${escapeHtml(order.table.name)}</span></div>` : ""}
         ${order.customer ? `<div class="row"><span>Customer</span><span class="bold">${escapeHtml(order.customer.name)}</span></div>` : ""}
         ${order.tax_pin ? `<div class="row"><span>Customer PIN</span><span>${escapeHtml(order.tax_pin)}</span></div>` : ""}
     </div>
@@ -1150,9 +1198,9 @@ th { border-bottom: 1px solid #d1d5db; font-size: 9px; text-transform: uppercase
         <div class="label">${(order.payments || []).length > 1 ? "SPLIT PAYMENTS" : "PAYMENT"}</div>
         ${paymentRows}
         <div class="row bold" style="margin-top:4px;"><span>Amount Paid</span><span class="num">${escapeHtml(formatKES(order.paid_amount))}</span></div>
-        ${totalChangeGiven.value > 0 ? `<div class="row"><span>Change Given</span><span class="num">${escapeHtml(formatKES(totalChangeGiven.value))}</span></div>` : ""}
         ${Number(order.outstanding_balance) > 0 ? `<div class="row bold"><span>Balance Due</span><span class="num">${escapeHtml(formatKES(order.outstanding_balance))}</span></div>` : ""}
     </div>
+    ${order.customer && Number(order.points_earned) > 0 ? `<div class="section center sub">Points earned: ${escapeHtml(order.points_earned)} · Balance ${escapeHtml(order.customer.loyalty_points)}</div>` : ""}
     <div class="footer">
         <div class="bold">${escapeHtml(footerMessage.value)}</div>
         <div class="sub">Powered by PaySol POS</div>
@@ -1294,6 +1342,24 @@ function handleClose() {
 
 .rcp-item-row:last-child {
     border-bottom: none;
+}
+
+/* History timeline (27 Nov 2026): a round icon per step joined by a thin line */
+.rcp-hist-dot {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.rcp-hist-line {
+    flex: 1;
+    width: 2px;
+    min-height: 12px;
+    background-color: #edf0f5;
 }
 
 .rcp-item-thumb {
