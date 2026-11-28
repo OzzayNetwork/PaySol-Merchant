@@ -55,6 +55,10 @@ Claude and Antigravity both change this code.
 
 ## 1. Before you write anything
 
+0. **Discuss, QA checklist, build, test (Kelvin, 28 Nov 2026).** Every feature has a QA checklist
+   in the backend's `docs/qa/` (rules in `docs/qa/README.md` there), written after the design is
+   agreed and before any code. Screens are built to pass its **B** (browser) items, which are
+   ticked only after they were really checked in the app, with the date and who checked.
 1. **Read `README.md` §3 and §4.** Work on the next milestone only. An idea that comes up
    mid-build goes to Kelvin as a note (parking lot), not into the code.
 2. **Design before code.** Every screen is drawn first on the canvas "PaySol Business App"
