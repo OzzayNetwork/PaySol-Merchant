@@ -213,6 +213,13 @@ for what one component alone needs. **Bars are square** (no rounded ends).
 
 ## 8. Selling and money rules (Sell mode)
 
+- **The screen sends choices, the server sends numbers (Kelvin, 28 Nov 2026).** Requests carry what
+  the person picked (`product_id`, `pack_id`, `quantity`, payment method, customer, provider,
+  reason), never a price, total, VAT, discount limit, commission or stock figure the server could
+  work out. Prices and totals shown before saving come from `POST /tenant/pricing/quote`; after
+  saving, from the saved record. Hiding a button is never the only control: if the backend doesn't
+  refuse it too, write it in `docs/HANDOFF.md` (backend `AGENTS.md`, "The server decides money,
+  stock and permissions").
 - **Prices come from the server.** The till never sends its own price; a changed price is an
   override with a reason and a manager's approval.
 - **Every sale carries an `Idempotency-Key`** (made once per sale on the device). A retry after a
