@@ -36,6 +36,8 @@ import PlanCard from '@/pages/Plans/components/PlanCard.vue'
 // Selection actions bar (11 Nov 2026): the File Manager's bar after ticking rows, shared (Tenants uses it)
 import SelectionActionsBar from '@/components/Data-tools/Selection.Actions.bar.vue'
 const barCount = ref(4)
+// GroupToggle demo (28 Nov 2026)
+const demoGroupOpen = ref(false)
 const barPicked = ref('')
 const barActions = [
     { key: 'open', label: 'Open', icon: 'ri:folder-open-line' },
@@ -79,6 +81,7 @@ const sampleRole = ref('cashier')
 // Pack rows card (Products, 12 Nov 2026): sample data only
 import PackRows from '@/components/Data-tools/Pack.Rows.vue'
 import PaymentStatusBadges from '@/components/Payments/PaymentStatus.Badges.vue'
+import PaySolTipCard from '@/components/Guidance/PaySolTipCard.vue'
 const samplePacks = ref([{ _key: 1, name: 'Crate', units: 24, selling_price: 5600, cost_price: '', barcode: '' }])
 const sampleScope = ref([])
 const sampleBranches = [
@@ -146,21 +149,21 @@ const docDesignerEntitlementsMap = {
     free: {
         plan_key: 'free',
         plan_name: 'Free',
-        allowed_fonts: ['modern_professional', 'corporate', 'friendly_business'],
+        allowed_fonts: ['modern_professional', 'corporate', 'friendly_business', 'signature_script'],
         max_palettes: 2,
         can_customize_font_scale: false,
     },
     standard: {
         plan_key: 'standard',
         plan_name: 'Standard',
-        allowed_fonts: ['modern_professional', 'corporate', 'elegant_business', 'classic_professional', 'friendly_business'],
+        allowed_fonts: ['modern_professional', 'corporate', 'elegant_business', 'classic_professional', 'friendly_business', 'signature_script'],
         max_palettes: 4,
         can_customize_font_scale: true,
     },
     gold: {
         plan_key: 'gold',
         plan_name: 'Gold',
-        allowed_fonts: ['modern_professional', 'corporate', 'elegant_business', 'classic_professional', 'friendly_business', 'contemporary_editorial', 'technical'],
+        allowed_fonts: ['modern_professional', 'corporate', 'elegant_business', 'classic_professional', 'friendly_business', 'contemporary_editorial', 'technical', 'signature_script'],
         max_palettes: 5,
         can_customize_font_scale: true,
     },
@@ -273,6 +276,7 @@ import ReferenceIntegrationSettings from '@/components/ReferenceIntegrationSetti
 // Overview pieces (5 Nov 2026): shared ones from components/, the page's own from pages/Overview
 import AnimatedNumber from '@/components/AnimatedNumber.vue'
 import MetricCard from '@/components/Data-tools/Metric.Card.vue'
+import GroupToggle from '@/components/Data-tools/Group.Toggle.vue'
 import BreakdownBars from '@/components/Data-tools/Breakdown.Bars.vue'
 import TrendCompareChart from '@/components/Charts/Trend.Compare.chart.vue'
 import OverviewPulse from '@/pages/Overview/components/OverviewPulse.vue'
@@ -931,6 +935,54 @@ function handleInventoryFilter() {
                             Props: <code>order</code> (payment_status, verification_status, cash_reconciliation), or <code>payment</code>
                             (one payment's verification_status and method), <code>compact</code>, <code>hideMoney</code>. Hover a badge for what it means.
                         </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- PaySol Tip / Empty-state guidance card (27 Nov 2026) -->
+            <section class="col-12">
+                <div class="card">
+                    <div class="card-header bg-white d-flex align-items-center justify-content-between">
+                        <div>
+                            <h5 class="card-title mb-0">PaySolTipCard</h5>
+                            <small class="text-muted"><code>components/Guidance/PaySolTipCard.vue</code> · styles in <code>custom.css</code> (<code>.ps-empty-guide</code>)</small>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted mb-3">
+                            Reusable two-column PaySol Tip &amp; empty-state onboarding card (emerald brand hero + architectural benefit cards with proof tags). Used inline in empty states and inside modals via <code>:dismissible="true"</code>.
+                        </p>
+                        <PaySolTipCard
+                            title="Know Your Suppliers"
+                            title-muted="Protect Your Margins"
+                            description="Start with your main distributor or wholesaler. Every delivery, buying price, and invoice stays organised under their name."
+                            cta-label="Add Your First Supplier"
+                            cta-icon="ri:user-add-line"
+                            cta-note="Takes 15 seconds · only the supplier name is required"
+                            :benefits="[
+                                { icon: 'ri:search-eye-fill', title: 'Spot Price Hikes', text: 'Catch quiet buying-cost increases between invoices before they eat into your margins.' },
+                                { icon: 'ri:shield-check-fill', title: 'Prevent Disputes', text: 'Every received quantity, bonus crate, and invoice number stays on record under the vendor.' },
+                                { icon: 'ri:bar-chart-box-fill', title: 'Reorder Faster', text: 'Keep sales reps, accounts contacts, WhatsApp, and warehouse pins ready when stock runs low.' },
+                            ]"
+                        />
+                    </div>
+                </div>
+            </section>
+
+            <!-- Group toggle (28 Nov 2026): a family's dropdown in the # column of Products & Prices -->
+            <section class="col-12 col-xl-6">
+                <div class="card h-100">
+                    <div class="card-header bg-white">
+                        <h5 class="card-title mb-0">GroupToggle</h5>
+                        <small class="text-muted"><code>components/Data-tools/Group.Toggle.vue</code> · styles in <code>custom.css</code> (<code>.group-toggle</code>)</small>
+                    </div>
+                    <div class="card-body">
+                        <p class="small text-muted mb-3">Looks like a small dropdown: how many rows are inside and a chevron. Click to open or close; open = blue border, chevron up.</p>
+                        <div class="d-flex align-items-center gap-3">
+                            <GroupToggle :open="demoGroupOpen" :count="4" label="sizes" @toggle="demoGroupOpen = !demoGroupOpen" />
+                            <span class="fw-semibold text-dark">Coca-Cola</span>
+                            <small class="text-muted">{{ demoGroupOpen ? '300 ml · 500 ml · 1.25 L · 2 L' : '4 sizes (closed)' }}</small>
+                        </div>
                     </div>
                 </div>
             </section>

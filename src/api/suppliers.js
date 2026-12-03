@@ -23,6 +23,14 @@ const SuppliersAPI = {
   },
 
   /**
+   * Supplier price book and cross-supplier cost comparison built from recorded deliveries.
+   * Params: { search, supplier_id, branch_id, only_multi_supplier }
+   */
+  prices(params = {}) {
+    return tenantClient.get("/suppliers/prices", { params });
+  },
+
+  /**
    * Register a new supplier.
    * Body: { name, contact_person, phone, email, address, tax_pin, payment_terms, notes }
    */

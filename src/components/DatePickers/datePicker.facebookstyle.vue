@@ -73,7 +73,7 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { Icon } from '@iconify/vue';
-import { subDays } from 'date-fns';
+import { endOfMonth, startOfMonth, startOfWeek, subDays, subMonths } from 'date-fns';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
 
@@ -116,12 +116,16 @@ const dateRaw = ref(date.value.map(d => d.toISOString()));
 
 const presets = [
     { label: "Today", value: [new Date(), new Date()] },
+    { label: "Yesterday", value: [subDays(new Date(), 1), subDays(new Date(), 1)] },
     { label: "Last 7 days", value: [subDays(new Date(), 6), new Date()] },
     { label: "Last 14 days", value: [subDays(new Date(), 13), new Date()] },
     { label: "Last 28 days", value: [subDays(new Date(), 27), new Date()] },
     { label: "Last 30 days", value: [subDays(new Date(), 29), new Date()] },
     { label: "Last 60 days", value: [subDays(new Date(), 59), new Date()] },
-    { label: "Last 90 days", value: [subDays(new Date(), 89), new Date()] }
+    { label: "Last 90 days", value: [subDays(new Date(), 89), new Date()] },
+    { label: "This week", value: [startOfWeek(new Date(), { weekStartsOn: 1 }), new Date()] },
+    { label: "This month", value: [startOfMonth(new Date()), new Date()] },
+    { label: "Last month", value: [startOfMonth(subMonths(new Date(), 1)), endOfMonth(subMonths(new Date(), 1))] }
 ];
 
 const previewLabel = computed(() => {
@@ -324,6 +328,8 @@ onBeforeUnmount(() => {
     position: absolute;
     top: 50px;
     width: 300px;
+    max-height: 75vh;
+    overflow-y: auto;
     background: white;
     border-radius: 10px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -334,7 +340,8 @@ onBeforeUnmount(() => {
 .preset {
     display: flex;
     justify-content: space-between;
-    padding: 10px;
+    align-items: center;
+    padding: 8px 10px;
     cursor: pointer;
 }
 
