@@ -3,13 +3,16 @@
     <div class="row">
         <div class="col-12">
             <div class="page-title-box d-sm-flex align-items-center justify-content-between">
-                <h4 class="mb-sm-0 font-size-18">Staff Profile</h4>
-                <div class="page-title-right">
-                    <ol class="breadcrumb m-0">
-                        <li class="breadcrumb-item"><router-link to="/">Home</router-link></li>
-                        <li class="breadcrumb-item"><router-link to="/staff">Staff</router-link></li>
-                        <li class="breadcrumb-item active">{{ person?.name || '…' }}</li>
-                    </ol>
+                <div>
+                    <h4 class="mb-sm-0 font-size-18 pb-2">Staff Profile</h4>
+                    <div class="page-title-right">
+                        <ol class="breadcrumb m-0">
+                            <li class="breadcrumb-item"><router-link to="/">Home</router-link></li>
+                            <li class="breadcrumb-item active">People</li>
+                            <li class="breadcrumb-item"><router-link to="/staff">Staff</router-link></li>
+                            <li class="breadcrumb-item active">{{ person?.name || '…' }}</li>
+                        </ol>
+                    </div>
                 </div>
             </div>
         </div>
@@ -32,7 +35,7 @@
         <!-- LEFT: identity card                                    -->
         <!-- ===================================================== -->
         <div class="col-sm-12 col-lg-4">
-            <div class="card">
+            <div class="card flat-card">
                 <!-- Banner -->
                 <div style="height: 108px; overflow: hidden;" class="position-relative">
                     <img class="card-img-top img-fluid position-absolute" style="bottom: -100%;" src="@/assets/images/modern-bg/waves.png" alt="">
@@ -46,13 +49,35 @@
                 </div>
 
                 <div v-else-if="person" class="card-body text-center d-flex flex-column align-items-center justify-content-center position-relative">
-                    <!-- Avatar (initials in the role's colour) with an online dot -->
+                    <!-- Avatar (photo or initials in the role's colour) with cropper upload & online dot -->
                     <div class="avatar-xl profile-user-wid mb-4 position-relative" style="margin-top: -65px;">
-                        <div class="img-thumbnail rounded-circle d-flex align-items-center justify-content-center border-4"
+                        <img
+                            v-if="person.profile_photo_url"
+                            :src="person.profile_photo_url"
+                            :alt="person.name"
+                            class="img-thumbnail rounded-circle object-fit-cover"
+                            style="width: 100%; height: 100%;"
+                        />
+                        <div v-else class="img-thumbnail rounded-circle d-flex align-items-center justify-content-center border-4"
                             :class="ROLE_META[person.role]?.tint || 'bg-secondary text-white'" style="width: 100%; height: 100%; font-size: 32px; font-weight: 600;">
                             {{ initialsOf(person.name) }}
                         </div>
+                        <label
+                            for="staffDetailPhotoUpload"
+                            class="btn btn-sm btn-primary rounded-circle position-absolute bottom-0 end-0 d-flex align-items-center justify-content-center detail-photo-btn mb-0 cursor-pointer"
+                            :class="{ disabled: uploadingPhoto }"
+                            title="Change & crop profile photo"
+                        >
+                            <span v-if="uploadingPhoto" class="spinner-border spinner-border-sm"></span>
+                            <i v-else class="bx bx-camera"></i>
+                        </label>
                         <span v-if="isOnline" class="online-indicator" :title="`Last seen ${smartDate(person.last_seen_at)}`"></span>
+                        <ImageUploader
+                            inputId="staffDetailPhotoUpload"
+                            :aspect-ratio="1"
+                            @image-selected="onDetailPhotoSelected"
+                            @show-toast="onDetailCropToast"
+                        />
                     </div>
 
                     <h5 class="font-size-15 text-truncate fw-bold text-black mb-0 text-capitalize">
@@ -157,19 +182,32 @@
         <!-- RIGHT: tabbed panel                                    -->
         <!-- ===================================================== -->
         <div class="col-sm-12 col-lg-8">
-            <div class="card">
-                <div class="card-header">
-                    <h4 class="card-title">Staff Member Details</h4>
-                </div>
-                <div class="card-header bg-white px-0 pt-0">
-                    <ul class="nav nav-tabs nav-tabs-custom card-header-tabs mx-0">
-                        <li class="nav-item">
-                            <a class="nav-link py-3" :class="{ active: activeTab === 'activity' }" href="javascript:void(0);" @click="setTab('activity')">Activity log</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link py-3" :class="{ active: activeTab === 'access' }" href="javascript:void(0);" @click="setTab('access')">Role &amp; access</a>
-                        </li>
-                    </ul>
+            <div class="card flat-card">
+                <div class="card-header bg-white px-0 pt-2 pb-0 border-bottom-0">
+                    <nav v-tab-ink class="page-tabs px-3" role="tablist" aria-label="Staff member sections">
+                        <button
+                            type="button"
+                            class="page-tab"
+                            :class="{ active: activeTab === 'activity' }"
+                            role="tab"
+                            :aria-selected="activeTab === 'activity'"
+                            @click="setTab('activity')"
+                        >
+                            <Icon :icon="activeTab === 'activity' ? 'ri:history-fill' : 'ri:history-line'" class="fs-5" />
+                            <span>Activity log</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="page-tab"
+                            :class="{ active: activeTab === 'access' }"
+                            role="tab"
+                            :aria-selected="activeTab === 'access'"
+                            @click="setTab('access')"
+                        >
+                            <Icon :icon="activeTab === 'access' ? 'ri:shield-keyhole-fill' : 'ri:shield-keyhole-line'" class="fs-5" />
+                            <span>Role &amp; access</span>
+                        </button>
+                    </nav>
                 </div>
 
                 <div class="card-body" style="min-height: 70vh">
@@ -404,6 +442,7 @@ import ActivityAPI from '@/api/activity'
 // Components
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
 import ImageToast from '@/components/ImageToast.vue'
+import ImageUploader from '@/components/ImageUploader.vue'
 import RolePicker from '@/components/Data-tools/Role.Picker.vue'
 import BranchScopePicker from '@/components/Data-tools/Branch.Scope.Picker.vue'
 import ActivityDays from '@/components/Data-tools/Activity.Days.vue'
@@ -414,7 +453,7 @@ import DateRangePicker from '@/components/DatePickers/datePicker.facebookstyle.v
 // Utils
 import { subDays, format } from 'date-fns'
 import { formatDate, smartDate } from '@/utils/dates'
-import { ROLE_META, ASSIGNABLE_ROLES, roleLabel, statusMeta, initialsOf, branchNames } from './helpers/staffMeta'
+import { ROLE_META, ASSIGNABLE_ROLES, roleLabel, statusMeta, initialsOf, branchNames, dataUrlToFile } from './helpers/staffMeta'
 import { KIND_LABELS, kindLabel, kindIcon } from '@/pages/ActivityLog/helpers/businessActivity'
 import { RESULT_META } from '@/pages/ActivityLog/helpers/activityMeta'
 import { useAuthStore } from '@/stores/auth'
@@ -462,6 +501,40 @@ const toastStatus = ref(null)
 const toastTitle = ref('')
 const toastMessage = ref('')
 const toastImage = ref(null)
+const uploadingPhoto = ref(false)
+
+async function onDetailPhotoSelected(dataUrl) {
+    if (!dataUrl || !person.value?.id) return
+    const file = dataUrlToFile(dataUrl, `staff-${person.value.id}-${Date.now()}`)
+    if (file.size > 2 * 1024 * 1024) {
+        toastStatus.value = 'error'
+        toastTitle.value = 'Photo too large'
+        toastMessage.value = 'Profile picture must be 2 MB or smaller.'
+        toastImage.value = errorImage
+        return
+    }
+    uploadingPhoto.value = true
+    try {
+        const { data } = await StaffAPI.uploadPhoto(person.value.id, file)
+        person.value.profile_photo_url = data.data?.profile_photo_url || dataUrl
+        toastStatus.value = 'success'
+        toastTitle.value = 'Photo saved'
+        toastMessage.value = 'Profile picture updated.'
+        toastImage.value = successImage
+    } catch (err) {
+        console.error('Error uploading staff photo:', err)
+        toastStatus.value = 'error'
+        toastTitle.value = 'Could not upload photo'
+        toastMessage.value = err.response?.data?.message || 'Please try again.'
+        toastImage.value = errorImage
+    } finally {
+        uploadingPhoto.value = false
+    }
+}
+
+function onDetailCropToast() {
+    // Upload immediately handles feedback toast on completion
+}
 
 // ---- Who they are to the viewer ----
 const isMe = computed(() => person.value?.user_id === authStore.user?.id)
@@ -748,7 +821,14 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.nav-tabs .nav-link {
-    cursor: pointer;
+.flat-card {
+    box-shadow: none !important;
+    border: 1px solid #e2e8f0;
+}
+.detail-photo-btn {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 2px solid #fff;
 }
 </style>

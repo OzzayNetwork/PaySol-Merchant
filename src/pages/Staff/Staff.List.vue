@@ -2,7 +2,7 @@
     <!-- Page title -->
     <div class="row">
         <div class="col-12">
-            <div class="page-title-box d-flex align-items-center justify-content-between gap-2">
+            <div class="page-title-box d-flex align-items-center justify-content-between flex-wrap gap-2">
                 <div>
                     <h4 class="mb-sm-0 font-size-18 pb-2">Staff</h4>
                     <div class="page-title-right">
@@ -13,18 +13,78 @@
                         </ol>
                     </div>
                 </div>
-                <router-link to="/staff/add"
-                    class="btn btn-primary d-flex align-items-center justify-content-center gap-2 flex-nowrap text-white">
-                    <i class="dripicons-plus fs-4 d-flex"></i>
-                    <span class="d-none d-sm-inline">Add Staff</span>
-                </router-link>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <button
+                        v-if="seatUsage && !seatUsage.unlimited"
+                        type="button"
+                        class="btn btn-white d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap staff-hdr-btn seat-pill-btn"
+                        :class="seatUsage.at_limit ? 'is-full' : 'is-ok'"
+                        @click="openUpgradeModal"
+                    >
+                        <Icon
+                            :icon="planIcon(seatUsage.plan, true)"
+                            class="fs-5 d-flex"
+                            :style="seatUsage.plan?.color && !seatUsage.at_limit ? { color: seatUsage.plan.color } : undefined"
+                        />
+                        <span>{{ seatUsage.used }}/{{ seatUsage.limit }} logins · {{ seatUsage.plan?.name || 'Plan' }}</span>
+                        <span v-if="seatUsage.at_limit" class="fw-semibold text-decoration-underline ms-1">Upgrade</span>
+                    </button>
+                    <span v-else-if="seatUsage?.unlimited" class="btn btn-white d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap staff-hdr-btn seat-pill-static">
+                        <Icon
+                            :icon="planIcon(seatUsage.plan, true)"
+                            class="fs-5 d-flex"
+                            :style="seatUsage.plan?.color ? { color: seatUsage.plan.color } : undefined"
+                        />
+                        <span>{{ seatUsage.plan?.name || 'Plan' }} · Unlimited logins</span>
+                    </span>
+                    <router-link :to="tab === 'workers' ? '/staff/add?mode=worker' : '/staff/add'"
+                        class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap text-white staff-hdr-btn">
+                        <Icon icon="ri:user-add-line" class="fs-5 d-flex" />
+                        <span class="d-none d-sm-inline">{{ tab === 'workers' ? 'Add Provider' : 'Add Staff' }}</span>
+                    </router-link>
+                </div>
             </div>
         </div>
     </div>
 
     <div class="row">
         <div class="col-12">
-            <div class="card">
+            <!-- Tabs: System logins vs login-less Service Providers -->
+            <nav v-tab-ink class="page-tabs mb-3" role="tablist" aria-label="Team view">
+                <button type="button" class="page-tab" :class="{ active: tab === 'staff' }"
+                    role="tab" :aria-selected="tab === 'staff'" @click="setTab('staff')">
+                    <Icon :icon="tab === 'staff' ? 'ri:shield-user-fill' : 'ri:shield-user-line'" class="fs-5" />
+                    <span>System logins</span>
+                    <span class="count" :class="{ 'is-zero': !total }">{{ total }}</span>
+                </button>
+                <button type="button" class="page-tab" :class="{ active: tab === 'workers' }"
+                    role="tab" :aria-selected="tab === 'workers'" @click="setTab('workers')">
+                    <Icon :icon="tab === 'workers' ? 'ri:tools-fill' : 'ri:tools-line'" class="fs-5" />
+                    <span>Service providers</span>
+                    <span class="count" :class="{ 'is-zero': !loginLessWorkersCount }">{{ loginLessWorkersCount }}</span>
+                </button>
+            </nav>
+
+            <!-- Seat cap prompt banner when at plan login cap -->
+            <div v-if="seatUsage?.at_limit && tab === 'staff'" class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 py-2 px-3">
+                <div class="d-flex align-items-center gap-2 font-size-13">
+                    <Icon
+                        :icon="planIcon(seatUsage.plan, true)"
+                        class="fs-5 flex-shrink-0"
+                        :style="seatUsage.plan?.color ? { color: seatUsage.plan.color } : undefined"
+                    />
+                    <span>
+                        Your <strong>{{ seatUsage.plan?.name || 'current' }}</strong> plan's {{ seatUsage.limit }} login {{ seatUsage.limit === 1 ? 'seat is' : 'seats are' }} full.
+                        Need commission-only providers? Add unlimited workers without logins, or upgrade for more team logins.
+                    </span>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <router-link to="/staff/add?mode=worker" class="btn btn-sm btn-soft-secondary">Add provider (no login)</router-link>
+                    <button type="button" class="btn btn-sm btn-primary" @click="openUpgradeModal">Upgrade plan</button>
+                </div>
+            </div>
+
+            <div v-if="tab === 'staff'" class="card flat-card">
                 <!-- Toolbar: refresh, search, role, status, columns -->
                 <div class="card-body border-bottom">
                     <div class="d-flex gap-2 gap-md-3 align-items-center">
@@ -177,7 +237,8 @@
                                         <td>
                                             <div class="d-flex gap-2 align-items-center">
                                                 <div class="avatar-xs flex-shrink-0">
-                                                    <span class="avatar-title rounded-circle fw-semibold font-size-11" :class="ROLE_META[p.role]?.tint || 'bg-light text-muted'">{{ initialsOf(p.name) }}</span>
+                                                    <img v-if="p.profile_photo_url" :src="p.profile_photo_url" :alt="p.name" class="rounded-circle object-fit-cover w-100 h-100" />
+                                                    <span v-else class="avatar-title rounded-circle fw-semibold font-size-11" :class="ROLE_META[p.role]?.tint || 'bg-light text-muted'">{{ initialsOf(p.name) }}</span>
                                                 </div>
                                                 <div class="min-w-0">
                                                     <span class="d-block fw-bold text-dark text-truncate">{{ p.name }} <small v-if="isMe(p)" class="text-muted fw-normal">(you)</small></span>
@@ -243,7 +304,8 @@
                             </template>
                             <div v-for="p in staff" :key="`c-${p.id}`" class="staff-card" @click="openPerson(p)">
                                 <div class="avatar-sm flex-shrink-0">
-                                    <span class="avatar-title rounded-circle fw-semibold" :class="ROLE_META[p.role]?.tint || 'bg-light text-muted'">{{ initialsOf(p.name) }}</span>
+                                    <img v-if="p.profile_photo_url" :src="p.profile_photo_url" :alt="p.name" class="rounded-circle object-fit-cover w-100 h-100" />
+                                    <span v-else class="avatar-title rounded-circle fw-semibold" :class="ROLE_META[p.role]?.tint || 'bg-light text-muted'">{{ initialsOf(p.name) }}</span>
                                 </div>
                                 <div class="flex-grow-1 min-w-0">
                                     <div class="d-flex align-items-center gap-2">
@@ -264,11 +326,225 @@
                     </template>
                 </div>
             </div>
+
+            <!-- ================= Service Providers (no-login workers + optional providers with logins) ================= -->
+            <div v-else class="card flat-card">
+                <div class="card-body border-bottom">
+                    <div class="d-flex flex-wrap gap-2 gap-md-3 align-items-center">
+                        <button @click="getWorkers()" type="button" title="Refresh service providers"
+                            class="btn waves-effect btn-lg btn-light position-relative p-0 avatar-sm rounded-circle flex-shrink-0">
+                            <span class="avatar-title bg-transparent text-reset">
+                                <Icon icon="boxicons:refresh-ccw" class="fs-4" />
+                            </span>
+                        </button>
+
+                        <div class="flex-grow-1" style="min-width: 180px;">
+                            <div class="search-box mb-0 me-0">
+                                <div class="position-relative">
+                                    <form @submit.prevent="getWorkers()" class="input-group bg-light rounded pb-0 flex-nowrap">
+                                        <div class="flex-grow-1">
+                                            <input style="border-radius: 0px; padding-right: 35px;" type="text"
+                                                class="form-control bg-light rounded flex-grow-1"
+                                                placeholder="Search providers by name, phone, role..." spellcheck="false"
+                                                aria-label="Search service providers" v-model="workerSearch">
+                                            <i class="bx bx-search-alt search-icon fs-4"></i>
+                                            <i v-if="workerSearch" title="Clear search" style="right: 15px; left:unset;"
+                                                class="mdi mdi-close search-icon cursor-pointer fs-3 waves-effect"
+                                                @click="workerSearch = ''"></i>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="position-relative">
+                            <button class="d-flex align-items-center fw-bold btn btn-light gap-2" type="button"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                                <Icon icon="ri:checkbox-circle-line" class="fs-5" />
+                                <span>{{ workerStatusFilter === 'active' ? 'Active' : (workerStatusFilter === 'inactive' ? 'Inactive' : 'All statuses') }}</span>
+                                <i class="mdi mdi-chevron-down fs-4"></i>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 170px;">
+                                <a href="javascript:void(0);" class="dropdown-item" :class="{ active: workerStatusFilter === 'active' }" @click="workerStatusFilter = 'active'">Active</a>
+                                <a href="javascript:void(0);" class="dropdown-item" :class="{ active: workerStatusFilter === 'all' }" @click="workerStatusFilter = 'all'">All statuses</a>
+                                <a href="javascript:void(0);" class="dropdown-item" :class="{ active: workerStatusFilter === 'inactive' }" @click="workerStatusFilter = 'inactive'">Inactive</a>
+                            </div>
+                        </div>
+
+                        <div class="form-check form-switch mb-0 ms-auto ms-md-0">
+                            <input id="showLoginProviders" v-model="showLoginProviders" class="form-check-input" type="checkbox" role="switch">
+                            <label class="form-check-label font-size-12 text-muted" for="showLoginProviders">Also show login staff</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-body p-0">
+                    <div class="px-3 py-2 border-bottom worker-subbar d-flex flex-wrap align-items-center justify-content-between gap-2 font-size-12">
+                        <span>
+                            <strong>{{ filteredWorkers.length }}</strong>
+                            {{ filteredWorkers.length === 1 ? 'service provider' : 'service providers' }}
+                            <template v-if="!showLoginProviders"> · no-login workers are unlimited on every plan</template>
+                        </span>
+                        <router-link to="/staff/add?mode=worker" class="fw-semibold text-primary text-decoration-none">
+                            + Add service provider (no login)
+                        </router-link>
+                    </div>
+
+                    <!-- Desktop table -->
+                    <div class="d-none d-md-block table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Provider</th>
+                                    <th>Phone</th>
+                                    <th>Home branch</th>
+                                    <th>Services &amp; cuts</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <template v-if="loadingWorkers">
+                                    <tr v-for="n in 4" :key="`wsk-${n}`">
+                                        <td v-for="c in 6" :key="c"><SkeletonLoader type="text" :lines="1" height="10px" width="80px" /></td>
+                                    </tr>
+                                </template>
+                                <tr v-else-if="!filteredWorkers.length">
+                                    <td colspan="6" class="text-center py-5">
+                                        <div class="text-muted mb-2">
+                                            {{ workers.length ? 'No service providers match your search or filter.' : 'No service providers added yet.' }}
+                                        </div>
+                                        <router-link to="/staff/add?mode=worker" class="btn btn-sm btn-primary">
+                                            <Icon icon="ri:add-line" class="me-1" /> Add service provider (no login)
+                                        </router-link>
+                                    </td>
+                                </tr>
+                                <tr v-else v-for="w in filteredWorkers" :key="w.id">
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="avatar-xs flex-shrink-0">
+                                                <img v-if="w.profile_photo_url" :src="w.profile_photo_url" :alt="w.name" class="rounded-circle object-fit-cover w-100 h-100" />
+                                                <span v-else class="avatar-title rounded-circle bg-soft-secondary text-secondary font-size-12 fw-semibold">
+                                                    {{ initialsOf(w.name) }}
+                                                </span>
+                                            </div>
+                                            <div class="min-w-0">
+                                                <div class="fw-semibold text-dark text-truncate">{{ w.name }}</div>
+                                                <div class="d-flex flex-wrap align-items-center gap-1 mt-1">
+                                                    <span v-if="w.job_title" class="font-size-12 text-muted">{{ w.job_title }}</span>
+                                                    <span class="worker-tag" :class="w.is_login ? 'is-login' : 'is-worker'">
+                                                        <Icon :icon="w.is_login ? 'ri:login-circle-line' : 'ri:tools-line'" />
+                                                        <span>{{ w.is_login ? 'Has login' : 'No login' }}</span>
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="text-nowrap">{{ w.phone || '—' }}</td>
+                                    <td>{{ w.branch?.name || 'Any branch' }}</td>
+                                    <td>
+                                        <div v-if="w.services?.length" class="d-flex flex-wrap gap-1">
+                                            <span v-for="s in w.services.slice(0, 3)" :key="s.product_id" class="svc-chip">
+                                                {{ s.name }}
+                                                <template v-if="s.commission?.value != null">
+                                                    · {{ s.commission.type === 'percent' ? `${s.commission.value}%` : `KSh ${Number(s.commission.value).toLocaleString('en-KE')}` }}
+                                                </template>
+                                            </span>
+                                            <span v-if="w.services.length > 3" class="svc-chip">+{{ w.services.length - 3 }} more</span>
+                                        </div>
+                                        <span v-else class="text-muted font-size-12">Standard services</span>
+                                    </td>
+                                    <td>
+                                        <span class="worker-tag" :class="w.is_active ? 'is-active' : 'is-inactive'">
+                                            {{ w.is_active ? 'Active' : 'Inactive' }}
+                                        </span>
+                                    </td>
+                                    <td class="text-end text-nowrap">
+                                        <button
+                                            type="button"
+                                            class="btn btn-sm"
+                                            :class="w.is_active ? 'btn-soft-danger' : 'btn-soft-success'"
+                                            :disabled="togglingWorkerId === w.id"
+                                            @click="toggleWorkerActive(w)"
+                                        >
+                                            <span v-if="togglingWorkerId === w.id" class="spinner-border spinner-border-sm me-1"></span>
+                                            {{ w.is_active ? 'Deactivate' : 'Reactivate' }}
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Mobile cards -->
+                    <div class="d-md-none">
+                        <template v-if="loadingWorkers">
+                            <div v-for="n in 3" :key="`wmc-${n}`" class="p-3 border-bottom">
+                                <SkeletonLoader type="text" :lines="2" height="12px" />
+                            </div>
+                        </template>
+                        <div v-else-if="!filteredWorkers.length" class="text-center p-4">
+                            <p class="text-muted mb-2">
+                                {{ workers.length ? 'No service providers match your filter.' : 'No service providers added yet.' }}
+                            </p>
+                            <router-link to="/staff/add?mode=worker" class="btn btn-sm btn-primary">Add service provider</router-link>
+                        </div>
+                        <div v-else v-for="w in filteredWorkers" :key="`wm-${w.id}`" class="p-3 border-bottom">
+                            <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                                <div class="d-flex align-items-center gap-2 min-w-0">
+                                    <div class="avatar-xs flex-shrink-0">
+                                        <img v-if="w.profile_photo_url" :src="w.profile_photo_url" :alt="w.name" class="rounded-circle object-fit-cover w-100 h-100" />
+                                        <span v-else class="avatar-title rounded-circle bg-soft-secondary text-secondary font-size-12 fw-semibold">
+                                            {{ initialsOf(w.name) }}
+                                        </span>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <div class="fw-semibold text-dark text-truncate">{{ w.name }}</div>
+                                        <small class="text-muted">{{ w.job_title || 'Service provider' }}</small>
+                                    </div>
+                                </div>
+                                <span class="worker-tag" :class="w.is_active ? 'is-active' : 'is-inactive'">
+                                    {{ w.is_active ? 'Active' : 'Inactive' }}
+                                </span>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 font-size-12 text-muted mb-2">
+                                <span v-if="w.phone"><Icon icon="ri:phone-line" class="me-1" />{{ w.phone }}</span>
+                                <span><Icon icon="ri:store-2-line" class="me-1" />{{ w.branch?.name || 'Any branch' }}</span>
+                                <span class="worker-tag" :class="w.is_login ? 'is-login' : 'is-worker'">
+                                    {{ w.is_login ? 'Has login' : 'No login' }}
+                                </span>
+                            </div>
+                            <div v-if="w.services?.length" class="d-flex flex-wrap gap-1 mb-2">
+                                <span v-for="s in w.services.slice(0, 3)" :key="s.product_id" class="svc-chip">{{ s.name }}</span>
+                            </div>
+                            <div class="text-end">
+                                <button
+                                    type="button"
+                                    class="btn btn-sm"
+                                    :class="w.is_active ? 'btn-soft-danger' : 'btn-soft-success'"
+                                    :disabled="togglingWorkerId === w.id"
+                                    @click="toggleWorkerActive(w)"
+                                >
+                                    <span v-if="togglingWorkerId === w.id" class="spinner-border spinner-border-sm me-1"></span>
+                                    {{ w.is_active ? 'Deactivate' : 'Reactivate' }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
     <!-- Suspend / reactivate / remove -->
     <StaffActionModal ref="actionModal" @done="onActionDone" />
+
+    <!-- Tier upgrade comparison modal -->
+    <StaffPlanUpgradeModal
+        ref="upgradeModal"
+        :seat-usage="seatUsage"
+        @copied="(msg) => showToast('Upgrade details copied', msg)"
+    />
 
     <ImageToast :status="toastStatus" :title="toastTitle" :message="toastMessage" :image="toastImage"
         :imageHeight="70" @hide="toastStatus = null" />
@@ -287,32 +563,46 @@
 // ---------------------------------------------------------------
 import { Icon } from '@iconify/vue'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 
 // API
 import StaffAPI from '@/api/staff'
+import ServiceWorkersAPI from '@/api/serviceWorkers'
 import BranchesAPI from '@/api/branches'
 
 // Components
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
 import ImageToast from '@/components/ImageToast.vue'
 import StaffActionModal from './components/StaffAction.modal.vue'
+import StaffPlanUpgradeModal from './components/StaffPlanUpgradeModal.vue'
 
 // Utils
 import { formatDateTime, smartDate } from '@/utils/dates'
-import { ROLE_META, roleLabel, statusMeta, initialsOf, branchNames } from './helpers/staffMeta'
+import { ROLE_META, roleLabel, statusMeta, initialsOf, branchNames, planIcon } from './helpers/staffMeta'
 import { useAuthStore } from '@/stores/auth'
 import successImage from '@/assets/images/icons/check.png'
 import errorImage from '@/assets/images/icons/error.png'
 
 const router = useRouter()
+const route = useRoute()
 const authStore = useAuthStore()
+
+// Tabs & seat usage
+const tab = ref('staff')
+const seatUsage = ref(null)
+const upgradeModal = ref(null)
 
 // Data
 const staff = ref([])
+const workers = ref([])
 const branches = ref([])
 const counts = ref(null)
 const loading = ref(false)
+const loadingWorkers = ref(false)
+const workerSearch = ref('')
+const workerStatusFilter = ref('active')
+const showLoginProviders = ref(false)
+const togglingWorkerId = ref(null)
 
 // Paging
 const page = ref(1)
@@ -388,6 +678,7 @@ async function getStaff(more = false) {
         lastPage.value = data.meta?.last_page || 1
         total.value = data.meta?.total ?? staff.value.length
         counts.value = data.meta?.counts || counts.value
+        if (data.meta?.seat_usage) seatUsage.value = data.meta.seat_usage
     } catch (error) {
         console.error('Error fetching staff:', error)
         if (!more) staff.value = []
@@ -474,10 +765,158 @@ function showError(title, message) {
     toastImage.value = errorImage
 }
 
+const loginLessWorkersCount = computed(() => workers.value.filter((w) => !w.is_login && w.is_active).length)
+
+const filteredWorkers = computed(() => {
+    const q = workerSearch.value.trim().toLowerCase()
+    return workers.value.filter((w) => {
+        if (!showLoginProviders.value && w.is_login) return false
+        if (workerStatusFilter.value === 'active' && !w.is_active) return false
+        if (workerStatusFilter.value === 'inactive' && w.is_active) return false
+        if (!q) return true
+        return [w.name, w.phone, w.job_title, w.branch?.name].some((v) => String(v || '').toLowerCase().includes(q))
+    })
+})
+
+function setTab(next) {
+    tab.value = next
+    router.replace({ query: next === 'workers' ? { tab: 'workers' } : {} })
+}
+
+function openUpgradeModal() {
+    upgradeModal.value?.open()
+}
+
+async function getWorkers() {
+    loadingWorkers.value = true
+    try {
+        const { data } = await ServiceWorkersAPI.list()
+        workers.value = data.data || []
+    } catch (error) {
+        console.error('Error fetching service workers:', error)
+        showError('Could Not Load Service Providers', error.response?.data?.message || 'Please try again.')
+    } finally {
+        loadingWorkers.value = false
+    }
+}
+
+async function toggleWorkerActive(w) {
+    togglingWorkerId.value = w.id
+    try {
+        if (w.is_active) {
+            await ServiceWorkersAPI.remove(w.id)
+            w.is_active = false
+            showToast('Provider deactivated', `${w.name} can no longer be assigned to new services.`)
+        } else {
+            await ServiceWorkersAPI.update(w.id, { is_active: true })
+            w.is_active = true
+            showToast('Provider reactivated', `${w.name} is active again.`)
+        }
+    } catch (error) {
+        console.error('Error toggling worker status:', error)
+        showError('Could Not Update Provider', error.response?.data?.message || 'Please try again.')
+    } finally {
+        togglingWorkerId.value = null
+    }
+}
+
 // ---- Lifecycle ----
 onMounted(() => {
+    if (route.query.tab === 'workers') tab.value = 'workers'
+    if (route.query.added === '1') {
+        const person = route.query.person ? String(route.query.person) : (tab.value === 'workers' ? 'Service provider' : 'Staff member')
+        const pending = route.query.pending ? ` Note: ${String(route.query.pending)} can be finished in their profile.` : ''
+        showToast('Added to team', `${person} was saved successfully.${pending}`)
+        router.replace({ query: tab.value === 'workers' ? { tab: 'workers' } : {} })
+    }
     getBranches()
     getStaff()
+    getWorkers()
 })
 onBeforeUnmount(() => clearTimeout(searchTimer))
 </script>
+
+<style scoped>
+.flat-card {
+    box-shadow: none !important;
+    border: 1px solid #e2e8f0;
+}
+
+.staff-hdr-btn {
+    height: 38px;
+    padding: 0 14px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+.seat-pill-btn,
+.seat-pill-static {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+}
+.seat-pill-static {
+    cursor: default;
+}
+.seat-pill-btn {
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.seat-pill-btn.is-full {
+    background: #fef3c7;
+    color: #92400e;
+    border-color: #f59e0b;
+}
+.seat-pill-btn.is-ok:hover {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+}
+
+.worker-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.worker-tag.is-worker {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #6ee7b7;
+}
+.worker-tag.is-login {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #93c5fd;
+}
+.worker-tag.is-active {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #6ee7b7;
+}
+.worker-tag.is-inactive {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+
+.svc-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 11px;
+    background: #f8fafc;
+    color: #334155;
+    border: 1px solid #cbd5e1;
+}
+
+.worker-subbar {
+    background: #f8fafc;
+    color: #475569;
+}
+</style>

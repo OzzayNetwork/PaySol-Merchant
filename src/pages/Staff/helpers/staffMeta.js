@@ -57,3 +57,47 @@ export function branchNames(scope, branches = []) {
     const names = scope.map((id) => branches.find((b) => b.id === id)?.name).filter(Boolean)
     return names.length ? names.join(', ') : `${scope.length} ${scope.length === 1 ? 'branch' : 'branches'}`
 }
+
+// Plan icon keys (matches Plan::ICONS on backend & Admin planMeta)
+export const PLAN_ICONS = {
+    seedling: { icon: 'ri:seedling-line', iconActive: 'ri:seedling-fill' },
+    store: { icon: 'ri:store-2-line', iconActive: 'ri:store-2-fill' },
+    crown: { icon: 'ri:vip-crown-line', iconActive: 'ri:vip-crown-fill' },
+    building: { icon: 'ri:building-line', iconActive: 'ri:building-fill' },
+    star: { icon: 'ri:star-line', iconActive: 'ri:star-fill' },
+    rocket: { icon: 'ri:rocket-line', iconActive: 'ri:rocket-fill' },
+    gem: { icon: 'ri:vip-diamond-line', iconActive: 'ri:vip-diamond-fill' },
+    bolt: { icon: 'ri:flashlight-line', iconActive: 'ri:flashlight-fill' },
+    shield: { icon: 'ri:shield-star-line', iconActive: 'ri:shield-star-fill' },
+    layers: { icon: 'ri:stack-line', iconActive: 'ri:stack-fill' },
+}
+
+const PLAN_KEY_FALLBACK = {
+    free: 'seedling',
+    standard: 'star',
+    gold: 'crown',
+    enterprise: 'building',
+}
+
+export function planIcon(keyOrPlan, active = false) {
+    const rawKey = typeof keyOrPlan === 'object' ? (keyOrPlan?.icon || keyOrPlan?.key) : keyOrPlan
+    const iconKey = PLAN_ICONS[rawKey] ? rawKey : (PLAN_KEY_FALLBACK[rawKey] || 'crown')
+    const entry = PLAN_ICONS[iconKey] || PLAN_ICONS.crown
+    return active ? entry.iconActive : entry.icon
+}
+
+const PHOTO_MIME_EXT = {
+    'image/png': 'png',
+    'image/jpeg': 'jpg',
+    'image/webp': 'webp',
+}
+
+export function dataUrlToFile(dataUrl, baseName = 'staff-photo') {
+    const [header, base64] = String(dataUrl).split(',')
+    const mime = header?.match(/:(.*?);/)?.[1] || 'image/jpeg'
+    const binary = atob(base64)
+    const buffer = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i++) buffer[i] = binary.charCodeAt(i)
+    const ext = PHOTO_MIME_EXT[mime] || 'jpg'
+    return new File([buffer], `${baseName}.${ext}`, { type: mime })
+}

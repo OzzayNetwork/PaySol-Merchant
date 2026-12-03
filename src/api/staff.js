@@ -45,4 +45,14 @@ export default {
   remove(id) {
     return tenantClient.delete(`/staff/${id}`);
   },
+  uploadPhoto(id, file) {
+    const form = new FormData();
+    form.append("profile_photo", file);
+    return tenantClient.post(`/staff/${id}/photo`, form, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
+  },
+  deletePhoto(id) {
+    return tenantClient.delete(`/staff/${id}/photo`);
+  },
 };

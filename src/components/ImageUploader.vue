@@ -119,7 +119,7 @@ onMounted(() => {
   });
 });
 
- const emit = defineEmits(['show-toast']);
+ const emit = defineEmits(['image-selected', 'show-toast']);
 
 const onCropSuccess = () => {
   emit('show-toast', {
@@ -192,7 +192,7 @@ const cropImage = async () => {
 
       
 
-      $('#liveToastBtn').click()
+      if (typeof window.$ === 'function') window.$('#liveToastBtn').click();
     }
 
     setTimeout(() => {
