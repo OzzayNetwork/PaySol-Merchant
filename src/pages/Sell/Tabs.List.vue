@@ -50,7 +50,7 @@
 
         <div class="d-flex flex-column gap-3">
             <!-- Overview-style page tabs navigation -->
-            <nav class="page-tabs" role="tablist" aria-label="Tab status sections">
+            <nav v-tab-ink class="page-tabs" role="tablist" aria-label="Tab status sections">
                 <button
                     v-for="nav in navTabs"
                     :key="nav.key"

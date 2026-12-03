@@ -8,6 +8,10 @@ import { tenantClient } from "./index";
  *   get(id)             GET    /sales/orders/{id}
  */
 export default {
+  quote(data) {
+    return tenantClient.post("/pricing/quote", data);
+  },
+
   create(data) {
     return tenantClient.post("/sales/orders", data);
   },

@@ -1,5 +1,14 @@
 import { defineStore } from "pinia";
-import { groupTabItems } from "@/utils/tabAging";
+import { groupTabItems, makeCartLineKey, normalizeCartProviders } from "@/utils/tabAging";
+
+export function resolveProductTaxRate(product) {
+  if (product?.tax_rate !== undefined && product?.tax_rate !== null && product?.tax_rate !== "") {
+    const rate = Number(product.tax_rate);
+    if (!Number.isNaN(rate)) return rate;
+  }
+  if (product?.vat_type === "standard_16") return 16;
+  return 0;
+}
 
 export const WALK_IN_CUSTOMER = Object.freeze({
   id: null,
@@ -11,6 +20,34 @@ export const WALK_IN_CUSTOMER = Object.freeze({
   loyalty_points: 0,
   risk_tier: "trusted",
 });
+
+function buildTabCartItem(item) {
+  const qty = Number(item.quantity || 1);
+  const prodId = item.product_id || item.product?.id || item.id;
+  const providers = normalizeCartProviders(item.providers || []);
+  return {
+    line_key: makeCartLineKey(prodId, providers),
+    id: prodId,
+    pack_id: item.pack_id ?? null,
+    providers,
+    product: {
+      id: prodId,
+      name: item.item_name || item.product?.name || "Item",
+      sku: item.sku || item.product?.sku,
+      image_url: item.product?.image_url || item.image_url || null,
+      size_label: item.product?.size_label || "",
+      needs_provider: Boolean(item.needs_provider ?? item.product?.needs_provider),
+      selling_price: Number(item.unit_price || 0),
+      stock: item.product?.stock_on_hand ?? 999,
+    },
+    unit_price: Number(item.unit_price || 0),
+    quantity: qty,
+    originalQty: qty,
+    tax_rate: Number(item.tax_rate || 0),
+    discount_amount: Number(item.discount_amount || 0),
+    notes: item.notes || "",
+  };
+}
 
 /**
  * POS Cart Pinia Store (22 Nov 2026).
@@ -72,9 +109,21 @@ export const useCartStore = defineStore("cart", {
             pack_id: item.pack_id ?? null,
             quantity: added,
             unit_price: Number(item.unit_price || 0),
-            tax_rate: Number(item.tax_rate || 0),
+            tax_rate: resolveProductTaxRate(item.tax_rate != null ? { tax_rate: item.tax_rate } : item.product),
             discount_amount: Number(item.discount_amount || 0),
+            discount_type: item.discount_type || null,
+            discount_value: item.discount_value || null,
+            discount_reason: item.discount_reason || null,
+            discount_approval_token: item.discount_approval_token || null,
             notes: item.notes || "",
+            ...(Array.isArray(item.providers) && item.providers.length > 0
+              ? {
+                  providers: item.providers.map((p) => ({
+                    worker_id: p.worker_id,
+                    ...(p.share != null ? { share: Number(p.share) } : {}),
+                  })),
+                }
+              : {}),
           };
         })
         .filter(Boolean);
@@ -90,11 +139,13 @@ export const useCartStore = defineStore("cart", {
 
     pendingTabAddedAmount: (state) => {
       if (!state.activeTabId) return 0;
-      return state.items.reduce((sum, item) => {
+      const raw = state.items.reduce((sum, item) => {
         const diff = Number(item.quantity || 0) - Number(item.originalQty || 0);
         if (diff <= 0) return sum;
-        return sum + diff * Number(item.unit_price || 0);
+        const lineInclusive = Math.round(diff * Number(item.unit_price || 0) * 100) / 100;
+        return sum + lineInclusive;
       }, 0);
+      return Math.round(raw * 100) / 100;
     },
 
     activeTabBalanceDue: (state) => {
@@ -102,7 +153,9 @@ export const useCartStore = defineStore("cart", {
       const baseBalance = Number(state.activeTab.balance_due ?? 0);
       const added = state.items.reduce((sum, item) => {
         const diff = Number(item.quantity || 0) - Number(item.originalQty || 0);
-        return sum + (diff > 0 ? diff * Number(item.unit_price || 0) : 0);
+        if (diff <= 0) return sum;
+        const lineInclusive = Math.round(diff * Number(item.unit_price || 0) * 100) / 100;
+        return sum + lineInclusive;
       }, 0);
       return Math.max(0, Math.round((baseBalance + added) * 100) / 100);
     },
@@ -123,12 +176,44 @@ export const useCartStore = defineStore("cart", {
       return Math.round((state.itemDiscountsTotal + Number(state.discountAmount || 0)) * 100) / 100;
     },
 
+    // Shelf prices are VAT-inclusive: spread bill discount pro-rata across discount-eligible
+    // lines first, then extract the VAT portion included inside each line's payable total.
     taxAmount: (state) => {
-      return state.items.reduce((sum, item) => {
-        const lineNet = item.quantity * item.unit_price - (item.discount_amount || 0);
-        const rate = item.tax_rate || 0;
-        return sum + lineNet * (rate / 100);
+      const billDiscount = Math.max(0, Number(state.discountAmount || 0));
+      const lines = state.items.map((item) => {
+        const sub = Number(item.quantity || 0) * Number(item.unit_price || 0);
+        const itemDisc = Number(item.discount_amount || 0);
+        const afterItem = Math.max(0, Math.round((sub - itemDisc) * 100) / 100);
+        const eligible = item.product?.allow_discount !== false;
+        const rate = item.tax_rate != null && item.tax_rate !== ""
+          ? Number(item.tax_rate)
+          : resolveProductTaxRate(item.product);
+        return { afterItem, eligible, rate };
+      });
+
+      const eligibleTotal = lines.reduce((sum, l) => sum + (l.eligible ? l.afterItem : 0), 0);
+      const appliedBillDiscount = Math.min(billDiscount, eligibleTotal);
+
+      let remainingShare = Math.round(appliedBillDiscount * 100) / 100;
+      const eligibleIdxs = lines.map((l, idx) => (l.eligible && l.afterItem > 0 ? idx : -1)).filter((i) => i >= 0);
+      const lastEligibleIdx = eligibleIdxs[eligibleIdxs.length - 1] ?? -1;
+
+      const totalTax = lines.reduce((sum, l, idx) => {
+        let share = 0;
+        if (appliedBillDiscount > 0 && eligibleTotal > 0 && l.eligible && l.afterItem > 0) {
+          if (idx === lastEligibleIdx) {
+            share = remainingShare;
+          } else {
+            share = Math.round(appliedBillDiscount * (l.afterItem / eligibleTotal) * 100) / 100;
+            remainingShare = Math.max(0, Math.round((remainingShare - share) * 100) / 100);
+          }
+        }
+        const payableInclusive = Math.max(0, Math.round((l.afterItem - share) * 100) / 100);
+        const lineTax = l.rate > 0 ? Math.round(payableInclusive * (l.rate / (100 + l.rate)) * 100) / 100 : 0;
+        return sum + lineTax;
       }, 0);
+
+      return Math.round(totalTax * 100) / 100;
     },
 
     totalAmount: (state) => {
@@ -136,33 +221,58 @@ export const useCartStore = defineStore("cart", {
         state.subtotal -
         state.itemDiscountsTotal -
         Number(state.discountAmount || 0) +
-        state.taxAmount +
         state.deliveryFee;
       return Math.max(0, Math.round(net * 100) / 100);
     },
 
     getItemQuantity: (state) => (productId) => {
-      const item = state.items.find((i) => i.id === productId);
-      return item ? item.quantity : 0;
+      return state.items
+        .filter((i) => i.id === productId || i.product?.id === productId)
+        .reduce((sum, i) => sum + Number(i.quantity || 0), 0);
     },
   },
 
   actions: {
-    addItem(product, qty = 1) {
-      const existing = this.items.find((i) => i.id === product.id);
+    findLineIndex(lineOrProductKey) {
+      let idx = this.items.findIndex((i) => (i.line_key || i.id) === lineOrProductKey);
+      if (idx === -1) {
+        idx = this.items.findIndex((i) => i.id === lineOrProductKey);
+      }
+      return idx;
+    },
+
+    findLine(lineOrProductKey) {
+      const idx = this.findLineIndex(lineOrProductKey);
+      return idx !== -1 ? this.items[idx] : null;
+    },
+
+    addItem(product, qty = 1, providers = []) {
+      const normProviders = normalizeCartProviders(providers);
+      const lineKey = makeCartLineKey(product.id, normProviders);
+      const existing = this.items.find((i) => (i.line_key || i.id) === lineKey);
       if (existing) {
         existing.quantity += qty;
+        if (normProviders.length > 0) {
+          existing.providers = normProviders;
+        }
+        return existing.line_key || existing.id;
       } else {
         this.items.push({
+          line_key: lineKey,
           id: product.id,
+          pack_id: product.pack_id ?? null,
+          providers: normProviders,
           product: {
             id: product.id,
             name: product.name || product.productname,
             sku: product.sku,
             barcode: product.barcode,
             image_url: product.image_url || product.image,
-            selling_price: Number(product.selling_price || product.sellingPrice || 0),
-            stock: Number(product.stock_on_hand ?? product.branch_stock ?? product.total_stock ?? product.stockLevel ?? 0),
+            vat_type: product.vat_type || null,
+            type: product.type || null,
+            needs_provider: Boolean(product.needs_provider),
+            selling_price: Number(product.selling_price ?? product.price ?? product.sellingPrice ?? 0),
+            stock: Number(product.stock_on_hand ?? product.stock ?? product.branch_stock ?? product.total_stock ?? product.stockLevel ?? 0),
             size_label: product.size_label || product.unit || '',
             allow_discount: product.allow_discount ?? true,
             max_discount_without_approval_type: product.max_discount_without_approval_type || 'percent',
@@ -171,9 +281,9 @@ export const useCartStore = defineStore("cart", {
                 ? Number(product.max_discount_without_approval_value)
                 : null,
           },
-          unit_price: Number(product.selling_price || product.sellingPrice || 0),
+          unit_price: Number(product.selling_price ?? product.price ?? product.sellingPrice ?? 0),
           quantity: qty,
-          tax_rate: Number(product.tax_rate || 0),
+          tax_rate: resolveProductTaxRate(product),
           discount_amount: 0,
           discount_type: null,
           discount_value: 0,
@@ -183,11 +293,36 @@ export const useCartStore = defineStore("cart", {
           discount_approved_by: null,
           notes: "",
         });
+        return lineKey;
       }
     },
 
-    setItemDiscount(productId, details) {
-      const item = this.items.find((i) => i.id === productId);
+    setItemProviders(lineKey, providers = []) {
+      const idx = this.findLineIndex(lineKey);
+      if (idx === -1) return null;
+      const item = this.items[idx];
+      const normProviders = normalizeCartProviders(providers);
+      const nextKey = makeCartLineKey(item.id, normProviders);
+
+      const duplicateIdx = this.items.findIndex(
+        (other, otherIdx) => otherIdx !== idx && (other.line_key || other.id) === nextKey
+      );
+      if (duplicateIdx !== -1 && !(this.activeTabId && Number(item.originalQty || 0) > 0)) {
+        this.items[duplicateIdx].quantity = Number(
+          (Number(this.items[duplicateIdx].quantity || 0) + Number(item.quantity || 0)).toFixed(3)
+        );
+        this.items[duplicateIdx].providers = normProviders;
+        this.items.splice(idx, 1);
+        return nextKey;
+      }
+
+      item.providers = normProviders;
+      item.line_key = nextKey;
+      return nextKey;
+    },
+
+    setItemDiscount(lineKey, details) {
+      const item = this.findLine(lineKey);
       if (!item) return;
       const lineSub = item.quantity * item.unit_price;
       const clamped = Math.max(0, Math.min(lineSub, Number(details.discount_amount || 0)));
@@ -204,8 +339,8 @@ export const useCartStore = defineStore("cart", {
       item.notes = noteBits.join(" | ");
     },
 
-    clearItemDiscount(productId) {
-      const item = this.items.find((i) => i.id === productId);
+    clearItemDiscount(lineKey) {
+      const item = this.findLine(lineKey);
       if (!item) return;
       item.discount_amount = 0;
       item.discount_type = null;
@@ -217,8 +352,8 @@ export const useCartStore = defineStore("cart", {
       item.notes = "";
     },
 
-    removeItem(productId) {
-      const idx = this.items.findIndex((i) => i.id === productId);
+    removeItem(lineKey) {
+      const idx = this.findLineIndex(lineKey);
       if (idx !== -1) {
         if (this.activeTabId && Number(this.items[idx].originalQty || 0) > 0) {
           return; // Cannot remove items already committed to an open tab
@@ -227,15 +362,15 @@ export const useCartStore = defineStore("cart", {
       }
     },
 
-    increaseQty(productId) {
-      const item = this.items.find((i) => i.id === productId);
+    increaseQty(lineKey) {
+      const item = this.findLine(lineKey);
       if (item) {
         item.quantity += 1;
       }
     },
 
-    decreaseQty(productId) {
-      const item = this.items.find((i) => i.id === productId);
+    decreaseQty(lineKey) {
+      const item = this.findLine(lineKey);
       if (item) {
         const floor = this.activeTabId ? Number(item.originalQty || 0) : 0;
         if (floor > 0 && item.quantity <= floor) {
@@ -244,16 +379,16 @@ export const useCartStore = defineStore("cart", {
         if (item.quantity > 1) {
           item.quantity -= 1;
         } else if (floor === 0) {
-          this.removeItem(productId);
+          this.removeItem(item.line_key || item.id);
         }
       }
     },
 
-    setQuantity(productId, qty) {
-      const item = this.items.find((i) => i.id === productId);
+    setQuantity(lineKey, qty) {
+      const item = this.findLine(lineKey);
       if (item) {
         if (qty <= 0) {
-          this.removeItem(productId);
+          this.removeItem(item.line_key || item.id);
         } else {
           item.quantity = qty;
         }
@@ -286,29 +421,7 @@ export const useCartStore = defineStore("cart", {
       const activeItems = (tab.items || []).filter((i) => i.status !== "voided");
       const grouped = groupTabItems(activeItems);
 
-      this.items = grouped.map((item) => {
-        const qty = Number(item.quantity || 1);
-        const prodId = item.product_id || item.product?.id || item.id;
-        return {
-          id: prodId,
-          pack_id: item.pack_id ?? null,
-          product: {
-            id: prodId,
-            name: item.item_name || item.product?.name || "Item",
-            sku: item.sku || item.product?.sku,
-            image_url: item.product?.image_url || item.image_url || null,
-            size_label: item.product?.size_label || "",
-            selling_price: Number(item.unit_price || 0),
-            stock: item.product?.stock_on_hand ?? 999,
-          },
-          unit_price: Number(item.unit_price || 0),
-          quantity: qty,
-          originalQty: qty,
-          tax_rate: Number(item.tax_rate || 0),
-          discount_amount: Number(item.discount_amount || 0),
-          notes: item.notes || "",
-        };
-      });
+      this.items = grouped.map(buildTabCartItem);
       this.customer = tab.customer ? {
         id: tab.customer.id,
         name: `${tab.customer.first_name || ''} ${tab.customer.last_name || ''}`.trim() || tab.customer.name,
@@ -386,29 +499,7 @@ export const useCartStore = defineStore("cart", {
       }
 
       const grouped = groupTabItems(combinedRawItems);
-      this.items = grouped.map((item) => {
-        const qty = Number(item.quantity || 1);
-        const prodId = item.product_id || item.product?.id || item.id;
-        return {
-          id: prodId,
-          pack_id: item.pack_id ?? null,
-          product: {
-            id: prodId,
-            name: item.item_name || item.product?.name || "Item",
-            sku: item.sku || item.product?.sku,
-            image_url: item.product?.image_url || item.image_url || null,
-            size_label: item.product?.size_label || "",
-            selling_price: Number(item.unit_price || 0),
-            stock: item.product?.stock_on_hand ?? 999,
-          },
-          unit_price: Number(item.unit_price || 0),
-          quantity: qty,
-          originalQty: qty,
-          tax_rate: Number(item.tax_rate || 0),
-          discount_amount: Number(item.discount_amount || 0),
-          notes: item.notes || "",
-        };
-      });
+      this.items = grouped.map(buildTabCartItem);
 
       const firstCustTab = sorted.find((t) => t.customer?.id);
       this.customer = firstCustTab?.customer ? {

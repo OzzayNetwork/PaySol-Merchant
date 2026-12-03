@@ -246,7 +246,7 @@
                     <span class="tabular-nums">-{{ formatMoney(currentOrder?.discount_amount) }}</span>
                   </div>
                   <div v-if="Number(currentOrder?.tax_amount) > 0" class="d-flex justify-content-between text-muted">
-                    <span>VAT / Tax</span>
+                    <span>VAT (Incl.)</span>
                     <span class="tabular-nums">{{ formatMoney(currentOrder?.tax_amount) }}</span>
                   </div>
                   <div v-if="Number(currentOrder?.delivery_fee) > 0" class="d-flex justify-content-between text-muted">
@@ -597,7 +597,7 @@
                     <span class="tabular-nums">-{{ formatMoney(currentOrder?.discount_amount) }}</span>
                   </div>
                   <div v-if="Number(currentOrder?.tax_amount) > 0" class="d-flex justify-content-between">
-                    <span>VAT / Tax</span>
+                    <span>VAT (Incl.)</span>
                     <span class="tabular-nums">{{ formatMoney(currentOrder?.tax_amount) }}</span>
                   </div>
                   <div v-if="Number(currentOrder?.delivery_fee) > 0" class="d-flex justify-content-between">
@@ -720,7 +720,7 @@
                       <span class="tabular-nums">-{{ formatMoney(currentOrder?.discount_amount) }}</span>
                     </div>
                     <div v-if="Number(currentOrder?.tax_amount) > 0" class="d-flex justify-content-between py-1">
-                      <span class="text-muted">VAT / Tax</span>
+                      <span class="text-muted">VAT (Incl.)</span>
                       <span class="tabular-nums">{{ formatMoney(currentOrder?.tax_amount) }}</span>
                     </div>
                     <div v-if="Number(currentOrder?.delivery_fee) > 0" class="d-flex justify-content-between py-1">

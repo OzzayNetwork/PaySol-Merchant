@@ -31,6 +31,7 @@ const StaffDetails = () => import("@/pages/Staff/Staff.Details.vue");
 // Products & stock › Products & Prices (12 Nov 2026)
 const ProductsList = () => import("@/pages/Products/Products.List.vue");
 const ProductsAdd = () => import("@/pages/Products/Products.Add.vue");
+const ProductDetails = () => import("@/pages/Products/Products.Details.vue");
 // Products & stock › Stock & Inventory (18 Nov 2026)
 const StockList = () => import("@/pages/Stock/Stock.List.vue");
 const StockMovementsList = () => import("@/pages/Stock/StockMovements.List.vue");
@@ -39,6 +40,7 @@ const StockAdjustmentsList = () => import("@/pages/Stock/StockAdjustments.List.v
 const StockReceiveList = () => import("@/pages/Stock/StockReceive.List.vue");
 // Products & stock › Suppliers (18 Nov 2026)
 const SuppliersList = () => import("@/pages/Suppliers/Suppliers.List.vue");
+const SuppliersPrices = () => import("@/pages/Suppliers/Suppliers.Prices.vue");
 // Business › Branches (§5.2)
 const BranchesList = () => import("@/pages/Branches/Branches.List.vue");
 // Business › Business Details (§5.1)
@@ -175,6 +177,13 @@ const routes = [
     component: ProductsAdd,
     meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Add Product" },
   },
+  // One product: the full details page (30 Nov 2026). Must come after /products/add.
+  {
+    path: "/products/:id",
+    name: "ProductDetails",
+    component: ProductDetails,
+    meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Product" },
+  },
   // Stock & Inventory (18 Nov 2026): GET /tenant/stock
   {
     path: "/stock",
@@ -211,6 +220,12 @@ const routes = [
     name: "SuppliersList",
     component: SuppliersList,
     meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Suppliers" },
+  },
+  {
+    path: "/suppliers/prices",
+    name: "SuppliersPrices",
+    component: SuppliersPrices,
+    meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Supplier Prices" },
   },
   // ---- Business › Branches (§5.2) ----
   {

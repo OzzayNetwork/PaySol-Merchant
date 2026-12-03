@@ -26,6 +26,8 @@ import { loadScript } from './utils/loadScript.js'
 // Import Pinia auth store & 401 session-expiry hook
 import { useAuthStore } from "@/stores/auth";
 import { onUnauthorized } from "@/api/index";
+import tabInkDirective from "@/directives/tabInk";
+import { applySidebarTheme, getSavedSidebarTheme } from "@/utils/sidebarTheme";
 
 //select picker styles
 import "vue3-select-component/styles"
@@ -185,6 +187,12 @@ app.use(router);
 app.directive('focus', {
     mounted(el) { el.focus(); }
 });
+
+// Sliding ink-bar directive for tab navigation bars
+app.directive('tab-ink', tabInkDirective);
+
+// Restore saved sidebar appearance (light / dark) before mount
+applySidebarTheme(getSavedSidebarTheme());
 
 // Mount app
 app.mount('#app');

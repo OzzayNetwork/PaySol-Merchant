@@ -437,7 +437,7 @@ const splitTenders = ref([
 ]);
 
 const effectiveTotal = computed(() => {
-  const base = props.subtotal - props.discountAmount + props.taxAmount;
+  const base = props.subtotal - props.discountAmount;
   const delivery = selectedFulfilment.value === 'delivery' ? (Number(deliveryFeeInput.value) || 0) : 0;
   return Math.max(0, Math.round((base + delivery) * 100) / 100);
 });

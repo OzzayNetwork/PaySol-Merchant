@@ -100,6 +100,41 @@ export function resetTabAgingConfig(tenantId = null) {
  * Combine duplicate tab line items (same product / name & unit price) into
  * single aggregated rows with summed quantity and total_amount.
  */
+export function getProviderSignature(providers = []) {
+  if (!Array.isArray(providers) || providers.length === 0) return '';
+  return [...providers]
+    .filter((p) => p && (p.worker_id || p.id))
+    .map((p) => ({
+      worker_id: String(p.worker_id || p.id),
+      share: p.share != null && p.share !== '' ? Number(p.share).toFixed(4) : 'eq',
+    }))
+    .sort((a, b) => a.worker_id.localeCompare(b.worker_id))
+    .map((p) => `${p.worker_id}:${p.share}`)
+    .join('|');
+}
+
+export function normalizeCartProviders(providers = []) {
+  if (!Array.isArray(providers) || providers.length === 0) return [];
+  return providers
+    .filter((p) => p && (p.worker_id || p.id))
+    .map((p) => ({
+      worker_id: String(p.worker_id || p.id),
+      name: String(p.name || p.worker_name || 'Provider').trim(),
+      job_title: p.job_title || null,
+      profile_photo_url: p.profile_photo_url || null,
+      share: p.share != null && p.share !== '' ? Number(p.share) : null,
+    }));
+}
+
+export function makeCartLineKey(productId, providers = []) {
+  const sig = getProviderSignature(providers);
+  return sig ? `${productId}::${sig}` : String(productId);
+}
+
+/**
+ * Combine duplicate tab line items (same product / name, unit price & providers) into
+ * single aggregated rows with summed quantity and total_amount.
+ */
 export function groupTabItems(items = []) {
   if (!Array.isArray(items) || items.length === 0) return [];
   const map = new Map();
@@ -109,7 +144,10 @@ export function groupTabItems(items = []) {
     const unitPrice = Number(item?.unit_price ?? 0);
     const qty = Number(item?.quantity ?? 1);
     const lineTotal = Number(item?.total_amount ?? (unitPrice * qty));
-    const key = `${item?.product_id ?? name.toLowerCase()}::${unitPrice.toFixed(2)}`;
+    const provSig = getProviderSignature(item?.providers);
+    const key = provSig
+      ? `${item?.product_id ?? name.toLowerCase()}::${unitPrice.toFixed(2)}::${provSig}`
+      : `${item?.product_id ?? name.toLowerCase()}::${unitPrice.toFixed(2)}`;
 
     if (map.has(key)) {
       const existing = map.get(key);

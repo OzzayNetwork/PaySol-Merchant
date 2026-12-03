@@ -1260,11 +1260,24 @@ async function saveTab() {
       delivery_fee: activeOrderTypeOption.value.usesDelivery ? (Number(form.value.delivery_fee) || 0) : (cartStore.deliveryFee || 0),
       items: props.cart.map((i) => ({
         product_id: i.product?.id || i.id,
+        pack_id: i.pack_id ?? null,
         quantity: i.quantity,
         unit_price: i.unit_price,
         tax_rate: i.tax_rate || 0,
         discount_amount: i.discount_amount || 0,
+        discount_type: i.discount_type || null,
+        discount_value: i.discount_value || null,
+        discount_reason: i.discount_reason || null,
+        discount_approval_token: i.discount_approval_token || null,
         notes: i.notes || '',
+        ...(Array.isArray(i.providers) && i.providers.length > 0
+          ? {
+              providers: i.providers.map((p) => ({
+                worker_id: String(p.worker_id),
+                ...(p.share != null ? { share: Number(p.share) } : {}),
+              })),
+            }
+          : {}),
       })),
     };
 
@@ -1309,11 +1322,24 @@ async function appendToExistingTab(tab) {
   try {
     const items = props.cart.map((i) => ({
       product_id: i.product?.id || i.id,
+      pack_id: i.pack_id ?? null,
       quantity: i.quantity,
       unit_price: i.unit_price,
       tax_rate: i.tax_rate || 0,
       discount_amount: i.discount_amount || 0,
+      discount_type: i.discount_type || null,
+      discount_value: i.discount_value || null,
+      discount_reason: i.discount_reason || null,
+      discount_approval_token: i.discount_approval_token || null,
       notes: i.notes || '',
+      ...(Array.isArray(i.providers) && i.providers.length > 0
+        ? {
+            providers: i.providers.map((p) => ({
+              worker_id: String(p.worker_id),
+              ...(p.share != null ? { share: Number(p.share) } : {}),
+            })),
+          }
+        : {}),
     }));
 
     await tabsApi.addItems(tab.id, items);

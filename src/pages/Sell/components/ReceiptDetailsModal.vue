@@ -65,7 +65,7 @@
 
                 <!-- Underline Tab Switcher (matches TabDetailsModal.vue) -->
                 <div class="bg-white rcp-divider px-4 d-flex align-items-center justify-content-between flex-wrap gap-2">
-                    <div class="d-flex align-items-center gap-1">
+                    <div v-tab-ink class="d-flex align-items-center gap-1">
                         <button
                             type="button"
                             class="rcp-nav-tab"
@@ -308,7 +308,7 @@
                                     <span class="rcp-num">− {{ formatKES(order.discount_amount) }}</span>
                                 </div>
                                 <div v-if="Number(order.tax_amount) > 0" class="d-flex justify-content-between text-muted font-size-12">
-                                    <span>VAT</span>
+                                    <span>VAT (Incl.)</span>
                                     <span class="rcp-num">{{ formatKES(order.tax_amount) }}</span>
                                 </div>
                                 <div v-if="Number(order.delivery_fee) > 0" class="d-flex justify-content-between">
@@ -682,7 +682,7 @@
                                 <span class="rcp-num">-{{ formatKES(order.discount_amount) }}</span>
                             </div>
                             <div v-if="Number(order.tax_amount) > 0" class="d-flex justify-content-between">
-                                <span class="text-muted">Tax / VAT</span>
+                                <span class="text-muted">VAT (Incl.)</span>
                                 <span class="rcp-num text-dark">{{ formatKES(order.tax_amount) }}</span>
                             </div>
                             <div v-if="Number(order.delivery_fee) > 0" class="d-flex justify-content-between">
@@ -1004,6 +1004,9 @@ const discountedLinesCount = computed(
 // History rows, newest first, each with its icon and colour by kind
 const HISTORY_KINDS = {
     tab: { icon: "ri:file-list-2-line", color: "#495057", tint: "#f1f2f4" },
+    discount: { icon: "ri:price-tag-3-line", color: "#198754", tint: "#e8f5ee" },
+    discount_request: { icon: "ri:price-tag-3-line", color: "#b7791f", tint: "#fff6da" },
+    discount_approve: { icon: "ri:shield-check-line", color: "#198754", tint: "#e8f5ee" },
     sale: { icon: "ri:shopping-bag-3-line", color: "#2164f3", tint: "#e9f0fe" },
     payment: { icon: "ri:bank-card-line", color: "#2164f3", tint: "#e9f0fe" },
     confirm: { icon: "ri:check-line", color: "#198754", tint: "#e8f5ee" },
@@ -1304,7 +1307,7 @@ th { border-bottom: 1px solid #d1d5db; font-size: 9px; text-transform: uppercase
     <div class="section">
         <div class="row"><span>Subtotal</span><span class="num">${escapeHtml(formatKES(order.subtotal))}</span></div>
         ${Number(order.discount_amount) > 0 ? `<div class="row"><span>Discounts</span><span class="num">-${escapeHtml(formatKES(order.discount_amount))}</span></div>` : ""}
-        ${Number(order.tax_amount) > 0 ? `<div class="row"><span>Tax / VAT</span><span class="num">${escapeHtml(formatKES(order.tax_amount))}</span></div>` : ""}
+        ${Number(order.tax_amount) > 0 ? `<div class="row"><span>VAT (Incl.)</span><span class="num">${escapeHtml(formatKES(order.tax_amount))}</span></div>` : ""}
         ${Number(order.delivery_fee) > 0 ? `<div class="row"><span>Delivery Fee</span><span class="num">${escapeHtml(formatKES(order.delivery_fee))}</span></div>` : ""}
         <div class="row total-row"><span>TOTAL PAYABLE</span><span class="num">${escapeHtml(formatKES(order.total_amount))}</span></div>
     </div>

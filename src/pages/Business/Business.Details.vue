@@ -144,7 +144,7 @@
 
                 <!-- Navigation Tabs: Matching [Arsenal Sports Bar · Tenants] -->
                 <!-- nav-tabs-scroll: scrolls sideways when the tabs don't fit (27 Nov 2026) -->
-                <ul class="nav nav-tabs nav-tabs-custom nav-tabs-scroll px-3 border-top flex-nowrap border-bottom-0" role="tablist">
+                <ul v-tab-ink class="nav nav-tabs nav-tabs-custom nav-tabs-scroll px-3 border-top flex-nowrap border-bottom-0" role="tablist">
                     <li v-for="tab in tabs" :key="tab.key" class="nav-item">
                         <a href="javascript:void(0);" class="nav-link text-nowrap p-3 px-4 font-size-13"
                             :class="{ active: tab.key === activeTab }" @click="setTab(tab.key)">

@@ -3,70 +3,92 @@
         <!-- Page Title & Breadcrumb -->
         <div class="row">
             <div class="col-12">
-                <div class="page-title-box d-sm-flex align-items-center justify-content-between gap-2 pb-3">
-                    <div>
-                        <h4 class="mb-0 font-size-18 fw-bold text-dark">Receipts</h4>
-                        <ol class="breadcrumb m-0 mt-1 font-size-12">
-                            <li class="breadcrumb-item">
+                <div class="page-title-box d-flex align-items-center justify-content-between gap-2 flex-wrap pb-3">
+                    <div class="min-w-0">
+                        <h4 class="mb-0 font-size-18 fw-bold text-dark text-truncate">Receipts</h4>
+                        <ol class="breadcrumb m-0 mt-1 font-size-12 flex-nowrap">
+                            <li class="breadcrumb-item d-none d-sm-block">
                                 <router-link to="/">Home</router-link>
                             </li>
                             <li class="breadcrumb-item">
                                 <router-link to="/sell">Selling</router-link>
                             </li>
-                            <li class="breadcrumb-item active">Receipts</li>
+                            <li class="breadcrumb-item active text-truncate">Receipts</li>
                         </ol>
                     </div>
-                    <div class="d-flex align-items-center flex-wrap gap-2 mt-2 mt-sm-0">
+                    <div class="d-flex align-items-center flex-wrap gap-2 flex-shrink-0">
+                        <DateRangePicker v-model:dateFrom="dateFrom" v-model:dateTo="dateTo" variant="header" />
                         <button
                             type="button"
-                            class="btn btn-white d-inline-flex align-items-center gap-2"
+                            class="btn btn-white d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap"
+                            title="Export Report"
+                            aria-label="Export Report"
                             @click="showExportModal = true"
                         >
-                            <Icon icon="ri:file-download-line" class="fs-5 text-primary" />
-                            <span>Export Report</span>
+                            <Icon icon="ri:file-download-line" class="fs-5 text-primary d-flex" />
+                            <span class="d-none d-md-inline">Export Report</span>
+                            <span class="d-none d-sm-inline d-md-none">Export</span>
                         </button>
                         <router-link
                             to="/sell/tabs"
-                            class="btn btn-white d-inline-flex align-items-center gap-2"
+                            class="btn btn-white d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap"
+                            title="Open Tabs"
+                            aria-label="Open Tabs"
                         >
-                            <Icon icon="ri:file-list-3-line" class="fs-5" />
-                            <span>Open Tabs</span>
+                            <Icon icon="ri:file-list-3-line" class="fs-5 d-flex" />
+                            <span class="d-none d-md-inline">Open Tabs</span>
+                            <span class="d-none d-sm-inline d-md-none">Tabs</span>
                         </router-link>
                         <router-link
                             to="/sell"
-                            class="btn btn-primary d-inline-flex align-items-center gap-2 fw-semibold"
+                            class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap fw-semibold"
+                            title="New Sale"
+                            aria-label="New Sale"
                         >
-                            <Icon icon="ri:shopping-cart-2-line" class="fs-5" />
-                            <span>New Sale</span>
+                            <Icon icon="ri:shopping-cart-2-line" class="fs-5 d-flex" />
+                            <span class="d-none d-sm-inline">New Sale</span>
                         </router-link>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- KPI Stat Cards (matching Open Tabs & Bills / Shifts.List.vue) -->
-        <div class="row g-3 mb-3">
-            <div v-for="k in kpiCards" :key="k.key" class="col-sm-6 col-xl-3">
+        <!-- KPI Stat Cards (5-up on xl: Total Receipts, Items Sold, Cash, M-PESA, Awaiting Confirmation) -->
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-xl-5 g-3 mb-3">
+            <div v-for="k in kpiCards" :key="k.key" class="col">
                 <div
                     class="card mini-stats-wid flat-card mb-0 h-100"
                     :class="{ 'rcp-kpi-clickable': k.clickable }"
                     @click="k.onClick ? k.onClick() : null"
                 >
                     <div class="card-body">
-                        <div class="d-flex align-items-center">
+                        <div class="d-flex align-items-start">
                             <div class="flex-grow-1 min-w-0">
-                                <p class="text-muted fw-medium mb-1 text-truncate">{{ k.label }}</p>
+                                <p class="text-muted fw-medium mb-1 text-truncate font-size-13">{{ k.label }}</p>
                                 <template v-if="isLoading && !receipts.length">
                                     <SkeletonLoader type="text" width="65%" height="22px" class="my-1" />
+                                    <SkeletonLoader type="text" width="55%" height="14px" class="my-1" />
                                     <SkeletonLoader type="text" width="45%" height="11px" />
                                 </template>
                                 <template v-else>
-                                    <h4 class="mb-0 text-truncate font-size-20 rcp-num">{{ k.value }}</h4>
-                                    <p class="font-size-12 mb-0 mt-1 text-muted text-truncate">{{ k.note }}</p>
+                                    <h4 class="mb-0 text-truncate font-size-18 fw-bold rcp-num">{{ k.value }}</h4>
+                                    <div v-if="k.delta" class="d-flex align-items-center flex-wrap gap-1 mt-1" :title="k.delta.title">
+                                        <span
+                                            class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-1.5 py-0.5 rounded-1 rcp-num"
+                                            :class="k.delta.badgeClass"
+                                        >
+                                            <Icon :icon="k.delta.icon" class="font-size-11" />
+                                            <span>{{ k.delta.pctLabel }}</span>
+                                        </span>
+                                        <span class="font-size-11 text-muted text-truncate rcp-num">
+                                            {{ k.delta.diffLabel }}
+                                        </span>
+                                    </div>
+                                    <p class="font-size-11 mb-0 mt-1 text-muted text-truncate">{{ k.note }}</p>
                                 </template>
                             </div>
                             <span class="avatar-sm flex-shrink-0 ms-2">
-                                <span class="avatar-title rounded-circle tone-chip font-size-22" :style="{ '--tone': k.color }">
+                                <span class="avatar-title rounded-circle tone-chip font-size-20" :style="{ '--tone': k.color }">
                                     <Icon :icon="k.icon" />
                                 </span>
                             </span>
@@ -78,7 +100,7 @@
 
         <!-- Main Receipts Card -->
         <div class="card flat-card mb-0">
-            <!-- Toolbar: Refresh + Search (.search-box) + DatePicker + Responsive Filter Menu (matches Tabs.List.vue) -->
+            <!-- Toolbar: Refresh + Search (.search-box) + Responsive Filter Menu (matches Tabs.List.vue) -->
             <div class="card-body border-bottom">
                 <div class="d-flex gap-2 gap-md-3 align-items-center">
                     <!-- Refresh -->
@@ -124,11 +146,6 @@
                         </div>
                     </div>
 
-                    <!-- Desktop Date Range Picker (defaults to Last 30 days) -->
-                    <div class="position-relative d-none d-lg-flex align-items-center flex-shrink-0 text-nowrap">
-                        <DateRangePicker v-model:dateFrom="dateFrom" v-model:dateTo="dateTo" />
-                    </div>
-
                     <!-- Phones & Tablets (< xl): all filters folded into one circular filter button with active dot -->
                     <div class="position-relative d-flex d-xl-none flex-shrink-0">
                         <button
@@ -146,10 +163,6 @@
                             <span v-if="activeFilterCount > 0" class="filter-dot"></span>
                         </button>
                         <div class="dropdown-menu dropdown-menu-end p-3 shadow-sm" style="min-width: 280px; max-height: 75vh; overflow-y: auto;">
-                            <div class="mb-2 d-lg-none">
-                                <label class="form-label font-size-11 fw-bold text-uppercase text-muted mb-1">Date Range</label>
-                                <DateRangePicker v-model:dateFrom="dateFrom" v-model:dateTo="dateTo" />
-                            </div>
                             <div class="mb-2">
                                 <label class="form-label font-size-11 fw-bold text-uppercase text-muted mb-1">Payment Method</label>
                                 <select v-model="paymentMethodFilter" class="form-select form-select-sm font-size-12" @change="applyFilters(1)">
@@ -920,6 +933,8 @@ const summary = ref({
     total_receipts: 0,
     total_sales_value: 0,
     total_paid_amount: 0,
+    items_sold: 0,
+    items_lines_count: 0,
     cash_amount: 0,
     cash_count: 0,
     mpesa_amount: 0,
@@ -929,66 +944,139 @@ const summary = ref({
     split_count: 0,
     pending_verification_count: 0,
     flagged_count: 0,
+    previous_period: null,
 });
 
+function formatQtyCompact(val) {
+    const n = Number(val || 0);
+    if (Number.isInteger(n)) return n.toLocaleString("en-KE");
+    return n.toLocaleString("en-KE", { maximumFractionDigits: 2 });
+}
+
+function buildPeriodDelta(currentVal, prevVal, { type = "count", invertTone = false } = {}) {
+    const prev = summary.value.previous_period;
+    if (!prev) return null;
+
+    const cur = Number(currentVal || 0);
+    const old = Number(prevVal || 0);
+    const diff = cur - old;
+    const absDiff = Math.abs(diff);
+
+    let pctLabel = "0%";
+    if (old > 0) {
+        const pct = Math.round((diff / old) * 100);
+        pctLabel = `${pct > 0 ? "+" : ""}${pct}%`;
+    } else if (cur > 0) {
+        pctLabel = "New";
+    }
+
+    const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
+    const formattedAbs = type === "money"
+        ? `KES ${absDiff.toLocaleString("en-KE", { maximumFractionDigits: 0 })}`
+        : formatQtyCompact(absDiff);
+    const diffLabel = diff === 0
+        ? "vs prev"
+        : `${sign}${formattedAbs} vs prev`;
+
+    let badgeClass = "bg-light text-muted border";
+    let icon = "ri:subtract-line";
+    if (diff > 0) {
+        icon = "ri:arrow-up-line";
+        badgeClass = invertTone
+            ? "bg-danger-subtle text-danger"
+            : "bg-success-subtle text-success";
+    } else if (diff < 0) {
+        icon = "ri:arrow-down-line";
+        badgeClass = invertTone
+            ? "bg-success-subtle text-success"
+            : "bg-danger-subtle text-danger";
+    }
+
+    const prevFormatted = type === "money" ? formatKES(old) : formatQtyCompact(old);
+    const title = `Previous ${prev.days}d (${prev.date_from} to ${prev.date_to}): ${prevFormatted}`;
+
+    return { pctLabel, diffLabel, badgeClass, icon, title };
+}
+
 // KPI cards styled identically to Open Tabs & Bills (Tabs.List.vue)
-const kpiCards = computed(() => [
-    {
-        key: "total",
-        label: "Total Receipts",
-        value: summary.value.total_receipts.toLocaleString(),
-        note: `${formatKES(summary.value.total_sales_value)} sales · ${summary.value.split_count} split`,
-        icon: "ri:bill-line",
-        color: "#3b82f6",
-        clickable: false,
-    },
-    {
-        key: "cash",
-        label: "Cash Transactions",
-        value: formatKES(summary.value.cash_amount),
-        note: `${summary.value.cash_count} transaction${summary.value.cash_count === 1 ? "" : "s"}`,
-        icon: "ri:money-dollar-circle-line",
-        color: "#f59e0b",
-        clickable: true,
-        onClick: () => {
-            paymentMethodFilter.value = paymentMethodFilter.value === "cash" ? "all" : "cash";
-            applyFilters(1);
+const kpiCards = computed(() => {
+    const prev = summary.value.previous_period;
+    const avgItems = summary.value.total_receipts > 0
+        ? (summary.value.items_sold / summary.value.total_receipts).toFixed(1)
+        : "0";
+
+    return [
+        {
+            key: "total",
+            label: "Total Receipts",
+            value: summary.value.total_receipts.toLocaleString(),
+            delta: buildPeriodDelta(summary.value.total_receipts, prev?.total_receipts, { type: "count" }),
+            note: `${formatKES(summary.value.total_sales_value)} sales · ${summary.value.split_count} split`,
+            icon: "ri:bill-line",
+            color: "#3b82f6",
+            clickable: false,
         },
-    },
-    {
-        key: "mpesa",
-        label: "M-PESA Transactions",
-        value: formatKES(summary.value.mpesa_amount),
-        note: summary.value.other_amount > 0
-            ? `${summary.value.mpesa_count} M-PESA · Other ${formatKES(summary.value.other_amount)}`
-            : `${summary.value.mpesa_count} transaction${summary.value.mpesa_count === 1 ? "" : "s"}`,
-        icon: "ri:smartphone-line",
-        color: "#10b981",
-        clickable: true,
-        onClick: () => {
-            paymentMethodFilter.value = paymentMethodFilter.value === "mpesa" ? "all" : "mpesa";
-            applyFilters(1);
+        {
+            key: "items",
+            label: "Items Sold",
+            value: formatQtyCompact(summary.value.items_sold),
+            delta: buildPeriodDelta(summary.value.items_sold, prev?.items_sold, { type: "count" }),
+            note: `${avgItems} avg / receipt · ${summary.value.items_lines_count.toLocaleString()} line${summary.value.items_lines_count === 1 ? "" : "s"}`,
+            icon: "ri:shopping-bag-3-line",
+            color: "#8b5cf6",
+            clickable: false,
         },
-    },
-    {
-        key: "pending",
-        label: "Awaiting Confirmation",
-        value: summary.value.pending_verification_count.toLocaleString(),
-        // Cash needs no confirmation (checked at shift close), so "nothing waiting" is the honest all-clear
-        note: summary.value.flagged_count > 0
-            ? `${summary.value.flagged_count} flagged · Click to review`
-            : summary.value.pending_verification_count > 0
-                ? "M-PESA / bank not yet confirmed"
-                : "Nothing waiting to be confirmed",
-        icon: summary.value.pending_verification_count > 0 ? "ri:error-warning-line" : "ri:verified-badge-fill",
-        color: summary.value.pending_verification_count > 0 ? "#ef4444" : "#10b981",
-        clickable: true,
-        onClick: () => {
-            paymentStatusFilter.value = paymentStatusFilter.value === "pending_verification" ? "all" : "pending_verification";
-            applyFilters(1);
+        {
+            key: "cash",
+            label: "Cash Transactions",
+            value: formatKES(summary.value.cash_amount),
+            delta: buildPeriodDelta(summary.value.cash_amount, prev?.cash_amount, { type: "money" }),
+            note: `${summary.value.cash_count} transaction${summary.value.cash_count === 1 ? "" : "s"}`,
+            icon: "ri:money-dollar-circle-line",
+            color: "#f59e0b",
+            clickable: true,
+            onClick: () => {
+                paymentMethodFilter.value = paymentMethodFilter.value === "cash" ? "all" : "cash";
+                applyFilters(1);
+            },
         },
-    },
-]);
+        {
+            key: "mpesa",
+            label: "M-PESA Transactions",
+            value: formatKES(summary.value.mpesa_amount),
+            delta: buildPeriodDelta(summary.value.mpesa_amount, prev?.mpesa_amount, { type: "money" }),
+            note: summary.value.other_amount > 0
+                ? `${summary.value.mpesa_count} M-PESA · Other ${formatKES(summary.value.other_amount)}`
+                : `${summary.value.mpesa_count} transaction${summary.value.mpesa_count === 1 ? "" : "s"}`,
+            icon: "ri:smartphone-line",
+            color: "#10b981",
+            clickable: true,
+            onClick: () => {
+                paymentMethodFilter.value = paymentMethodFilter.value === "mpesa" ? "all" : "mpesa";
+                applyFilters(1);
+            },
+        },
+        {
+            key: "pending",
+            label: "Awaiting Confirmation",
+            value: summary.value.pending_verification_count.toLocaleString(),
+            delta: buildPeriodDelta(summary.value.pending_verification_count, prev?.pending_verification_count, { type: "count", invertTone: true }),
+            // Cash needs no confirmation (checked at shift close), so "nothing waiting" is the honest all-clear
+            note: summary.value.flagged_count > 0
+                ? `${summary.value.flagged_count} flagged · Click to review`
+                : summary.value.pending_verification_count > 0
+                    ? "M-PESA / bank not yet confirmed"
+                    : "Nothing waiting to be confirmed",
+            icon: summary.value.pending_verification_count > 0 ? "ri:error-warning-line" : "ri:verified-badge-fill",
+            color: summary.value.pending_verification_count > 0 ? "#ef4444" : "#10b981",
+            clickable: true,
+            onClick: () => {
+                paymentStatusFilter.value = paymentStatusFilter.value === "pending_verification" ? "all" : "pending_verification";
+                applyFilters(1);
+            },
+        },
+    ];
+});
 
 // Filters — shared DateRangePicker defaults to last 30 days
 const searchQuery = ref("");
@@ -1278,6 +1366,8 @@ async function fetchReceipts(targetPage = 1) {
                 total_receipts: Number(meta.summary.total_receipts || 0),
                 total_sales_value: Number(meta.summary.total_sales_value || 0),
                 total_paid_amount: Number(meta.summary.total_paid_amount || 0),
+                items_sold: Number(meta.summary.items_sold || 0),
+                items_lines_count: Number(meta.summary.items_lines_count || 0),
                 cash_amount: Number(meta.summary.cash_amount || 0),
                 cash_count: Number(meta.summary.cash_count || 0),
                 mpesa_amount: Number(meta.summary.mpesa_amount || 0),
@@ -1287,6 +1377,7 @@ async function fetchReceipts(targetPage = 1) {
                 split_count: Number(meta.summary.split_count || 0),
                 pending_verification_count: Number(meta.summary.pending_verification_count || 0),
                 flagged_count: Number(meta.summary.flagged_count || 0),
+                previous_period: meta.summary.previous_period || null,
             };
         }
         if (Array.isArray(meta.cashiers)) {

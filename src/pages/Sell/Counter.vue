@@ -38,7 +38,7 @@
       <div class="col-12 col-lg-8">
         <!-- Top Page Tabs Navigation (Products | Open Tabs) + Prominent Active Cart Counter to the left of Cart -->
         <div class="d-flex align-items-end justify-content-between gap-3 flex-wrap border-bottom mb-3">
-          <nav class="page-tabs border-bottom-0 mb-0" role="tablist" aria-label="Counter selling sections">
+          <nav v-tab-ink class="page-tabs border-bottom-0 mb-0" role="tablist" aria-label="Counter selling sections">
             <button
               type="button"
               class="page-tab"
@@ -896,8 +896,16 @@
                         <h5 class="text-capitalize text-truncate mb-0 font-size-14 fw-semibold text-dark" :title="product.name">
                           {{ product.name || "Unknown" }}
                         </h5>
-                        <p class="mb-2">
-                          <small class="text-muted">{{ product.size_label || product.sku || product.barcode || '' }}</small>
+                        <p class="mb-2 d-flex align-items-center justify-content-between gap-1">
+                          <small class="text-muted text-truncate">{{ product.size_label || product.sku || product.barcode || '' }}</small>
+                          <span
+                            v-if="product.needs_provider"
+                            class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1 flex-shrink-0"
+                            :style="productTagStyle(PRODUCT_TAG_TONES.blue)"
+                          >
+                            <Icon icon="ri:user-star-line" class="font-size-11" />
+                            <span>Pick provider</span>
+                          </span>
                         </p>
                         <div class="d-flex gap-1 align-items-center justify-content-between">
                           <div>
@@ -906,7 +914,13 @@
                             </h5>
                           </div>
                           <span class="text-end font-size-11 text-nowrap">
-                            <span :class="product.stock_on_hand > 0 ? 'text-muted' : 'text-danger fw-semibold'">
+                            <span
+                              v-if="product.type === 'service' || product.track_stock === false"
+                              class="text-muted"
+                            >
+                              Service
+                            </span>
+                            <span v-else :class="product.stock_on_hand > 0 ? 'text-muted' : 'text-danger fw-semibold'">
                               {{ product.stock_on_hand > 0 ? `${product.stock_on_hand - cartStore.getItemQuantity(product.id)} In stock` : 'Out of stock' }}
                             </span>
                           </span>
@@ -938,13 +952,30 @@
                           </div>
                         </td>
                         <td>
-                          <strong class="text-dark">{{ product.name }}</strong>
+                          <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <strong class="text-dark">{{ product.name }}</strong>
+                            <span
+                              v-if="product.needs_provider"
+                              class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1"
+                              :style="productTagStyle(PRODUCT_TAG_TONES.blue)"
+                            >
+                              <Icon icon="ri:user-star-line" class="font-size-11" />
+                              <span>Pick provider</span>
+                            </span>
+                          </div>
                         </td>
                         <td class="text-muted font-monospace font-size-12">
                           {{ product.sku || product.barcode || '-' }}
                         </td>
                         <td>
                           <span
+                            v-if="product.type === 'service' || product.track_stock === false"
+                            class="badge font-size-11 bg-light text-muted border"
+                          >
+                            Service
+                          </span>
+                          <span
+                            v-else
                             class="badge font-size-11"
                             :class="product.stock_on_hand > 0 ? 'bg-light text-muted border' : 'bg-danger text-white'"
                           >
@@ -1118,8 +1149,8 @@
                     <tr
                       class="verticle-align-middle"
                       v-for="(cartItem, index) in cartStore.items"
-                      :key="cartItem.id"
-                      :data-cart-item-id="cartItem.id"
+                      :key="cartItem.line_key || cartItem.id"
+                      :data-cart-item-id="cartItem.line_key || cartItem.id"
                     >
                       <th class="verticle-align-middle pl-0 d-none" style="width: 10px;">{{ index + 1 }}.</th>
                       <th class="verticle-align-middle d-flex gap-2 align-items-center pl-0">
@@ -1159,6 +1190,45 @@
                             </button>
                           </div>
                           <div
+                            v-if="cartItem.product?.needs_provider || (cartItem.providers && cartItem.providers.length > 0)"
+                            class="mt-1 d-flex flex-wrap align-items-center gap-1"
+                          >
+                            <button
+                              type="button"
+                              class="badge cursor-pointer d-inline-flex align-items-center gap-1 font-size-11 fw-semibold rounded-pill px-2 py-1"
+                              :style="productTagStyle(cartItem.providers && cartItem.providers.length > 0 ? PRODUCT_TAG_TONES.blue : PRODUCT_TAG_TONES.amber)"
+                              :title="cartItem.providers && cartItem.providers.length > 0 ? 'Change service provider' : 'Select who performed this service'"
+                              @click.stop="openProviderModalForCartItem(cartItem)"
+                            >
+                              <template v-if="cartItem.providers && cartItem.providers.length > 0">
+                                <span class="d-inline-flex align-items-center flex-shrink-0">
+                                  <template v-for="(prov, pIdx) in cartItem.providers.slice(0, 3)" :key="prov.worker_id">
+                                    <img
+                                      v-if="prov.profile_photo_url"
+                                      :src="prov.profile_photo_url"
+                                      :alt="prov.name"
+                                      class="rounded-circle object-fit-cover border border-white"
+                                      :style="{ width: '16px', height: '16px', marginLeft: pIdx > 0 ? '-5px' : '0' }"
+                                    />
+                                    <span
+                                      v-else
+                                      class="rounded-circle d-inline-flex align-items-center justify-content-center fw-bold text-white bg-primary border border-white"
+                                      :style="{ width: '16px', height: '16px', fontSize: '8px', marginLeft: pIdx > 0 ? '-5px' : '0' }"
+                                    >
+                                      {{ providerInitials(prov.name) }}
+                                    </span>
+                                  </template>
+                                </span>
+                                <span class="text-truncate" style="max-width: 150px;">{{ formatCartProvidersLabel(cartItem.providers) }}</span>
+                                <Icon icon="ri:pencil-line" class="font-size-11 opacity-75 flex-shrink-0" />
+                              </template>
+                              <template v-else>
+                                <Icon icon="ri:user-add-line" class="font-size-12 flex-shrink-0" />
+                                <span>Assign provider</span>
+                              </template>
+                            </button>
+                          </div>
+                          <div
                             v-if="Number(cartItem.discount_amount) > 0"
                             class="font-size-10 text-success mt-1 text-truncate"
                             style="max-width: 190px;"
@@ -1171,7 +1241,7 @@
                       <td class="verticle-align-middle">
                         <div class="d-flex align-items-center p-0 gap-2">
                           <span
-                            @click="cartStore.decreaseQty(cartItem.id)"
+                            @click="cartStore.decreaseQty(cartItem.line_key || cartItem.id)"
                             class="waves-effect p-2 cursor-pointer"
                             :class="{ 'qty-locked': cartStore.isEditingTab && Number(cartItem.originalQty || 0) > 0 && cartItem.quantity <= Number(cartItem.originalQty || 0) }"
                             :title="cartStore.isEditingTab && Number(cartItem.originalQty || 0) > 0 && cartItem.quantity <= Number(cartItem.originalQty || 0) ? 'Cannot reduce original tab items' : 'Decrease quantity'"
@@ -1180,7 +1250,7 @@
                           </span>
                           <span class="">{{ cartItem.quantity }}</span>
                           <span
-                            @click="cartStore.increaseQty(cartItem.id)"
+                            @click="cartStore.increaseQty(cartItem.line_key || cartItem.id)"
                             class="waves-effect p-2 cursor-pointer"
                           >
                             <i class="mdi mdi-plus cursor-pointer fs-6"></i>
@@ -1204,7 +1274,7 @@
                             v-if="!(cartStore.isEditingTab && Number(cartItem.originalQty || 0) > 0)"
                             title="Remove item from cart"
                             class="waves-effect px-2 align-items-center py-0 d-flex justify-content-center cursor-pointer"
-                            @click="cartStore.removeItem(cartItem.id)"
+                            @click="cartStore.removeItem(cartItem.line_key || cartItem.id)"
                           >
                             <i class="dripicons-cross text-danger cursor-pointer fs-5 p-0 d-flex"></i>
                           </span>
@@ -1258,7 +1328,7 @@
                         </th>
                       </tr>
                       <tr v-if="cartStore.taxAmount > 0" class="border-success">
-                        <td class="py-1">Tax</td>
+                        <td class="py-1">VAT (Incl.)</td>
                         <th class="text-right py-1">
                           {{ formatMoney(cartStore.taxAmount) }}
                         </th>
@@ -1362,6 +1432,15 @@
       @close="closeItemDiscountModal"
       @applied="onItemDiscountApplied"
       @removed="onItemDiscountRemoved"
+    />
+
+    <ServiceProviderModal
+      :visible="showProviderModal"
+      :product="providerModalProduct"
+      :editing-item="providerModalEditingItem"
+      :branch-id="activeBranchId"
+      @close="closeProviderModal"
+      @confirm="onProviderConfirmed"
     />
 
     <ReceiptModal
@@ -1747,6 +1826,8 @@ import ReceiptModal from './components/ReceiptModal.vue';
 import SaveTabAside from './components/SaveTabAside.vue';
 import SellingAside from './components/SellingAside.vue';
 import ItemDiscountModal from './components/ItemDiscountModal.vue';
+import ServiceProviderModal from './components/ServiceProviderModal.vue';
+import { PRODUCT_TAG_TONES, productTagStyle } from '@/pages/Products/helpers/productMeta';
 import TabDetailsModal from './components/TabDetailsModal.vue';
 import SplitTabModal from './components/SplitTabModal.vue';
 import HeaderAlertBanner from '@/components/HeaderAlertBanner.vue';
@@ -2520,16 +2601,22 @@ const fetchProducts = async () => {
   isLoadingProducts.value = true;
   try {
     const branchId = activeBranchId.value;
-    const params = { per_page: 100 };
-    if (branchId) params.branch_id = branchId;
-    const res = await productsApi.list(params);
+    let res;
+    try {
+      res = await productsApi.counterCatalogue(branchId ? { branch_id: branchId } : {});
+    } catch {
+      const params = { per_page: 100, is_active: 1, for_sale: 1 };
+      if (branchId) params.branch_id = branchId;
+      res = await productsApi.list(params);
+    }
     const data = res.data?.data || res.data || [];
     products.value = data.map((p) => {
-      const stock = Number(p.stock_on_hand ?? p.branch_stock ?? p.total_stock ?? p.stockLevel ?? 0);
+      const stock = Number(p.stock ?? p.stock_on_hand ?? p.branch_stock ?? p.total_stock ?? p.stockLevel ?? 0);
+      const price = Number(p.price ?? p.selling_price ?? p.sellingPrice ?? 0);
       return {
         ...p,
         name: p.name || p.productname,
-        selling_price: Number(p.selling_price || p.sellingPrice || 0),
+        selling_price: price,
         stock_on_hand: stock,
         stockLevel: stock,
         size_label: p.size_label || p.unit || '',
@@ -2586,41 +2673,135 @@ watch(
   (nextLen, prevLen) => {
     if (nextLen > prevLen) {
       const last = cartStore.items[cartStore.items.length - 1];
-      scrollCartToItem(last?.id);
+      scrollCartToItem(last?.line_key || last?.id);
     }
   }
 );
 
+const showProviderModal = ref(false);
+const providerModalProduct = ref(null);
+const providerModalEditingKey = ref(null);
+const pendingCheckoutAfterProvider = ref(false);
+
+const providerModalEditingItem = computed(() =>
+  providerModalEditingKey.value
+    ? cartStore.findLine(providerModalEditingKey.value)
+    : null
+);
+
+function providerInitials(name) {
+  const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+}
+
+function formatCartProvidersLabel(providers = []) {
+  if (!Array.isArray(providers) || providers.length === 0) return 'Assign provider';
+  if (providers.length === 1) return providers[0].name || 'Provider';
+  return providers
+    .map((p) => {
+      const pct = p.share != null ? ` ${Math.round(Number(p.share) * 100)}%` : '';
+      return `${p.name}${pct}`;
+    })
+    .join(' + ');
+}
+
+function openProviderModalForProduct(product) {
+  providerModalEditingKey.value = null;
+  providerModalProduct.value = product;
+  showProviderModal.value = true;
+}
+
+function openProviderModalForCartItem(cartItem) {
+  providerModalEditingKey.value = cartItem.line_key || cartItem.id;
+  providerModalProduct.value = cartItem.product || {
+    id: cartItem.id,
+    name: 'Service',
+    selling_price: cartItem.unit_price,
+    needs_provider: true,
+  };
+  showProviderModal.value = true;
+}
+
+function closeProviderModal() {
+  showProviderModal.value = false;
+  providerModalProduct.value = null;
+  providerModalEditingKey.value = null;
+  pendingCheckoutAfterProvider.value = false;
+}
+
+function onProviderConfirmed(payload) {
+  const resumeCheckout = pendingCheckoutAfterProvider.value;
+  pendingCheckoutAfterProvider.value = false;
+  let focusKey = null;
+
+  if (providerModalEditingKey.value) {
+    const existingLine = cartStore.findLine(providerModalEditingKey.value);
+    if (payload.mode === 'split') {
+      focusKey = cartStore.setItemProviders(providerModalEditingKey.value, payload.providers);
+    } else if (existingLine && Array.isArray(payload.entries) && payload.entries.length > 0) {
+      const [first, ...rest] = payload.entries;
+      focusKey = cartStore.setItemProviders(providerModalEditingKey.value, [first.provider]);
+      if (!cartStore.activeTabId || first.quantity >= Number(existingLine.originalQty || 0)) {
+        cartStore.setQuantity(focusKey, first.quantity);
+      }
+      const baseProd = existingLine.product || providerModalProduct.value;
+      for (const extra of rest) {
+        focusKey = cartStore.addItem(baseProd, extra.quantity, [extra.provider]);
+      }
+    }
+  } else if (providerModalProduct.value) {
+    if (payload.mode === 'split') {
+      focusKey = cartStore.addItem(providerModalProduct.value, 1, payload.providers);
+    } else if (Array.isArray(payload.entries)) {
+      for (const entry of payload.entries) {
+        focusKey = cartStore.addItem(providerModalProduct.value, entry.quantity, [entry.provider]);
+      }
+    }
+  }
+
+  closeProviderModal();
+  if (focusKey) scrollCartToItem(focusKey);
+  if (resumeCheckout) {
+    handleProceedToCheckout();
+  }
+}
+
 const handleProductClick = (product) => {
-  cartStore.addItem(product, 1);
-  scrollCartToItem(product.id);
+  if (product?.needs_provider) {
+    openProviderModalForProduct(product);
+    return;
+  }
+  const key = cartStore.addItem(product, 1);
+  scrollCartToItem(key);
 };
 
 // Item-level Discount & OTP Approval Modal
 const showItemDiscountModal = ref(false);
-const discountTargetItemId = ref(null);
+const discountTargetLineKey = ref(null);
 const discountTargetItem = computed(() =>
-  cartStore.items.find((i) => i.id === discountTargetItemId.value) || null
+  cartStore.items.find((i) => (i.line_key || i.id) === discountTargetLineKey.value) || null
 );
 
 function openItemDiscountModal(cartItem) {
-  discountTargetItemId.value = cartItem.id;
+  discountTargetLineKey.value = cartItem.line_key || cartItem.id;
   showItemDiscountModal.value = true;
 }
 
 function closeItemDiscountModal() {
   showItemDiscountModal.value = false;
-  discountTargetItemId.value = null;
+  discountTargetLineKey.value = null;
 }
 
 function onItemDiscountApplied(payload) {
-  cartStore.setItemDiscount(payload.productId, payload);
+  cartStore.setItemDiscount(discountTargetLineKey.value || payload.productId, payload);
   closeItemDiscountModal();
   showToast('Discount Applied', payload.message || 'Item discount applied successfully.');
 }
 
 function onItemDiscountRemoved(productId) {
-  cartStore.clearItemDiscount(productId);
+  cartStore.clearItemDiscount(discountTargetLineKey.value || productId);
   closeItemDiscountModal();
   showToast('Discount Removed', 'Item restored to regular price.');
 }
@@ -2781,6 +2962,15 @@ const handleDirectJoinShift = async () => {
 };
 
 const handleProceedToCheckout = async () => {
+  const missingProviderLine = cartStore.items.find(
+    (item) => item.product?.needs_provider && (!Array.isArray(item.providers) || item.providers.length === 0)
+  );
+  if (missingProviderLine) {
+    pendingCheckoutAfterProvider.value = true;
+    openProviderModalForCartItem(missingProviderLine);
+    return;
+  }
+
   if (!shiftStore.isOnDuty) {
     if (shiftStore.hasActiveShift && !shiftStore.isJoined) {
       isJoiningShift.value = true;

@@ -101,15 +101,15 @@
           <div class="px-3 py-2 d-flex flex-column gap-1 font-size-12">
             <div class="d-flex justify-content-between text-muted py-1 checkout-summary-row">
               <span>Subtotal</span>
-              <span class="fw-semibold text-dark tabular-nums">{{ formatMoney(subtotal) }}</span>
+              <span class="fw-semibold text-dark tabular-nums">{{ formatMoney(displaySubtotal) }}</span>
             </div>
             <div v-if="totalDiscounts > 0" class="d-flex justify-content-between text-success py-1 checkout-summary-row">
               <span>Discounts</span>
               <span class="fw-semibold tabular-nums">-{{ formatMoney(totalDiscounts) }}</span>
             </div>
-            <div v-if="taxAmount > 0" class="d-flex justify-content-between text-muted py-1 checkout-summary-row">
-              <span>Tax</span>
-              <span class="fw-semibold text-dark tabular-nums">{{ formatMoney(taxAmount) }}</span>
+            <div v-if="displayTaxAmount > 0" class="d-flex justify-content-between text-muted py-1 checkout-summary-row">
+              <span>VAT (Incl.)</span>
+              <span class="fw-semibold text-dark tabular-nums">{{ formatMoney(displayTaxAmount) }}</span>
             </div>
             <div
               v-if="activeOrderTypeOption.usesDelivery && Number(deliveryFeeInput) > 0"
@@ -1322,19 +1322,51 @@ const onDeliveryLocationCleared = () => {
   deliveryEstimateLoading.value = false;
 };
 
-// Totals Calculation
+// Totals Calculation (prefers authoritative server quote when available for non-tab carts without discounts)
+const serverQuote = ref(null);
 const itemDiscountsTotal = computed(() =>
   props.cartItems.reduce((sum, item) => sum + Number(item.discount_amount || 0), 0)
 );
 const totalDiscounts = computed(
   () => Math.round((itemDiscountsTotal.value + Number(props.discountAmount || 0)) * 100) / 100
 );
+const useServerQuote = computed(
+  () => Boolean(serverQuote.value) && !props.tabId && !(props.tabIds?.length) && totalDiscounts.value <= 0
+);
+const displaySubtotal = computed(() =>
+  useServerQuote.value ? Number(serverQuote.value.subtotal ?? props.subtotal) : props.subtotal
+);
+const displayTaxAmount = computed(() =>
+  useServerQuote.value ? Number(serverQuote.value.tax_amount ?? props.taxAmount) : props.taxAmount
+);
 const effectiveTotal = computed(() => {
-  const base = props.subtotal - totalDiscounts.value + props.taxAmount;
+  const base = displaySubtotal.value - totalDiscounts.value;
   const delivery = selectedFulfilment.value === "delivery" ? Number(deliveryFeeInput.value) || 0 : 0;
   const priorPaid = Math.max(0, Number(props.alreadyPaid) || 0);
   return Math.max(0, Math.round((base + delivery - priorPaid) * 100) / 100);
 });
+
+async function refreshServerQuote() {
+  if (props.tabId || props.tabIds?.length || !props.cartItems.length || totalDiscounts.value > 0) {
+    serverQuote.value = null;
+    return;
+  }
+  try {
+    const res = await salesApi.quote({
+      branch_id: activeBranchId.value || null,
+      items: props.cartItems.map((item) => ({
+        product_id: String(item.id),
+        pack_id: item.pack_id ?? null,
+        quantity: Number(item.quantity || 1),
+      })),
+    });
+    if (res.data?.totals) {
+      serverQuote.value = res.data.totals;
+    }
+  } catch {
+    serverQuote.value = null;
+  }
+}
 
 // Dynamic Payment Methods (strictly from business configuration)
 const selectedMethodId = ref(null);
@@ -1697,12 +1729,25 @@ const handleCompleteSale = async () => {
   isSubmitting.value = true;
   try {
     const items = props.cartItems.map((item) => ({
-      product_id: item.id,
+      product_id: String(item.id),
+      pack_id: item.pack_id ?? null,
       quantity: item.quantity,
       unit_price: item.unit_price,
       tax_rate: item.tax_rate || 0,
       discount_amount: Number(item.discount_amount || 0),
+      discount_type: item.discount_type || null,
+      discount_value: item.discount_value || null,
+      discount_reason: item.discount_reason || null,
+      discount_approval_token: item.discount_approval_token || null,
       notes: item.notes || null,
+      ...(Array.isArray(item.providers) && item.providers.length > 0
+        ? {
+            providers: item.providers.map((p) => ({
+              worker_id: String(p.worker_id),
+              ...(p.share != null ? { share: Number(p.share) } : {}),
+            })),
+          }
+        : {}),
     }));
 
     let payments = [];
@@ -1753,6 +1798,8 @@ const handleCompleteSale = async () => {
       delivery_address: selectedFulfilment.value === "delivery" ? deliveryAddress.value.trim() || null : null,
       delivery_fee: selectedFulfilment.value === "delivery" ? Number(deliveryFeeInput.value) || 0 : 0,
       discount_amount: Number(props.discountAmount || 0),
+      bill_discount_type: Number(props.discountAmount || 0) > 0 ? "fixed" : null,
+      bill_discount_value: Number(props.discountAmount || 0) > 0 ? Number(props.discountAmount) : null,
       idempotency_key: idempotencyKey.value,
       notes: saleNotes.value.trim() || null,
       items,
@@ -1845,7 +1892,9 @@ function handleOffcanvasShow() {
   syncAsideWidthToCart();
   regenerateIdempotencyKey();
   fetchPaymentMethods();
+  serverQuote.value = null;
   cashTendered.value = effectiveTotal.value;
+  refreshServerQuote();
   if (activeOrderTypeOption.value.usesDelivery) {
     ensureRidersLoaded();
   }

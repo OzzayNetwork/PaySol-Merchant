@@ -13,13 +13,68 @@ export const SEARCH_MODULES = [
     {
         key: 'products',
         label: 'Products & Prices',
-        note: 'Items, packs and barcodes in this shop',
+        note: 'Items, families, packs and barcodes in this shop',
         icon: 'ri:price-tag-3-line',
         tint: '#E3F5EC',
         fg: '#1E7F45',
         perm: 'products',
         roles: ['owner', 'manager', 'cashier', 'waiter'],
         action: 'Open product',
+    },
+    {
+        key: 'receipts',
+        label: 'Receipts & Sales',
+        note: 'Past orders, receipt numbers and M-Pesa references',
+        icon: 'ri:bill-line',
+        tint: '#E8F0FE',
+        fg: '#2164F3',
+        perm: 'receipts',
+        roles: ['owner', 'manager', 'cashier', 'waiter'],
+        action: 'Open receipt',
+    },
+    {
+        key: 'tabs',
+        label: 'Open Tabs & Bills',
+        note: 'Active and settled table bills and customer tabs',
+        icon: 'ri:file-list-3-line',
+        tint: '#FFF4E5',
+        fg: '#B45309',
+        perm: 'tabs',
+        roles: ['owner', 'manager', 'cashier', 'waiter'],
+        action: 'Open tab',
+    },
+    {
+        key: 'customers',
+        label: 'Customers',
+        note: 'Customer profiles, phones, KRA PINs and loyalty points',
+        icon: 'ri:user-heart-line',
+        tint: '#FCE8F3',
+        fg: '#BE185D',
+        perm: 'customers',
+        roles: ['owner', 'manager', 'cashier', 'waiter'],
+        action: 'View receipts',
+    },
+    {
+        key: 'suppliers',
+        label: 'Suppliers',
+        note: 'Vendors, contacts, phones and payment terms',
+        icon: 'ri:truck-line',
+        tint: '#E6F6F9',
+        fg: '#0B8FA8',
+        perm: 'suppliers',
+        roles: ['owner', 'manager'],
+        action: 'Open supplier',
+    },
+    {
+        key: 'branches',
+        label: 'Branches',
+        note: 'Physical shops, outlets and branch addresses',
+        icon: 'ri:store-2-line',
+        tint: '#F1F5F9',
+        fg: '#334155',
+        perm: 'branches',
+        roles: ['owner', 'manager'],
+        action: 'Open branch',
     },
     {
         key: 'staff',
@@ -37,8 +92,8 @@ export const SEARCH_MODULES = [
         label: 'Activity Log',
         note: 'Audit events and timeline in this business',
         icon: 'ri:history-line',
-        tint: '#E8F0FE',
-        fg: '#2164F3',
+        tint: '#EEF2FF',
+        fg: '#4338CA',
         perm: 'activity',
         roles: ['owner', 'manager'],
         action: 'Open activity',
@@ -60,7 +115,17 @@ export function modulesFor(role = 'waiter') {
 export function resultLink(row) {
     switch (row.category) {
         case 'products':
-            return { path: '/products', query: { q: row.title || row.meta?.barcode || undefined } };
+            return { path: '/products', query: { open: row.id } };
+        case 'receipts':
+            return { path: '/sell/receipts', query: { search: row.meta?.order_number || row.title || undefined } };
+        case 'tabs':
+            return { path: '/sell/tabs', query: { search: row.meta?.tab_number || row.title || undefined } };
+        case 'customers':
+            return { path: '/sell/receipts', query: { search: row.meta?.phone || row.title || undefined } };
+        case 'suppliers':
+            return { path: '/suppliers', query: { search: row.title || undefined } };
+        case 'branches':
+            return '/branches';
         case 'staff':
             return `/staff/${row.id}`;
         case 'activity':
@@ -76,6 +141,11 @@ export function resultLink(row) {
 export function listLink(category) {
     switch (category) {
         case 'products': return '/products';
+        case 'receipts': return '/sell/receipts';
+        case 'tabs': return '/sell/tabs';
+        case 'customers': return '/sell/receipts';
+        case 'suppliers': return '/suppliers';
+        case 'branches': return '/branches';
         case 'staff': return '/staff';
         case 'activity': return '/activity-log';
         default: return '/';
@@ -110,10 +180,20 @@ export const MATCHED_FIELD_LABELS = {
     barcode: 'Barcode',
     sku: 'SKU',
     brand: 'Brand',
+    group_key: 'Product family',
     name: 'Name',
     phone: 'Phone',
     email: 'Email',
     role: 'Role',
+    order_number: 'Receipt #',
+    external_reference: 'Payment ref',
+    tab_number: 'Tab #',
+    customer: 'Customer',
+    table: 'Table',
+    tax_pin: 'KRA PIN',
+    contact_person: 'Contact',
+    address: 'Address',
+    premises: 'Premises',
     activity: 'Activity',
     description: 'Description',
 };
@@ -138,6 +218,16 @@ export function initials(row) {
 export function detectQuery(q = '') {
     const s = String(q).trim();
     if (!s) return null;
+
+    // Receipt / order number (e.g. ORD-20261127-0002)
+    if (/^ORD-/i.test(s)) {
+        return { category: 'receipts', label: 'a receipt number' };
+    }
+
+    // Tab number (e.g. TAB-...)
+    if (/^TAB-/i.test(s)) {
+        return { category: 'tabs', label: 'a tab number' };
+    }
 
     // Barcode: numeric, 8 to 14 digits
     if (/^\d{8,14}$/.test(s)) {

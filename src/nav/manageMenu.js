@@ -101,8 +101,17 @@ export default [
     ],
   },
 
-  // Suppliers (18 Nov 2026): vendor directory, delivery history, contact, payment terms
-  { label: 'Suppliers', to: '/suppliers', icon: 'ri:truck-line', iconActive: 'ri:truck-fill', roles: MANAGERS, otherLinks: ['/suppliers'] },
+  // Suppliers (18 Nov 2026): vendor directory, delivery history, contact, payment terms & price comparison
+  {
+    label: 'Suppliers',
+    icon: 'ri:truck-line',
+    iconActive: 'ri:truck-fill',
+    roles: MANAGERS,
+    children: [
+      { label: 'All Suppliers', to: '/suppliers', roles: MANAGERS },
+      { label: 'Supplier Prices', to: '/suppliers/prices', roles: MANAGERS },
+    ],
+  },
 
   // ── People ──────────────────────────────────────────────────────────────
 

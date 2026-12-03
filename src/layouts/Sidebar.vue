@@ -137,9 +137,10 @@
             </div>
         </div>
 
-        <div data-simplebar class="sidebar-menu-scroll">
+        <div class="sidebar-scroll-slot">
+            <div data-simplebar class="h-100">
 
-            <!--- Sidemenu -->
+                <!--- Sidemenu -->
 
             <div id="sidebar-menu">
 
@@ -271,6 +272,44 @@
 
             <!-- Sidebar -->
 
+            </div>
+        </div>
+
+        <!-- Sidebar Light / Dark Mode Toggle -->
+        <div class="sidebar-theme-footer">
+            <div class="sidebar-theme-segmented" role="group" aria-label="Sidebar mode">
+                <button
+                    type="button"
+                    class="sidebar-theme-option"
+                    :class="{ 'is-active': sidebarTheme === 'light' }"
+                    :aria-pressed="sidebarTheme === 'light'"
+                    title="Light sidebar"
+                    @click="setSidebarTheme('light')"
+                >
+                    <Icon :icon="sidebarTheme === 'light' ? 'ri:sun-fill' : 'ri:sun-line'" class="fs-6" />
+                    <span>Light</span>
+                </button>
+                <button
+                    type="button"
+                    class="sidebar-theme-option"
+                    :class="{ 'is-active': sidebarTheme === 'dark' }"
+                    :aria-pressed="sidebarTheme === 'dark'"
+                    title="Dark sidebar"
+                    @click="setSidebarTheme('dark')"
+                >
+                    <Icon :icon="sidebarTheme === 'dark' ? 'ri:moon-fill' : 'ri:moon-line'" class="fs-6" />
+                    <span>Dark</span>
+                </button>
+            </div>
+            <button
+                type="button"
+                class="sidebar-theme-compact"
+                :title="sidebarTheme === 'dark' ? 'Switch to light sidebar' : 'Switch to dark sidebar'"
+                :aria-label="sidebarTheme === 'dark' ? 'Switch to light sidebar' : 'Switch to dark sidebar'"
+                @click="setSidebarTheme(sidebarTheme === 'dark' ? 'light' : 'dark')"
+            >
+                <Icon :icon="sidebarTheme === 'dark' ? 'ri:sun-line' : 'ri:moon-line'" class="fs-5" />
+            </button>
         </div>
 
     </div>
@@ -365,6 +404,7 @@ import { useAuthStore } from '@/stores/auth';
 import authApi from '@/api/auth';
 import { useSessionStart } from '@/composables/useSessionStart';
 import manageMenu from '@/nav/manageMenu';
+import { applySidebarTheme, getSavedSidebarTheme } from '@/utils/sidebarTheme';
 
 // ------------------------------------------------------------
 // State
@@ -374,6 +414,11 @@ const authStore = useAuthStore();
 const route = useRoute();
 const router = useRouter();
 const { startSession } = useSessionStart();
+
+const sidebarTheme = ref(getSavedSidebarTheme());
+function setSidebarTheme(mode) {
+    sidebarTheme.value = applySidebarTheme(mode);
+}
 
 const currentPath = computed(() => route.path);
 

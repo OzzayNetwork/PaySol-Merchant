@@ -369,6 +369,11 @@ const destinations = computed(() => (category.value === 'all' && q.value.length 
 // Server answer data
 const permissions = computed(() => allAnswer.value?.permissions || {
     products: true,
+    receipts: true,
+    tabs: true,
+    customers: true,
+    suppliers: isManager.value,
+    branches: isManager.value,
     staff: isManager.value,
     activity: isManager.value,
 });

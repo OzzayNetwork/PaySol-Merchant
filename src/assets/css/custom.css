@@ -4255,6 +4255,7 @@ tr.record-focused > td:first-child { box-shadow: inset 3px 0 0 var(--bs-primary)
    Used by the global search results and the Messaging pages.
    -------------------------------------------------------------------------- */
 .page-tabs {
+    position: relative;
     display: flex;
     gap: 26px;
     overflow-x: auto;
@@ -4263,6 +4264,7 @@ tr.record-focused > td:first-child { box-shadow: inset 3px 0 0 var(--bs-primary)
 }
 
 .page-tab {
+    position: relative;
     height: 46px;
     padding: 0 2px;
     display: flex;
@@ -4276,10 +4278,55 @@ tr.record-focused > td:first-child { box-shadow: inset 3px 0 0 var(--bs-primary)
     font-size: 13.5px;
     white-space: nowrap;
     text-decoration: none;
+    transition: color 0.2s ease, border-color 0.2s ease;
 }
 
 .page-tab:hover { color: var(--bs-primary); }
 .page-tab.active { color: var(--bs-primary); font-weight: 600; border-bottom-color: var(--bs-primary); }
+
+/* Sliding ink bar for animated page-tabs, nav-tabs-custom, and modal/drawer underline tabs */
+.page-tabs.has-ink .page-tab.active,
+.has-ink .rcp-nav-tab.is-active,
+.has-ink .sup-nav-tab.is-active {
+    border-bottom-color: transparent !important;
+}
+
+.nav-tabs-custom.has-ink .nav-item .nav-link::after {
+    display: none !important;
+}
+
+.page-tab-ink {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background-color: var(--bs-primary);
+    pointer-events: none;
+    opacity: 0;
+    will-change: transform, width;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+
+.page-tab-ink.is-instant {
+    transition: none !important;
+}
+
+/* Shared subtle fade+slide transition for tabbed panels */
+.tab-panel-fade-enter-active,
+.tab-panel-fade-leave-active {
+    transition: opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab-panel-fade-enter-from {
+    opacity: 0;
+    transform: translateY(6px);
+}
+
+.tab-panel-fade-leave-to {
+    opacity: 0;
+    transform: translateY(-4px);
+}
 
 .page-tab .count {
     min-width: 22px;
@@ -4293,10 +4340,19 @@ tr.record-focused > td:first-child { box-shadow: inset 3px 0 0 var(--bs-primary)
     font-weight: 600;
     background-color: #eff2f7;
     color: var(--bs-body-color);
+    transition: background-color 0.22s ease, color 0.22s ease, transform 0.2s ease;
 }
 
 .page-tab .count.is-zero { background-color: #f3f4f6; color: #adb5bd; }
 .page-tab.active .count { background-color: var(--bs-primary); color: #fff; }
+
+@media (prefers-reduced-motion: reduce) {
+    .page-tab,
+    .page-tab .count,
+    .page-tab-ink {
+        transition: none !important;
+    }
+}
 
 /* --------------------------------------------------------------------------
    19. TAG CHIPS — a label put on a person (Contacts), in the tag's colour
@@ -5533,8 +5589,188 @@ th.sortable:hover { opacity: .75; }
   line-height: 1;
 }
 
+.sidebar-scroll-slot {
+  flex: 1 1 0%;
+  min-height: 0;
+  position: relative;
+}
+
+body:not(.vertical-collpsed):not([data-sidebar-size="sm"]) .sidebar-scroll-slot > [data-simplebar] {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+}
+
 .sidebar-menu-scroll {
-  height: calc(100% - 72px);
+  height: 100%;
+}
+
+body .vertical-menu {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Sidebar Light / Dark Mode & Footer Toggle (3 Dec 2026) */
+.sidebar-theme-footer {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 1005;
+  padding: 10px 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: #121418;
+}
+
+.sidebar-theme-segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-theme-option {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.65);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sidebar-theme-option:hover {
+  color: #ffffff;
+}
+
+.sidebar-theme-option.is-active {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.sidebar-theme-compact {
+  display: none;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.85);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+body.vertical-collpsed .sidebar-theme-segmented,
+body[data-sidebar-size="sm"] .sidebar-theme-segmented {
+  display: none;
+}
+
+body.vertical-collpsed .sidebar-theme-compact,
+body[data-sidebar-size="sm"] .sidebar-theme-compact {
+  display: inline-flex;
+}
+
+/* Light Sidebar Theme Overrides */
+body[data-sidebar="light"] .navbar-brand-box {
+  background: #ffffff;
+  border-right: 1px solid #e2e8f0;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+body[data-sidebar="light"] .vertical-menu {
+  background: #ffffff;
+  border-right: 1px solid #e2e8f0;
+  box-shadow: none;
+}
+
+body[data-sidebar="light"] .sidebar-business-wrapper {
+  background: #ffffff;
+  border-bottom-color: #e2e8f0;
+}
+
+body[data-sidebar="light"] .sidebar-business-btn {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+body[data-sidebar="light"] .sidebar-business-btn:hover,
+body[data-sidebar="light"] .sidebar-business-btn:focus,
+body[data-sidebar="light"] .sidebar-business-wrapper.show .sidebar-business-btn {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+
+body[data-sidebar="light"] .sidebar-business-text .text-white {
+  color: #0f172a !important;
+}
+
+body[data-sidebar="light"] .sidebar-business-text .text-white-50 {
+  color: #64748b !important;
+}
+
+body[data-sidebar="light"] #sidebar-menu ul li a {
+  color: #334155;
+}
+
+body[data-sidebar="light"] #sidebar-menu ul li a:hover {
+  color: #0f172a;
+  background-color: #f8fafc;
+}
+
+body[data-sidebar="light"] #sidebar-menu .menu-title {
+  color: #64748b;
+}
+
+body[data-sidebar="light"] .mm-active .active,
+body[data-sidebar="light"] .mm-active .active i {
+  color: #1d4ed8 !important;
+  font-weight: 600;
+}
+
+body[data-sidebar="light"] .mm-active .active {
+  background-color: #eff6ff;
+  border-right: 2px solid #1d4ed8;
+}
+
+body[data-sidebar="light"] .sidebar-theme-footer {
+  background: #ffffff;
+  border-top-color: #e2e8f0;
+}
+
+body[data-sidebar="light"] .sidebar-theme-segmented {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+body[data-sidebar="light"] .sidebar-theme-option {
+  color: #475569;
+}
+
+body[data-sidebar="light"] .sidebar-theme-option:hover {
+  color: #0f172a;
+}
+
+body[data-sidebar="light"] .sidebar-theme-option.is-active {
+  background: #ffffff;
+  color: #0f172a;
+  border: 1px solid #cbd5e1;
+}
+
+body[data-sidebar="light"] .sidebar-theme-compact {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #334155;
 }
 
 /* Collapsed sidebar (body.vertical-collpsed or data-sidebar-size="sm") */
@@ -5649,3 +5885,185 @@ body[data-sidebar-size="sm"] .sidebar-business-dropdown-menu {
 .nav-tabs-scroll > .nav-item {
   flex-shrink: 0;
 }
+
+/* =====================================================================
+   Empty-state guidance card (27 Nov 2026)
+   Minimalist alabaster-and-white editorial layout (PaySolTipCard.vue):
+   centered eyebrow, two-tone display title (dark + muted), 3 tall white
+   cards with large centered muted icons, and centered CTA below.
+   ===================================================================== */
+.ps-empty-guide {
+  max-width: 860px;
+  margin: 0 auto;
+  border: 1px solid #eceef2;
+  border-radius: 16px;
+  background: #fafaf8;
+  overflow: hidden;
+  text-align: left;
+}
+
+.ps-empty-guide__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid #eceef2;
+  background: #ffffff;
+  color: #475569;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.ps-empty-guide__close:hover {
+  background: #f1f5f9;
+}
+
+.ps-empty-guide__mascot {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.ps-empty-guide__eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #475569;
+}
+
+.ps-empty-guide__title {
+  font-size: clamp(1.45rem, 2.6vw, 1.95rem);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+
+.ps-empty-guide__title-muted {
+  color: #a8aeb8;
+}
+
+.ps-empty-guide__desc {
+  max-width: 480px;
+  color: #5c6370;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.ps-empty-guide__card {
+  padding: 20px;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid #eef0f3;
+  min-height: 225px;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ps-empty-guide__card:hover {
+  border-color: #dde2e9;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 34, 58, 0.04);
+}
+
+.ps-empty-guide__glyph {
+  font-size: 64px;
+  line-height: 1;
+  color: #b8bec8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease;
+}
+
+.ps-empty-guide__card:hover .ps-empty-guide__glyph {
+  color: #2b3340;
+}
+
+/* =====================================================================
+   Group toggle (28 Nov 2026)
+   components/Data-tools/Group.Toggle.vue: a count and a chevron that
+   look like a small dropdown; opens a group of rows (a product family's
+   sizes on Products & Prices). Open = blue border, soft ring, chevron up.
+   ===================================================================== */
+.group-toggle {
+  height: 28px;
+  min-width: 48px;
+  padding: 0 4px 0 9px;
+  border: 1px solid #ced4da;
+  border-radius: 4px;
+  background: #fff;
+  color: #495057;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.03);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+}
+
+.group-toggle:hover { border-color: #adb5bd; }
+.group-toggle .mdi { font-size: 16px; color: #74788d; transition: transform 0.2s ease; }
+.group-toggle.is-open { border-color: var(--bs-primary); color: var(--bs-primary); box-shadow: 0 0 0 3px rgba(33, 100, 243, 0.15); }
+.group-toggle.is-open .mdi { transform: rotate(180deg); color: var(--bs-primary); }
+
+/* =====================================================================
+   Products & Prices list (28 Nov 2026)
+   The Showing bar's checkboxes and the rows of a family on the list.
+   ===================================================================== */
+.list-showing-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 12.5px;
+}
+
+.product-family-row > td { background-color: #fbfcfe; }
+.product-size-row .product-size-name { padding-left: 18px; }
+.product-num { width: 64px; color: #74788d; font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .group-toggle, .group-toggle .mdi { transition: none !important; }
+}
+
+/* Products & Prices stats cards (28 Nov 2026): the Open Tabs & Bills card, clickable; a card that
+   filters the list gets a blue ring while its filter is on; a card waiting for its API is faded. */
+.product-stat { cursor: pointer; transition: box-shadow 0.15s ease, transform 0.15s ease; }
+.product-stat:hover { box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08); }
+.product-stat:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: 2px; }
+.product-stat.is-active { box-shadow: inset 0 0 0 2px var(--bs-primary); }
+.product-stat.is-waiting { cursor: default; }
+.product-stat.is-waiting .tone-chip { opacity: 0.55; }
+@media (max-width: 575.98px) {
+  .product-stat .card-body { padding: 12px 14px; }
+  .product-stat h4 { font-size: 17px !important; }
+}
+/* Products & Prices "Create" menu: icon, name and a one-line hint per thing you can make */
+.create-menu { width: 300px; max-width: calc(100vw - 24px); }
+.create-menu .dropdown-item { padding: 8px 10px; white-space: normal; }
+.create-menu .dropdown-item:disabled { opacity: 0.6; }
+/* A long number (KSh 1,234,567) shrinks to fit its card instead of being cut off */
+.product-stat-value { font-size: clamp(15px, 1.35vw, 20px) !important; overflow: hidden; text-overflow: ellipsis; }
+/* "Customize cards" as a full-size page button (Products & Prices, 29 Nov 2026): undo the small
+   Overview summary look so it matches Create beside it; the menu still opens underneath. */
+.kpi-customizer.is-btn > summary {
+  padding: 0.47rem 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #343a40;
+  border: 1px solid #ced4da;
+  border-radius: 0.25rem;
+  background: #fff;
+}
+.kpi-customizer.is-btn > summary::after { display: none; }
+.kpi-customizer.is-btn[open] > summary { border-color: var(--bs-primary); color: var(--bs-primary); }
+.kpi-customizer.is-btn[open] > summary .mdi-chevron-down { transform: rotate(180deg); }
+.kpi-customizer.is-btn > summary .mdi-chevron-down { transition: transform 0.2s ease; }
