@@ -76,6 +76,17 @@ export const DOCUMENT_FONT_PAIRINGS = [
         character: "Precise and contemporary",
         googleUrl: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Space+Mono:wght@400;700&display=swap",
     },
+    {
+        id: "signature_script",
+        name: "Signature Script",
+        headingFont: "Yellowtail",
+        bodyFont: "Open Sans",
+        headingStack: "'Yellowtail', 'Brush Script MT', cursive",
+        bodyStack: "'Open Sans', 'Segoe UI', Arial, sans-serif",
+        isScript: true,
+        character: "Expressive brush script & crisp body",
+        googleUrl: "https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Yellowtail&display=swap",
+    },
 ];
 
 export const DOCUMENT_FONT_SCALES = {

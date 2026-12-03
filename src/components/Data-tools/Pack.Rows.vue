@@ -35,11 +35,20 @@
                 </div>
             </div>
 
-            <!-- Quick names, and what the pack works out to -->
+            <!-- Pack type: PaySol's + your own reference list; tapping one preselects its default count -->
             <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-                <button v-for="n in PACK_NAMES" :key="n" type="button" class="pack-chip" :class="{ 'is-on': p.name === n }"
-                    :disabled="disabled" @click="pickName(i, n)">{{ n }}</button>
+                <button v-for="t in refTypes" :key="t.key" type="button" class="pack-chip"
+                    :class="{ 'is-on': chosenType(p)?.key === t.key }"
+                    :title="`${t.name}: usually ${t.units}${t.source === 'own' ? ' (your type)' : ''}`"
+                    :disabled="disabled" @click="pickType(i, t)">{{ t.name }}</button>
+                <button type="button" class="pack-chip pack-chip-add" :disabled="disabled" @click="emit('add-type')" title="Add your own pack type">
+                    <i class="mdi mdi-plus"></i> Add type
+                </button>
                 <small v-if="perUnit(p)" class="text-muted ms-auto">{{ perUnit(p) }}</small>
+            </div>
+            <!-- The reference for the picked type, so the owner checks the count -->
+            <div v-if="chosenType(p)" class="text-muted small mt-1">
+                <i class="mdi mdi-information-outline me-1"></i>{{ chosenType(p).name }} = {{ chosenType(p).units }} by default.<template v-if="chosenType(p).hint"> {{ chosenType(p).hint }}.</template>
             </div>
             <small v-for="m in messages(i)" :key="m" class="text-danger d-block mt-1">{{ m }}</small>
         </div>
@@ -62,7 +71,8 @@
 // like packs.0.barcode), disabled, id. Emits update:modelValue.
 // Styles: custom.css (.pack-row, .pack-chip).
 // ---------------------------------------------------------------
-import { PACK_NAMES, PACK_DEFAULT_UNITS } from '@/pages/Products/helpers/productMeta'
+import { computed } from 'vue'
+import { PACK_PRESETS } from '@/pages/Products/helpers/productMeta'
 
 const props = defineProps({
     modelValue: { type: Array, default: () => [] },
@@ -71,24 +81,51 @@ const props = defineProps({
     errors: { type: Object, default: () => ({}) },
     disabled: { type: Boolean, default: false },
     id: { type: String, default: 'packs' },
+    // The merged PaySol + own pack-types reference (GET /tenant/pack-types), loaded by the parent.
+    packTypes: { type: Array, default: () => [] },
 })
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue', 'add-type'])
+
+// Reference chips: the live PaySol + own list once loaded, else the built-in presets as a fallback.
+// Normalised to { key, id, name, units, hint, source }. `id` is what's stored on a pack as pack_type_id
+// (a numeric PaySol id or an own ulid — the backend accepts either). `key` compares chips.
+const refTypes = computed(() => {
+    if (props.packTypes.length) {
+        return props.packTypes.map((t) => ({ key: String(t.id), id: t.id, name: t.name, units: Number(t.units), hint: t.hint || '', source: t.source }))
+    }
+    return PACK_PRESETS.map((p) => ({ key: `preset:${p.name}`, id: null, name: p.name, units: Number(p.units), hint: p.hint || '', source: 'preset' }))
+})
+const typeByName = (name) => refTypes.value.find((t) => t.name.toLowerCase() === String(name || '').trim().toLowerCase()) || null
+const typeById = (id) => (id == null ? null : refTypes.value.find((t) => String(t.id) === String(id)) || null)
+// Which reference type a row reflects — by its linked id first, else by its typed name (so it preselects).
+const chosenType = (p) => typeById(p.pack_type_id) || typeByName(p.name)
 
 let keySeq = 0
-const blank = () => ({ _key: ++keySeq, name: '', units: '', selling_price: '', cost_price: '', barcode: '' })
+const blank = () => ({ _key: ++keySeq, name: '', units: '', selling_price: '', cost_price: '', barcode: '', pack_type_id: null })
 
 function update(next) { emit('update:modelValue', next) }
 function set(i, field, value) {
+    // Typing a known type name ("dozen", "6 pack") is the same as tapping its chip
+    if (field === 'name') {
+        const known = typeByName(value)
+        if (known) return pickType(i, known, value)
+    }
     update(props.modelValue.map((p, j) => (j === i ? { ...p, [field]: value } : p)))
 }
 function add() { update([...props.modelValue, blank()]) }
 function remove(i) { update(props.modelValue.filter((_, j) => j !== i)) }
 
-// A quick name also fills a usual size when none is typed yet
-function pickName(i, name) {
-    const p = props.modelValue[i]
-    update(props.modelValue.map((x, j) => (j === i ? { ...x, name, units: x.units || PACK_DEFAULT_UNITS[name] || '' } : x)))
-    if (!p.units) return
+// Tapping a pack type: set the name + link (pack_type_id), and preselect its default count UNLESS
+// the owner already typed their own (an empty box, a count under 2, or the previous type's count
+// all count as "untouched"). typedName keeps what's in the box so a name isn't rewritten mid-word.
+function pickType(i, t, typedName = t.name) {
+    update(props.modelValue.map((x, j) => {
+        if (j !== i) return x
+        const typed = Number(x.units)
+        const last = chosenType(x)
+        const untouched = !typed || typed < 2 || typed === last?.units
+        return { ...x, name: typedName, pack_type_id: t.id, units: untouched ? t.units : x.units }
+    }))
 }
 
 // "KSh 75 a piece · saves KSh 120 on 24"

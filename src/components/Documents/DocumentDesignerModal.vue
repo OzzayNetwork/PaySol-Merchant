@@ -171,7 +171,7 @@
                             type="button"
                             class="btn px-2 d-inline-flex align-items-center"
                             :class="activeOrientation === 'portrait' ? 'btn-primary' : 'btn-white border'"
-                            title="Portrait A4"
+                            title="Portrait"
                             @click="activeOrientation = 'portrait'"
                         >
                             <Icon icon="ri:file-text-line" class="font-size-16" />
@@ -180,11 +180,48 @@
                             type="button"
                             class="btn px-2 d-inline-flex align-items-center"
                             :class="activeOrientation === 'landscape' ? 'btn-primary' : 'btn-white border'"
-                            title="Landscape A4"
-                            @click="activeOrientation = 'landscape'"
+                            :disabled="!activePaperObj.supportsLandscape"
+                            title="Landscape"
+                            @click="activePaperObj.supportsLandscape && (activeOrientation = 'landscape')"
                         >
                             <Icon icon="ri:landscape-line" class="font-size-16" />
                         </button>
+                    </div>
+
+                    <!-- Paper Size Selector (for Price Lists, Menus & Posters) -->
+                    <div v-if="menuMode" class="position-relative" @click.stop>
+                        <button
+                            type="button"
+                            class="btn btn-white border waves-effect d-inline-flex align-items-center gap-1 px-2"
+                            title="Choose paper or poster size"
+                            @click="togglePaperMenu"
+                        >
+                            <Icon icon="ri:aspect-ratio-line" class="font-size-16 text-primary" />
+                            <span class="fw-semibold">{{ activePaperObj.shortLabel }}</span>
+                            <Icon icon="ri:arrow-down-s-line" class="font-size-15 text-muted" />
+                        </button>
+                        <div v-if="showPaperMenu" class="dropdown-menu show shadow-sm mt-1 dd-ribbon-menu" style="min-width: 225px;">
+                            <h6 class="dropdown-header font-size-11 text-uppercase">Paper &amp; Poster Size</h6>
+                            <button
+                                v-for="ps in PAPER_SIZES"
+                                :key="ps.id"
+                                type="button"
+                                class="dropdown-item d-flex align-items-center justify-content-between gap-2 py-2"
+                                :class="{ active: styleState.paperSize === ps.id }"
+                                @click="selectPaperSize(ps.id); showPaperMenu = false"
+                            >
+                                <span>
+                                    <span class="d-block fw-semibold font-size-12">{{ ps.label }}</span>
+                                    <small :class="styleState.paperSize === ps.id ? 'text-white-50' : 'text-muted'">{{ ps.dimsText }}</small>
+                                </span>
+                                <span
+                                    class="badge font-size-9"
+                                    :class="styleState.paperSize === ps.id ? 'bg-white text-primary' : 'bg-light text-muted'"
+                                >
+                                    {{ ps.badge }}
+                                </span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -423,21 +460,25 @@
                             class="dd-thumb-frame mx-auto rounded-1 overflow-hidden bg-white"
                             :class="{ 'is-active': activePage === p.pageNumber }"
                             :style="{
-                                width: activeOrientation === 'landscape' ? '132px' : '112px',
-                                height: activeOrientation === 'landscape' ? '94px' : '156px',
+                                width: thumbFrameWidth,
+                                height: thumbFrameHeight,
                             }"
                         >
                             <div
                                 class="d-flex justify-content-center"
                                 :style="{
-                                    zoom: activeOrientation === 'landscape' ? 0.117 : 0.14,
-                                    width: activeOrientation === 'landscape' ? '1122px' : '794px',
+                                    zoom: thumbZoomScale,
+                                    width: `${activePaperDims.widthPx}px`,
                                     pointerEvents: 'none',
                                 }"
                             >
                                 <ReportDocumentPreview
                                     :full-size="true"
                                     :orientation="activeOrientation"
+                                    :paper-size="styleState.paperSize"
+                                    :menu-mode="menuMode"
+                                    :menu-layout="styleState.menuLayout"
+                                    :menu-options="effectiveMenuOptions"
                                     :page-number="p.pageNumber"
                                     :total-pages="totalPages"
                                     :row-start-index="p.rowStartIndex"
@@ -502,6 +543,10 @@
                             <ReportDocumentPreview
                                 :full-size="true"
                                 :orientation="activeOrientation"
+                                :paper-size="styleState.paperSize"
+                                :menu-mode="menuMode"
+                                :menu-layout="styleState.menuLayout"
+                                :menu-options="effectiveMenuOptions"
                                 :page-number="p.pageNumber"
                                 :total-pages="totalPages"
                                 :row-start-index="p.rowStartIndex"
@@ -584,7 +629,55 @@
                             Switch layouts instantly — document data, totals, and business logic stay untouched.
                         </div>
 
-                        <div class="row g-2">
+                        <!-- Menu & Advert Layouts (only when in Menu / Price List studio mode) -->
+                        <div v-if="menuMode" class="d-flex flex-column gap-2">
+                            <div class="font-size-11 fw-bold text-uppercase text-muted" style="letter-spacing: 0.4px;">
+                                Price List &amp; Advert Layouts
+                            </div>
+                            <div class="row g-2">
+                                <div v-for="ml in availableMenuLayouts" :key="ml.id" class="col-6">
+                                    <button
+                                        type="button"
+                                        class="dd-design-card p-2 rounded-2 border h-100 w-100 text-start cursor-pointer bg-white"
+                                        :class="{ 'is-active': styleState.menuLayout === ml.id }"
+                                        @click="styleState.menuLayout = ml.id"
+                                    >
+                                        <div class="d-flex align-items-center justify-content-between mb-1">
+                                            <span
+                                                class="badge font-size-9 px-1.5 py-0.5"
+                                                :class="styleState.menuLayout === ml.id ? 'bg-primary text-white' : 'bg-light text-muted'"
+                                            >
+                                                {{ ml.badge }}
+                                            </span>
+                                            <Icon
+                                                :icon="styleState.menuLayout === ml.id ? 'ri:checkbox-circle-fill' : 'ri:checkbox-blank-circle-line'"
+                                                :class="styleState.menuLayout === ml.id ? 'text-primary' : 'text-muted'"
+                                                class="font-size-15"
+                                            />
+                                        </div>
+                                        <div class="d-flex align-items-center gap-1 mb-1">
+                                            <Icon :icon="ml.icon" class="font-size-15 text-primary" />
+                                            <span class="fw-bold font-size-11 text-dark lh-sm">{{ ml.name }}</span>
+                                        </div>
+                                        <div class="font-size-10 text-muted lh-sm">{{ ml.desc }}</div>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div
+                                v-if="!activeMenuLayoutObj.usesHeaderDesign"
+                                class="alert alert-light border py-2 px-2 mb-0 font-size-11 text-muted"
+                            >
+                                <Icon icon="ri:sparkling-line" class="text-primary me-1" />
+                                Poster design uses full-bleed advert framing instead of the corporate header bar.
+                            </div>
+                        </div>
+
+                        <div v-if="menuMode && activeMenuLayoutObj.usesHeaderDesign" class="font-size-11 fw-bold text-uppercase text-muted pt-2 border-top" style="letter-spacing: 0.4px;">
+                            Corporate Header Style
+                        </div>
+
+                        <div v-if="!menuMode || activeMenuLayoutObj.usesHeaderDesign" class="row g-2">
                             <div v-for="design in availableDesigns" :key="design.id" class="col-6">
                                 <div
                                     class="dd-design-card p-2 rounded-2 border h-100 cursor-pointer"
@@ -611,6 +704,8 @@
                                             <ReportDocumentPreview
                                                 :full-size="true"
                                                 :header-style="design.id"
+                                                :menu-mode="menuMode"
+                                                :menu-layout="menuMode ? 'corporate_table' : undefined"
                                                 :font-pairing="styleState.fontPairing"
                                                 :palette-id="styleState.paletteId"
                                                 :logo-position="styleState.logoPosition"
@@ -621,6 +716,9 @@
                                                 :logo-url="logoUrl"
                                                 :report-title="editableTitle"
                                                 :footer-label="styleState.footerLabel"
+                                                :detail-columns="thumbDetailColumns"
+                                                :detail-rows="thumbDetailRows"
+                                                :detail-total-label="detailTotalLabel"
                                             />
                                         </div>
                                     </div>
@@ -770,6 +868,76 @@
                                 </div>
                             </div>
 
+                            <!-- Menu & Poster Content Switches -->
+                            <div v-if="menuMode" class="mt-3 pt-3 border-top">
+                                <label class="form-label font-size-12 fw-semibold text-muted mb-2">Menu &amp; Poster Content</label>
+                                <div class="d-flex flex-wrap gap-3">
+                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                        <input v-model="styleState.showPrices" class="form-check-input mt-0" type="checkbox" />
+                                        <span>Selling Prices</span>
+                                    </label>
+                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                        <input v-model="styleState.showDescriptions" class="form-check-input mt-0" type="checkbox" />
+                                        <span>Descriptions</span>
+                                    </label>
+                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                        <input v-model="styleState.showPackPrices" class="form-check-input mt-0" type="checkbox" />
+                                        <span>Packs &amp; Tots</span>
+                                    </label>
+                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                        <input v-model="styleState.showPriceRanges" class="form-check-input mt-0" type="checkbox" />
+                                        <span>Qty Tiers</span>
+                                    </label>
+                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                        <input v-model="styleState.showImages" class="form-check-input mt-0" type="checkbox" />
+                                        <span>Photos</span>
+                                    </label>
+                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                        <input v-model="styleState.showVatNote" class="form-check-input mt-0" type="checkbox" />
+                                        <span>VAT Note</span>
+                                    </label>
+                                </div>
+
+                                <div v-if="styleState.menuLayout === 'side_mosaic_framed' || styleState.menuLayout === 'botanical_cards'" class="mt-3 pt-2 border-top">
+                                    <label class="form-label font-size-11 fw-semibold text-muted mb-1">{{ styleState.menuLayout === 'botanical_cards' ? 'Menu Illustration Placeholder' : 'Side Banner Background Image' }}</label>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="rounded border overflow-hidden bg-light flex-shrink-0 d-flex align-items-center justify-content-center" style="width: 44px; height: 58px;">
+                                            <img v-if="styleState.sidebarImage || (styleState.menuLayout === 'side_mosaic_framed' && activeSidebarThumb)" :src="styleState.sidebarImage || activeSidebarThumb" alt="Artwork" style="width: 100%; height: 100%; object-fit: cover;" />
+                                            <Icon v-else :icon="styleState.menuLayout === 'botanical_cards' ? 'ri:leaf-line' : 'ri:image-line'" class="text-muted fs-5" />
+                                        </div>
+                                        <div class="d-flex flex-wrap gap-1">
+                                            <label class="btn btn-sm btn-white border mb-0 cursor-pointer d-inline-flex align-items-center gap-1">
+                                                <Icon icon="ri:upload-2-line" class="text-primary font-size-14" />
+                                                <span>{{ styleState.menuLayout === 'botanical_cards' ? 'Upload Illustration' : 'Change Photo' }}</span>
+                                                <input type="file" accept="image/*" class="d-none" @change="onUploadSidebarImage" />
+                                            </label>
+                                            <button
+                                                v-if="styleState.sidebarImage"
+                                                type="button"
+                                                class="btn btn-sm btn-light border text-muted"
+                                                @click="styleState.sidebarImage = ''"
+                                            >
+                                                Reset
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div v-if="styleState.menuLayout === 'side_mosaic_framed' && productPhotoChoices.length" class="d-flex flex-wrap gap-1 mt-2">
+                                        <button
+                                            v-for="item in productPhotoChoices"
+                                            :key="item.id"
+                                            type="button"
+                                            class="p-0 border rounded overflow-hidden bg-white"
+                                            :class="{ 'border-primary border-2': styleState.sidebarImage === item.image_url }"
+                                            :title="item.name"
+                                            style="width: 32px; height: 32px;"
+                                            @click="styleState.sidebarImage = item.image_url"
+                                        >
+                                            <img :src="item.image_url" :alt="item.name" style="width: 100%; height: 100%; object-fit: cover;" />
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- Reset to Design Defaults -->
                             <div class="mt-3 pt-3 border-top">
                                 <button
@@ -817,14 +985,23 @@ import {
 import {
     BOTTOM_MESSAGE_PRESETS,
     DOCUMENT_DESIGNS,
+    MENU_LAYOUTS,
+    PAPER_SIZES,
     buildBrandPalettes,
+    getMenuLayout,
+    getPaperSize,
     normalizeHex,
 } from "@/utils/documentPalettes";
 import { printReportDocument } from "@/utils/documentPrint";
+import { resizeImageToDataUrl } from "@/utils/imageResize";
 
 const props = defineProps({
     open: { type: Boolean, default: false },
     orientation: { type: String, default: "portrait" },
+    menuMode: { type: Boolean, default: false },
+    initialMenuLayout: { type: String, default: "" },
+    initialPaperSize: { type: String, default: "" },
+    menuOptions: { type: Object, default: () => ({}) },
     canSavePreferences: { type: Boolean, default: true },
     demoMode: { type: Boolean, default: false },
 
@@ -870,6 +1047,8 @@ const justSaved = ref(false);
 
 const styleState = reactive({
     headerStyle: "angled_ribbon",
+    menuLayout: "corporate_table",
+    paperSize: "a4",
     fontPairing: "corporate",
     fontScale: "standard",
     paletteId: "brand_primary",
@@ -877,6 +1056,13 @@ const styleState = reactive({
     showBranch: true,
     showKraPin: true,
     showTagline: true,
+    showPrices: true,
+    showDescriptions: true,
+    showPackPrices: true,
+    showPriceRanges: true,
+    showImages: true,
+    showVatNote: true,
+    sidebarImage: "",
     footerLabel: "Confidential · Internal Management Report",
     disclaimer: "The amounts shown on this report reflect recorded POS transactions as at this report generation date.",
 });
@@ -916,6 +1102,73 @@ const availableDesigns = computed(() => {
     return DOCUMENT_DESIGNS.filter((d) => allowedDesignIds.value.includes(d.id));
 });
 
+const allowedMenuLayoutIds = computed(() => effectiveEntitlements.value?.allowed_menu_layouts || null);
+const availableMenuLayouts = computed(() => {
+    if (!Array.isArray(allowedMenuLayoutIds.value) || allowedMenuLayoutIds.value.length === 0) {
+        return MENU_LAYOUTS;
+    }
+    return MENU_LAYOUTS.filter((m) => allowedMenuLayoutIds.value.includes(m.id));
+});
+const activeMenuLayoutObj = computed(() => getMenuLayout(styleState.menuLayout));
+const activePaperObj = computed(() => getPaperSize(styleState.paperSize));
+const activePaperDims = computed(() => {
+    const ps = activePaperObj.value;
+    const isLand = activeOrientation.value === "landscape" && ps.supportsLandscape;
+    return {
+        widthPx: isLand ? ps.heightPx : ps.widthPx,
+        heightPx: isLand ? ps.widthPx : ps.heightPx,
+    };
+});
+const thumbFrameWidth = computed(() =>
+    activePaperDims.value.widthPx > activePaperDims.value.heightPx ? "132px" : "112px"
+);
+const thumbFrameHeight = computed(() => {
+    const w = activePaperDims.value.widthPx > activePaperDims.value.heightPx ? 132 : 112;
+    return `${Math.round((w * activePaperDims.value.heightPx) / activePaperDims.value.widthPx)}px`;
+});
+const thumbZoomScale = computed(() => {
+    const targetW = activePaperDims.value.widthPx > activePaperDims.value.heightPx ? 132 : 112;
+    return Number((targetW / activePaperDims.value.widthPx).toFixed(3));
+});
+const effectiveMenuOptions = computed(() => ({
+    ...props.menuOptions,
+    showPrices: styleState.showPrices,
+    showDescriptions: styleState.showDescriptions,
+    showPackPrices: styleState.showPackPrices,
+    showPriceRanges: styleState.showPriceRanges,
+    showImages: styleState.showImages,
+    showVatNote: styleState.showVatNote,
+    sidebarImage: styleState.sidebarImage,
+}));
+
+const productPhotoChoices = computed(() =>
+    (Array.isArray(props.detailRows) ? props.detailRows : [])
+        .filter((i) => Boolean(i.image_url))
+        .slice(0, 6)
+);
+const activeSidebarThumb = computed(
+    () => styleState.sidebarImage || productPhotoChoices.value[0]?.image_url || ""
+);
+
+async function onUploadSidebarImage(e) {
+    const file = e?.target?.files?.[0];
+    if (!file) return;
+    try {
+        styleState.sidebarImage = await resizeImageToDataUrl(file);
+    } catch {
+        // Ignore invalid image files
+    } finally {
+        e.target.value = "";
+    }
+}
+
+const thumbDetailColumns = computed(() =>
+    props.detailColumns && props.detailColumns.length > 0 ? props.detailColumns.slice(0, 4) : []
+);
+const thumbDetailRows = computed(() =>
+    props.detailRows && props.detailRows.length > 0 ? props.detailRows.slice(0, 3) : []
+);
+
 const brandPalettes = computed(() => buildBrandPalettes(brandingPrimary.value, brandingAccent.value));
 
 const canSave = computed(() => {
@@ -938,6 +1191,7 @@ function selectFontPairing(fontId) {
 
 const showFitMenu = ref(false);
 const showSpacingMenu = ref(false);
+const showPaperMenu = ref(false);
 
 const activeFontScaleLabel = computed(() => {
     return fontScaleList.find((sc) => sc.id === styleState.fontScale)?.label || "Standard";
@@ -946,16 +1200,34 @@ const activeFontScaleLabel = computed(() => {
 function toggleFitMenu() {
     showFitMenu.value = !showFitMenu.value;
     showSpacingMenu.value = false;
+    showPaperMenu.value = false;
 }
 
 function toggleSpacingMenu() {
     showSpacingMenu.value = !showSpacingMenu.value;
     showFitMenu.value = false;
+    showPaperMenu.value = false;
+}
+
+function togglePaperMenu() {
+    showPaperMenu.value = !showPaperMenu.value;
+    showFitMenu.value = false;
+    showSpacingMenu.value = false;
+}
+
+function selectPaperSize(id) {
+    styleState.paperSize = id;
+    const ps = getPaperSize(id);
+    if (!ps.supportsLandscape && activeOrientation.value === "landscape") {
+        activeOrientation.value = "portrait";
+    }
+    nextTick(() => fitToWidth());
 }
 
 function closeRibbonMenus() {
     showFitMenu.value = false;
     showSpacingMenu.value = false;
+    showPaperMenu.value = false;
 }
 
 function scrollFonts(deltaPx) {
@@ -1008,13 +1280,32 @@ const pages = computed(() => {
     const allRows = Array.isArray(props.detailRows) ? props.detailRows : [];
     const scale = getFontScale(styleState.fontScale);
     const hasSummary = Array.isArray(props.summaryRows) && props.summaryRows.length > 0;
-    const isLand = activeOrientation.value === "landscape";
+    const isLand = activeOrientation.value === "landscape" && activePaperObj.value.supportsLandscape;
+    const sizeFactor =
+        styleState.paperSize === "a5"
+            ? 0.58
+            : styleState.paperSize === "a3"
+              ? 1.65
+              : styleState.paperSize === "social_square"
+                ? 0.72
+                : 1;
 
-    const firstCap = Math.max(
+    let firstCap = Math.max(
         5,
-        (hasSummary ? scale.rowsPerPageFirst : scale.rowsPerPageFirst + 5) - (isLand ? 3 : 0)
+        Math.round(((hasSummary ? scale.rowsPerPageFirst : scale.rowsPerPageFirst + 5) - (isLand ? 3 : 0)) * sizeFactor)
     );
-    const nextCap = Math.max(8, scale.rowsPerPageNext - (isLand ? 6 : 0));
+    let nextCap = Math.max(8, Math.round((scale.rowsPerPageNext - (isLand ? 6 : 0)) * sizeFactor));
+
+    if (props.menuMode && styleState.menuLayout === "diagonal_showcase") {
+        firstCap = styleState.paperSize === "a3" ? 8 : styleState.paperSize === "a5" ? 3 : 5;
+        nextCap = firstCap + 1;
+    } else if (props.menuMode && styleState.menuLayout === "promo_photo_grid") {
+        firstCap = styleState.paperSize === "a3" ? 12 : styleState.paperSize === "a5" ? 4 : 6;
+        nextCap = firstCap + 2;
+    } else if (props.menuMode && (styleState.menuLayout === "two_column_menu" || styleState.menuLayout === "compact_board" || styleState.menuLayout === "cafe_banner_grid" || styleState.menuLayout === "bistro_split" || styleState.menuLayout === "side_mosaic_framed" || styleState.menuLayout === "sidebar_timeline" || styleState.menuLayout === "botanical_cards")) {
+        firstCap = Math.round(firstCap * 1.4);
+        nextCap = Math.round(nextCap * 1.4);
+    }
 
     if (allRows.length <= firstCap) {
         return [{ pageNumber: 1, rowStartIndex: 0, rows: allRows }];
@@ -1079,7 +1370,7 @@ function fitToWidth() {
     }
     const gutter = container.clientWidth < 640 ? 20 : 64;
     const availableW = Math.max(260, container.clientWidth - gutter);
-    const paperPx = activeOrientation.value === "landscape" ? 1122 : 794;
+    const paperPx = activePaperDims.value.widthPx;
     zoom.value = Math.min(1.4, Math.max(0.3, Number((availableW / paperPx).toFixed(2))));
 }
 
@@ -1092,13 +1383,14 @@ function fitToPage() {
     const gutter = container.clientWidth < 640 ? 20 : 64;
     const availableW = Math.max(260, container.clientWidth - gutter);
     const availableH = Math.max(260, container.clientHeight - gutter);
-    const paperW = activeOrientation.value === "landscape" ? 1122 : 794;
-    const paperH = activeOrientation.value === "landscape" ? 794 : 1122;
+    const paperW = activePaperDims.value.widthPx;
+    const paperH = activePaperDims.value.heightPx;
     zoom.value = Math.min(1.2, Math.max(0.3, Number(Math.min(availableW / paperW, availableH / paperH).toFixed(2))));
 }
 
 function hydrateFromBranding() {
     const r = props.branding?.report || {};
+    const m = props.branding?.menu || {};
     styleState.headerStyle = r.header_style || "angled_ribbon";
     styleState.fontPairing = r.font_pairing || "corporate";
     styleState.fontScale = r.font_scale || "standard";
@@ -1107,10 +1399,23 @@ function hydrateFromBranding() {
     styleState.showBranch = r.show_branch !== false;
     styleState.showKraPin = r.show_kra_pin !== false;
     styleState.showTagline = r.show_tagline !== false;
-    styleState.footerLabel = r.footer_label ?? "Confidential · Internal Management Report";
+    styleState.footerLabel = props.menuMode
+        ? m.footer_label ?? "Prices effective today · Subject to change without prior notice"
+        : r.footer_label ?? "Confidential · Internal Management Report";
     styleState.disclaimer =
         r.disclaimer ??
         "The amounts shown on this report reflect recorded POS transactions as at this report generation date.";
+    styleState.menuLayout = props.initialMenuLayout || m.layout || "corporate_table";
+    styleState.paperSize = props.initialPaperSize || m.paper_size || "a4";
+    if (props.menuMode) {
+        styleState.showPrices = props.menuOptions?.showPrices ?? true;
+        styleState.showDescriptions = props.menuOptions?.showDescriptions ?? m.show_descriptions !== false;
+        styleState.showPackPrices = props.menuOptions?.showPackPrices ?? m.show_pack_prices !== false;
+        styleState.showPriceRanges = props.menuOptions?.showPriceRanges ?? true;
+        styleState.showImages = props.menuOptions?.showImages ?? m.show_images !== false;
+        styleState.showVatNote = props.menuOptions?.showVatNote ?? m.show_vat_note !== false;
+        styleState.sidebarImage = props.menuOptions?.sidebarImage || m.sidebar_image || "";
+    }
     ensureAllFontPairingsLoaded();
 }
 
@@ -1122,7 +1427,18 @@ function resetToDefaults() {
     styleState.showBranch = true;
     styleState.showKraPin = true;
     styleState.showTagline = true;
-    styleState.footerLabel = "Confidential · Internal Management Report";
+    styleState.menuLayout = "corporate_table";
+    styleState.paperSize = "a4";
+    styleState.showPrices = true;
+    styleState.showDescriptions = true;
+    styleState.showPackPrices = true;
+    styleState.showPriceRanges = true;
+    styleState.showImages = true;
+    styleState.showVatNote = true;
+    styleState.sidebarImage = "";
+    styleState.footerLabel = props.menuMode
+        ? "Prices effective today · Subject to change without prior notice"
+        : "Confidential · Internal Management Report";
     styleState.disclaimer =
         "The amounts shown on this report reflect recorded POS transactions as at this report generation date.";
 }
@@ -1141,9 +1457,21 @@ async function handleSavePreferences() {
             report_show_branch: styleState.showBranch,
             report_show_kra_pin: styleState.showKraPin,
             report_show_tagline: styleState.showTagline,
-            report_footer_label: styleState.footerLabel,
             report_disclaimer: styleState.disclaimer,
         };
+        if (props.menuMode) {
+            payload.menu_layout = styleState.menuLayout;
+            payload.menu_paper_size = styleState.paperSize;
+            payload.menu_orientation = activeOrientation.value;
+            payload.menu_footer_label = styleState.footerLabel;
+            payload.menu_show_vat_note = styleState.showVatNote;
+            payload.menu_show_descriptions = styleState.showDescriptions;
+            payload.menu_show_pack_prices = styleState.showPackPrices;
+            payload.menu_show_images = styleState.showImages;
+            payload.menu_sidebar_image = styleState.sidebarImage || null;
+        } else {
+            payload.report_footer_label = styleState.footerLabel;
+        }
         if (!props.demoMode) {
             await businessApi.update(payload);
         }
@@ -1162,6 +1490,10 @@ async function handleSavePreferences() {
 function handlePrintPdf() {
     printReportDocument({
         orientation: activeOrientation.value,
+        paperSize: styleState.paperSize,
+        menuMode: props.menuMode,
+        menuLayout: styleState.menuLayout,
+        menuOptions: effectiveMenuOptions.value,
         headerStyle: styleState.headerStyle,
         fontPairing: styleState.fontPairing,
         fontScale: styleState.fontScale,
