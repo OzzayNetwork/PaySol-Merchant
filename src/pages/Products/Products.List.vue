@@ -45,6 +45,17 @@
                         <Icon icon="ri:file-download-line" class="fs-5 text-primary d-flex" />
                         <span class="d-none d-sm-inline">Export</span>
                     </button>
+                    <!-- Bulk Print Shelf Price & Barcode Labels (3 Dec 2026) -->
+                    <button
+                        type="button"
+                        class="btn btn-white products-hdr-btn d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap"
+                        title="Bulk print shelf price & barcode labels"
+                        aria-label="Bulk print barcode labels"
+                        @click="openBulkLabels()"
+                    >
+                        <Icon icon="ri:barcode-box-line" class="fs-5 text-primary d-flex" />
+                        <span class="d-none d-sm-inline">Labels</span>
+                    </button>
 
                     <!-- Create: one button for everything this page can make (Kelvin, 28 Nov 2026) -->
                     <div class="dropdown">
@@ -169,8 +180,8 @@
                     </div>
 
                     <!-- Category (the business's own categories) -->
-                    <div class="position-relative d-flex">
-                        <button class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2" type="button" data-bs-toggle="dropdown">
+                    <div class="dropdown position-relative d-flex">
+                        <button class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <Icon icon="ri:folder-2-line" class="fs-4" />
                             <span class="d-none d-lg-inline text-truncate" style="max-width: 140px;">{{ categoryLabel }}</span>
                             <i class="mdi mdi-chevron-down fs-4"></i>
@@ -183,8 +194,8 @@
                     </div>
 
                     <!-- Stock -->
-                    <div class="position-relative d-flex">
-                        <button class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2" type="button" data-bs-toggle="dropdown">
+                    <div class="dropdown position-relative d-flex">
+                        <button class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                             <Icon icon="ri:archive-2-line" class="fs-4" />
                             <span class="d-none d-lg-inline">{{ stockOptions.find((s) => s.key === stockFilter)?.label || 'Stock' }}</span>
                             <i class="mdi mdi-chevron-down fs-4"></i>
@@ -198,7 +209,7 @@
                     <!-- More filters: Sold as tots, No buying price, Expiring soon (29 Nov 2026).
                          Was a lone pill beside the dropdowns (Kelvin: "feels out of place"); now it matches them,
                          and the two card-only filters can be used even when their cards are hidden. -->
-                    <div class="position-relative d-flex">
+                    <div class="dropdown position-relative d-flex">
                         <button class="d-flex align-items-center fw-bold btn waves-effect gap-2" type="button" data-bs-toggle="dropdown"
                             data-bs-auto-close="outside" :class="moreFilterCount ? 'btn-soft-primary' : 'btn-light'" aria-label="More filters">
                             <Icon :icon="moreFilterCount ? 'ri:filter-3-fill' : 'ri:filter-3-line'" class="fs-4" />
@@ -222,7 +233,21 @@
             </div>
 
             <!-- The Showing bar: how many, the filters in use, and two view choices -->
-            <div class="card-body py-2 border-bottom list-showing-bar">
+            <SelectionActionsBar
+                v-if="selectedIds.length"
+                :count="selectedIds.length"
+                :actions="selectionActions"
+                :busy="bulkBusy"
+                @action="onBulkAction"
+                @clear="clearSelection"
+            >
+                <template #right>
+                    <span class="text-muted font-size-12 d-none d-md-inline">
+                        {{ printableSelected.length }} printable
+                    </span>
+                </template>
+            </SelectionActionsBar>
+                        <div v-else class="card-body py-2 border-bottom list-showing-bar">
                 <div v-if="loading && !products.length"><SkeletonLoader type="text" :lines="1" height="10px" width="150px" /></div>
                 <span v-else class="text-muted">Showing <span class="fw-bold text-black">{{ productCount }}</span> of <span class="fw-bold text-black">{{ total }}</span> products</span>
                 <template v-if="chips.length">
@@ -269,14 +294,27 @@
                         <table class="table verticle-middle table-hover mb-0">
                             <thead class="table-light text-nowrap">
                                 <tr>
-                                    <th class="product-num">#</th>
+                                    <th class="product-num">
+                                        <div class="d-inline-flex align-items-center gap-2">
+                                            <input
+                                                type="checkbox"
+                                                class="form-check-input mt-0"
+                                                aria-label="Select all visible products"
+                                                :checked="allVisibleSelected"
+                                                :indeterminate="someVisibleSelected"
+                                                @change="toggleSelectAll"
+                                            >
+                                            <span>#</span>
+                                        </div>
+                                    </th>
                                     <th class="sortable" @click="sort('name')">Product <i v-if="sortBy === 'name'" class="mdi ms-1" :class="sortIcon"></i></th>
-                                    <th class="d-none d-lg-table-cell">Category</th>
+                                    <th class="d-none d-xxl-table-cell">Category</th>
                                     <th class="sortable text-end" @click="sort('selling_price')">Price <i v-if="sortBy === 'selling_price'" class="mdi ms-1" :class="sortIcon"></i></th>
-                                    <th class="d-none d-xl-table-cell">Ways to sell</th>
+                                    <th class="d-none d-xxl-table-cell">Ways to sell</th>
                                     <th class="text-end">In stock</th>
                                     <th class="text-end d-none d-lg-table-cell">Margin</th>
                                     <th class="d-none d-lg-table-cell">Selling</th>
+                                    <th class="text-end">Actions</th>
                                 </tr>
                             </thead>
                             <tbody v-if="!(loading && page === 1)">
@@ -288,25 +326,38 @@
                                             <div class="d-flex gap-2 align-items-center">
                                                 <div class="product-photo is-tiny flex-shrink-0"><Icon icon="ri:stack-line" class="text-info fs-5" /></div>
                                                 <div class="min-w-0">
-                                                    <span class="d-flex align-items-center gap-1 fw-bold text-dark text-truncate" style="max-width: 280px;"><span class="text-truncate">{{ r.family.name }}</span><span class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1 flex-shrink-0" :style="productTagStyle(PRODUCT_TAG_TONES.cyan)"><Icon icon="ri:stack-line" class="font-size-11" /><span>Family</span></span></span>
+                                                    <span class="d-flex align-items-center gap-1 fw-bold text-dark text-truncate" style="max-width: 230px;"><span class="text-truncate">{{ r.family.name }}</span><span class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1 flex-shrink-0" :style="productTagStyle(PRODUCT_TAG_TONES.cyan)"><Icon icon="ri:stack-line" class="font-size-11" /><span>Family</span></span></span>
                                                     <span class="text-muted font-size-12">{{ r.members.length }} {{ r.members.length === 1 ? 'size' : 'sizes' }}<template v-if="r.sizesLine"> · {{ r.sizesLine }}</template></span>
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="d-none d-lg-table-cell text-truncate" style="max-width: 160px;">{{ r.category || '—' }}</td>
+                                        <td class="d-none d-xxl-table-cell text-truncate" style="max-width: 150px;">{{ r.category || '—' }}</td>
                                         <td class="text-end text-nowrap fw-semibold">{{ r.priceText }}</td>
-                                        <td class="d-none d-xl-table-cell"></td>
+                                        <td class="d-none d-xxl-table-cell"></td>
                                         <td class="text-end text-nowrap">
                                             <span class="fw-semibold">{{ r.stockText }}</span>
                                             <small v-if="r.outCount" class="d-block text-danger">{{ r.outCount }} {{ r.outCount === 1 ? 'size' : 'sizes' }} out</small>
                                         </td>
                                         <td class="d-none d-lg-table-cell"></td>
                                         <td class="d-none d-lg-table-cell"></td>
+                                        <td class="text-end text-nowrap" @click.stop>
+                                            <button type="button" class="btn btn-sm btn-white border d-inline-flex align-items-center gap-1" title="Show only this family in list" @click="showFamilyInList(r.family)">
+                                                <Icon icon="ri:stack-line" class="font-size-13 text-info" />
+                                                <span class="d-none d-xl-inline">Filter</span>
+                                            </button>
+                                        </td>
                                     </tr>
                                     <!-- A product (inside a family when it is a size) -->
                                     <tr v-else-if="r.kind === 'product'" class="staff-row" :class="{ 'product-size-row': r.inFamily }" @click="openProduct(r.p.id)">
                                         <td class="product-num">
-                                            <div class="d-inline-flex align-items-center gap-1 flex-nowrap">
+                                            <div class="d-inline-flex align-items-center gap-2 flex-nowrap" @click.stop>
+                                                <input
+                                                    type="checkbox"
+                                                    class="form-check-input mt-0"
+                                                    :aria-label="`Select ${r.p.name}`"
+                                                    :checked="isSelected(r.p.id)"
+                                                    @change="toggleSelected(r.p.id)"
+                                                >
                                                 <span>{{ r.num }}</span>
                                                 <GroupToggle v-if="r.breakdown.length" :open="isPriceOpen(r.p.id)" :count="r.breakdown.length" label="price options" @toggle="toggleProductPrices(r.p.id)" />
                                             </div>
@@ -318,7 +369,7 @@
                                                     <Icon v-else :icon="r.p.type === 'service' ? 'ri:tools-line' : r.p.type === 'recipe' ? 'ri:goblet-line' : 'ri:box-3-line'" class="text-muted fs-5" />
                                                 </div>
                                                 <div class="min-w-0">
-                                                    <span class="d-flex align-items-center gap-1 fw-bold text-dark" style="max-width: 280px;">
+                                                    <span class="d-flex align-items-center gap-1 fw-bold text-dark" style="max-width: 230px;">
                                                         <span class="text-truncate">{{ r.inFamily ? (sizeLabel(r.p) || r.p.name) : r.p.name }}</span>
                                                         <span v-if="typeBadge(r.p)" class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1 flex-shrink-0" :style="productTagStyle(typeBadge(r.p))">
                                                             <Icon :icon="typeBadge(r.p).icon" class="font-size-11" />
@@ -329,11 +380,11 @@
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="d-none d-lg-table-cell text-truncate" style="max-width: 160px;">{{ categoryOf(r.p) || '—' }}</td>
+                                        <td class="d-none d-xxl-table-cell text-truncate" style="max-width: 150px;">{{ categoryOf(r.p) || '—' }}</td>
                                         <td class="text-end text-nowrap">
                                             <span class="fw-semibold">{{ r.p.is_for_sale === false ? '—' : money(r.p.selling_price) }}</span><small v-if="r.p.is_for_sale !== false && !['service', 'bundle', 'recipe'].includes(r.p.type)" class="text-muted fw-normal"> /{{ unitShort(r.p.unit) }}</small>
                                         </td>
-                                        <td class="d-none d-xl-table-cell">
+                                        <td class="d-none d-xxl-table-cell">
                                             <div class="d-flex flex-wrap gap-1" :class="{ 'cursor-pointer': r.breakdown.length }" :title="r.breakdown.length ? 'Show price list breakdown' : ''" @click="r.breakdown.length ? ($event.stopPropagation(), toggleProductPrices(r.p.id)) : null">
                                                 <span v-for="w in waysOf(r.p)" :key="w.key" class="badge font-size-11 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1" :style="productTagStyle(w)">
                                                     <Icon :icon="w.icon" class="font-size-12" />
@@ -365,6 +416,9 @@
                                                 <span>{{ sellingBadge(r.p).label }}</span>
                                             </span>
                                         </td>
+                                        <td class="text-end text-nowrap" @click.stop>
+                                            <ProductActionsDropdown :product="r.p" :can-manage="canManageProducts" variant="table" @action="onRowAction" />
+                                        </td>
                                     </tr>
                                     <!-- Expanded pack / wholesale price breakdown sub-row (Option 1) -->
                                     <tr v-else class="staff-row product-price-row" @click="openProduct(r.p.id)">
@@ -385,7 +439,7 @@
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="d-none d-lg-table-cell text-muted font-size-12">{{ r.b.isTier ? 'Bulk tier' : 'Pack price' }}</td>
+                                        <td class="d-none d-xxl-table-cell text-muted font-size-12">{{ r.b.isTier ? 'Bulk tier' : 'Pack price' }}</td>
                                         <td class="text-end text-nowrap">
                                             <template v-if="r.b.kind === 'buy'">
                                                 <span class="text-muted font-size-12">Buy {{ money(r.b.cost ?? r.b.selling_price) }}</span>
@@ -399,7 +453,7 @@
                                                 </div>
                                             </template>
                                         </td>
-                                        <td class="d-none d-xl-table-cell">
+                                        <td class="d-none d-xxl-table-cell">
                                             <div class="d-flex flex-wrap gap-1 align-items-center">
                                                 <span v-if="r.b.barcode" class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1" :style="productTagStyle(PRODUCT_TAG_TONES.slate)">
                                                     <Icon icon="ri:barcode-line" class="font-size-12" /><span>{{ r.b.barcode }}</span>
@@ -431,6 +485,12 @@
                                                 <span>{{ r.b.statusBadge.label }}</span>
                                             </span>
                                         </td>
+                                        <td class="text-end text-nowrap" @click.stop>
+                                            <button v-if="r.b.kind === 'pack' && r.p.is_for_sale !== false && r.p.type !== 'service'" type="button" class="btn btn-sm btn-white border d-inline-flex align-items-center gap-1" :title="`Print price label for ${r.b.name}`" @click="actionModalsRef?.openLabelModal(r.p, r.b)">
+                                                <Icon icon="ri:barcode-box-line" class="font-size-13" />
+                                                <span class="d-none d-xl-inline">Label</span>
+                                            </button>
+                                        </td>
                                     </tr>
                                 </template>
                             </tbody>
@@ -438,7 +498,7 @@
                                 <tr v-for="n in (page === 1 ? 6 : 2)" :key="`sk-${n}`">
                                     <td><SkeletonLoader type="text" :lines="1" height="10px" width="20px" /></td>
                                     <td><div class="d-flex align-items-center gap-2"><SkeletonLoader width="36px" height="36px" /><SkeletonLoader type="text" :lines="1" height="10px" width="140px" /></div></td>
-                                    <td v-for="c in 6" :key="c"><SkeletonLoader type="text" :lines="1" height="10px" width="60px" /></td>
+                                    <td v-for="c in 7" :key="c"><SkeletonLoader type="text" :lines="1" height="10px" width="60px" /></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -463,6 +523,14 @@
                             <div v-else-if="r.kind === 'product'" class="staff-card" :class="{ 'ps-4': r.inFamily }" @click="openProduct(r.p.id)">
                                 <div class="d-flex flex-column align-items-center gap-1 flex-shrink-0" style="min-width: 26px;">
                                     <span class="text-muted font-size-12">{{ r.num }}</span>
+                                    <input
+                                        type="checkbox"
+                                        class="form-check-input mt-0"
+                                        :aria-label="`Select ${r.p.name}`"
+                                        :checked="isSelected(r.p.id)"
+                                        @click.stop
+                                        @change="toggleSelected(r.p.id)"
+                                    >
                                     <GroupToggle v-if="r.breakdown.length" :open="isPriceOpen(r.p.id)" :count="r.breakdown.length" label="price options" @toggle="toggleProductPrices(r.p.id)" />
                                 </div>
                                 <div class="product-photo is-small flex-shrink-0">
@@ -483,6 +551,7 @@
                                         <span v-else :class="stockClass(r.p)">{{ stockText(r.p) }} in stock</span>
                                     </small>
                                 </div>
+                                <ProductActionsDropdown :product="r.p" :can-manage="canManageProducts" variant="mobile" @action="onRowAction" />
                             </div>
                             <div v-else class="staff-card product-price-card" :class="r.inFamily ? 'ps-5' : 'ps-4'" @click="openProduct(r.p.id)">
                                 <span class="price-row-ic flex-shrink-0" :style="{ backgroundColor: r.b.badge.bg, color: r.b.badge.color, borderColor: r.b.badge.border }">
@@ -690,6 +759,12 @@
     <!-- Create menu → Category / Packaging size -->
     <QuickCreateModal ref="quickCreateRef" @created="onQuickCreated" />
 
+    <!-- Row action modals: Deactivate / Reactivate / Delete / Shelf Price Labels -->
+    <ProductActionModals ref="actionModalsRef" @updated="onActionUpdated" @deleted="onActionDeleted" @toast="onChildToast" />
+
+    <!-- Bulk Barcode & Shelf Label Printing Modal (3 Dec 2026) -->
+    <BulkLabelsModal ref="bulkLabelsRef" :categories="categories" :loaded-products="products" @toast="onChildToast" />
+
     <!-- Export Price List / Customer Menu / Advert Poster (1 Dec 2026) -->
     <ProductsExportModal
         :open="showExportModal"
@@ -742,6 +817,7 @@
 import { Icon } from '@iconify/vue'
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 // API
 import ProductsAPI from '@/api/products'
@@ -750,11 +826,15 @@ import ProductsAPI from '@/api/products'
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
 import ImageToast from '@/components/ImageToast.vue'
 import GroupToggle from '@/components/Data-tools/Group.Toggle.vue'
+import SelectionActionsBar from '@/components/Data-tools/Selection.Actions.bar.vue'
 import FamilyMap from './components/Family.Map.vue'
 import QuickCreateModal from './components/QuickCreate.modal.vue'
 import HistoryTimeline from './components/History.Timeline.vue'
 import ProductLogs from './components/Product.Logs.vue'
 import ProductsExportModal from './components/ProductsExportModal.vue'
+import ProductActionsDropdown from './components/ProductActionsDropdown.vue'
+import ProductActionModals from './components/ProductActionModals.vue'
+import BulkLabelsModal from './components/BulkLabelsModal.vue'
 
 // Utils
 import { formatDateTime, smartDate } from '@/utils/dates'
@@ -764,6 +844,17 @@ import errorImage from '@/assets/images/icons/error.png'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
+const canManageProducts = computed(() => {
+    const r = String(authStore.role || authStore.membership?.role || '').toLowerCase()
+    if (r === 'owner') return true
+    if (typeof authStore.membership?.can_manage_products === 'boolean') return authStore.membership.can_manage_products
+    return r === 'manager'
+})
+const actionModalsRef = ref(null)
+const bulkLabelsRef = ref(null)
+const selectedIds = ref([])
+const bulkBusy = ref(false)
 
 // Data
 const products = ref([])
@@ -1131,6 +1222,7 @@ async function getCategories() {
 
 function reload() {
     page.value = 1
+    clearSelection()
     getProducts()
 }
 function loadMore() {
@@ -1209,6 +1301,142 @@ function onChildToast(t) {
 // A product now opens on its own full page (30 Nov 2026), not the pop-up.
 function openProduct(id) {
     router.push({ name: 'ProductDetails', params: { id: String(id) } })
+}
+function openProductTab(id, targetTab = 'details', extraQuery = {}) {
+    const query = { ...extraQuery }
+    if (targetTab && targetTab !== 'details') query.tab = targetTab
+    router.push({ name: 'ProductDetails', params: { id: String(id) }, ...(Object.keys(query).length ? { query } : {}) })
+}
+async function copyBarcode(barcode) {
+    if (!barcode) return
+    try {
+        await navigator.clipboard?.writeText(String(barcode))
+        showToast('Barcode Copied', `${barcode} copied to clipboard.`)
+    } catch {
+        showError('Copy Failed', 'Clipboard access was blocked by the browser.')
+    }
+}
+function onRowAction({ key, product }) {
+    if (!product?.id) return
+    switch (key) {
+        case 'view': openProductTab(product.id, 'details'); break
+        case 'insights': openProductTab(product.id, 'insights'); break
+        case 'stock-movement': openProductTab(product.id, 'stock'); break
+        case 'history': openProductTab(product.id, 'history'); break
+        case 'edit': router.push(`/products/add?edit=${product.id}`); break
+        case 'adjust-stock': router.push({ path: '/stock/adjust', query: { product_id: String(product.id) } }); break
+        case 'receive-stock': router.push({ path: '/stock', query: { action: 'receive', product_id: String(product.id) } }); break
+        case 'discount-policy': openProductTab(product.id, 'details', { discount: '1' }); break
+        case 'labels': actionModalsRef.value?.openLabelModal(product); break
+        case 'family': if (product.family) showFamilyInList(product.family); break
+        case 'copy-barcode': copyBarcode(product.barcode); break
+        case 'toggle-active': actionModalsRef.value?.confirmToggleSelling(product); break
+        case 'delete': actionModalsRef.value?.confirmDelete(product); break
+    }
+}
+function onActionUpdated(updated) {
+    replaceRow(updated)
+    loadCounts()
+    if (tab.value === 'stopped' && updated?.is_active) {
+        products.value = products.value.filter((p) => p.id !== updated.id)
+        total.value = Math.max(0, total.value - 1)
+    }
+}
+function onActionDeleted(deleted) {
+    products.value = products.value.filter((p) => p.id !== deleted.id)
+    total.value = Math.max(0, total.value - 1)
+    loadCounts()
+}
+
+// ---- Bulk selection & barcode label printing ----
+const selectableProducts = computed(() => rows.value.filter((r) => r.kind === 'product').map((r) => r.p))
+const selectedProducts = computed(() => {
+    const set = new Set(selectedIds.value.map(String))
+    return products.value.filter((p) => set.has(String(p.id)))
+})
+const printableSelected = computed(() => selectedProducts.value.filter((p) => p.is_for_sale !== false && p.type !== 'service'))
+const allVisibleSelected = computed(() =>
+    selectableProducts.value.length > 0 && selectableProducts.value.every((p) => selectedIds.value.includes(String(p.id))),
+)
+const someVisibleSelected = computed(() =>
+    !allVisibleSelected.value && selectableProducts.value.some((p) => selectedIds.value.includes(String(p.id))),
+)
+const isSelected = (id) => selectedIds.value.includes(String(id))
+function toggleSelected(id) {
+    const key = String(id)
+    selectedIds.value = isSelected(key)
+        ? selectedIds.value.filter((x) => x !== key)
+        : [...selectedIds.value, key]
+}
+function toggleSelectAll() {
+    const visibleKeys = selectableProducts.value.map((p) => String(p.id))
+    if (allVisibleSelected.value) {
+        const remove = new Set(visibleKeys)
+        selectedIds.value = selectedIds.value.filter((x) => !remove.has(x))
+    } else {
+        selectedIds.value = [...new Set([...selectedIds.value, ...visibleKeys])]
+    }
+}
+function clearSelection() {
+    selectedIds.value = []
+}
+function openBulkLabels(preselected = []) {
+    bulkLabelsRef.value?.open(preselected.length ? preselected : printableSelected.value)
+}
+const selectionActions = computed(() => [
+    {
+        key: 'labels',
+        label: 'Print barcode labels',
+        icon: 'ri:barcode-box-line',
+        disabled: !printableSelected.value.length,
+        title: printableSelected.value.length ? 'Print shelf price & barcode labels for selected items' : 'Only sellable products can be printed',
+    },
+    {
+        key: 'deactivate',
+        label: 'Stop selling',
+        icon: 'ri:pause-circle-line',
+        hidden: !canManageProducts.value || !selectedProducts.value.some((p) => p.is_active),
+    },
+    {
+        key: 'activate',
+        label: 'Start selling',
+        icon: 'ri:play-circle-line',
+        hidden: !canManageProducts.value || !selectedProducts.value.some((p) => !p.is_active),
+    },
+])
+async function onBulkAction(key) {
+    if (key === 'labels') {
+        openBulkLabels(printableSelected.value)
+        return
+    }
+    if (key === 'deactivate' || key === 'activate') {
+        const nextActive = key === 'activate'
+        const targets = selectedProducts.value.filter((p) => Boolean(p.is_active) !== nextActive)
+        if (!targets.length || bulkBusy.value) return
+        bulkBusy.value = true
+        try {
+            const results = await Promise.allSettled(targets.map((p) => ProductsAPI.update(p.id, { is_active: nextActive })))
+            let ok = 0
+            results.forEach((r) => {
+                if (r.status === 'fulfilled' && r.value?.data?.data) {
+                    ok++
+                    onActionUpdated(r.value.data.data)
+                }
+            })
+            if (ok) {
+                showToast(
+                    nextActive ? 'Started Selling' : 'Stopped Selling',
+                    `Updated ${ok} ${ok === 1 ? 'item' : 'items'}.`,
+                )
+            }
+            if (ok < targets.length) {
+                showError('Some Items Not Updated', `${targets.length - ok} item(s) could not be updated.`)
+            }
+            clearSelection()
+        } finally {
+            bulkBusy.value = false
+        }
+    }
 }
 // The modal's "See the family": the Family Map tab
 function openFamilyMap() {
@@ -1314,6 +1542,9 @@ onMounted(() => {
     loadCounts()
     if (route.query.export === '1') {
         showExportModal.value = true
+    }
+    if (route.query.labels === '1') {
+        openBulkLabels()
     }
     // ?open=id (from the lookup's "View product" or Add & view)
     if (route.query.open) {

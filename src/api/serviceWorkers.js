@@ -50,6 +50,9 @@ export default {
   get(id) {
     return tenantClient.get(`/service-workers/${id}`);
   },
+  overview(id, params = {}) {
+    return tenantClient.get(`/service-workers/${id}/overview`, { params });
+  },
   create(body) {
     return tenantClient.post("/service-workers", body);
   },

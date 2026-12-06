@@ -134,6 +134,7 @@ export default [
     iconActive: 'ri:bar-chart-box-fill',
     roles: MANAGERS,
     children: [
+      { label: 'Commissions', to: '/reports/commissions', roles: MANAGERS },
       { label: 'Sales', to: '/reports/sales', roles: MANAGERS, soon: true },
       { label: 'Products', to: '/reports/products', roles: MANAGERS, soon: true },
       { label: 'Staff Performance', to: '/reports/staff', roles: MANAGERS, soon: true },

@@ -974,7 +974,10 @@ import { Icon } from "@iconify/vue";
 import ReportDocumentPreview from "@/components/Reports/ReportDocumentPreview.vue";
 import businessApi from "@/api/business";
 import { useAuthStore } from "@/stores/auth";
-import paysolLogoUrl from "@/assets/images/color-log0.svg";
+import { usePlatformBrandingStore } from "@/stores/platformBranding";
+
+const platformBranding = usePlatformBrandingStore();
+const paysolLogoUrl = computed(() => platformBranding.documentsLogo);
 import {
     DOCUMENT_FONT_PAIRINGS,
     DOCUMENT_FONT_SCALES,

@@ -37,6 +37,39 @@ export const ASSIGNABLE_ROLES = ['manager', 'cashier', 'waiter']
 
 export const roleLabel = (role) => ROLE_META[role]?.label || role || '—'
 
+// Shared job title presets (used on Add Staff, Staff Details & Role filters)
+export const JOB_TITLES = [
+    'Barber',
+    'Hairstylist',
+    'Nail technician',
+    'Masseuse',
+    'Car washer',
+    'Bartender',
+    'Waiter',
+    'Chef',
+    'Mechanic',
+    'Cleaner',
+    'Attendant',
+]
+
+/**
+ * Group non-empty job titles case-insensitively for filter dropdowns (`title:<lower>`).
+ * Preserves the first non-empty label casing and sorts alphabetically.
+ */
+export function buildJobTitleOptions(items = [], getTitle = (item) => item?.job_title) {
+    const grouped = new Map()
+    for (const item of items) {
+        const raw = String(getTitle(item) || '').trim()
+        if (!raw) continue
+        const lower = raw.toLowerCase()
+        if (!grouped.has(lower)) {
+            grouped.set(lower, { key: `title:${lower}`, raw, label: raw, count: 0 })
+        }
+        grouped.get(lower).count += 1
+    }
+    return Array.from(grouped.values()).sort((a, b) => a.label.localeCompare(b.label))
+}
+
 // Status at THIS business (the membership), as the API names it
 export const STATUS_META = {
     active: { label: 'Active', cls: 'bg-success bg-soft text-success' },

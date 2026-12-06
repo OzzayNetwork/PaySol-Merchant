@@ -21,6 +21,8 @@ import { tenantClient } from "./index";
  *                                              propose_to_catalogue?, packs?: [{ name, units, selling_price,
  *                                              cost_price?, barcode? }] }  -> 201 { data: product + proposed_to_catalogue }
  *   update(id, body)    PATCH /products/{id}   owner, manager · any of the above, is_active; packs replaces all
+ *   remove(id, params)  DELETE /products/{id}  owner, manager · deletes unused item (or confirm_used_in_recipes=1)
+ *   labels(body)        POST /products/labels  any role · { product_ids, pack_ids, size, copies } -> PDF blob
  *   uploadImage(id, f)  POST  /products/{id}/image   owner, manager · PNG / JPG / WebP ≤ 2 MB
  *
  * A barcode already on a product or pack of this business is a 422 on that field
@@ -52,6 +54,12 @@ export default {
   },
   update(id, body) {
     return tenantClient.patch(`/products/${id}`, body);
+  },
+  remove(id, params = {}) {
+    return tenantClient.delete(`/products/${id}`, { params });
+  },
+  labels(body) {
+    return tenantClient.post("/products/labels", body, { responseType: "blob" });
   },
   uploadImage(id, file) {
     const fd = new FormData();

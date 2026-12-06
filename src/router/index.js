@@ -28,6 +28,7 @@ const TestPage = () => import("@/components/testing.vue");
 const StaffList = () => import("@/pages/Staff/Staff.List.vue");
 const StaffAdd = () => import("@/pages/Staff/Staff.Add.vue");
 const StaffDetails = () => import("@/pages/Staff/Staff.Details.vue");
+const StaffCommissionProfile = () => import("@/pages/Staff/Staff.CommissionProfile.vue");
 // Products & stock › Products & Prices (12 Nov 2026)
 const ProductsList = () => import("@/pages/Products/Products.List.vue");
 const ProductsAdd = () => import("@/pages/Products/Products.Add.vue");
@@ -57,6 +58,8 @@ const CounterSell = () => import("@/pages/Sell/Counter.vue");
 const TabsList = () => import("@/pages/Sell/Tabs.List.vue");
 // Selling › Tables & Floor (22 Nov 2026)
 const TablesList = () => import("@/pages/Sell/Tables.List.vue");
+// Reports › Commissions (3 Dec 2026)
+const CommissionsReport = () => import("@/pages/Reports/Commissions.List.vue");
 
 // Error pages
 const SearchResults = () => import("@/pages/Search/Search.Results.vue");
@@ -154,6 +157,12 @@ const routes = [
     component: StaffAdd,
     meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Add Staff" },
   },
+  {
+    path: "/staff/commissions/:workerId",
+    name: "StaffCommissionProfile",
+    component: StaffCommissionProfile,
+    meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Commission Profile" },
+  },
   // One person; ?do=edit opens the form
   {
     path: "/staff/:id(\\d+)",
@@ -240,6 +249,13 @@ const routes = [
     name: "BusinessDetails",
     component: BusinessDetails,
     meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Business Details" },
+  },
+  // ---- Reports › Commissions (3 Dec 2026) ----
+  {
+    path: "/reports/commissions",
+    name: "CommissionsReport",
+    component: CommissionsReport,
+    meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Commissions Report" },
   },
   // ---- Money › How You Get Paid (§10.2) ----
   {

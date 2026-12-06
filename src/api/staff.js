@@ -4,10 +4,12 @@ import { tenantClient } from "./index";
  * The business's staff (StaffController, /api/v1/tenant/staff). Owner and manager only
  * (tenant.role:owner,manager); everyone else gets 403.
  *
- *   list(params)       GET    /staff   role, status (active|invited|suspended), user_status,
- *                                       search, sort_by (name|role|status|joined|last_seen),
+ *   list(params)       GET    /staff   role, job_title, status (active|invited|suspended), user_status,
+ *                                       search (matches name, phone, email, job_title),
+ *                                       sort_by (name|role|status|joined|last_seen),
  *                                       sort_order, page, per_page (≤100)
  *                      -> { data: [person], meta: { total, per_page, current_page, last_page,
+ *                           job_titles: [{ value, label, count }],
  *                           counts: { total, active, invited, suspended, by_role: {owner, manager, cashier, waiter} } } }
  *   get(id)            GET    /staff/{id}
  *   create(body)       POST   /staff   { name, phone, email?, role (manager|cashier|waiter),
@@ -29,6 +31,9 @@ export default {
   },
   get(id) {
     return tenantClient.get(`/staff/${id}`);
+  },
+  overview(id, params = {}) {
+    return tenantClient.get(`/staff/${id}/overview`, { params });
   },
   create(body) {
     return tenantClient.post("/staff", body);

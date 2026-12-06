@@ -1,0 +1,834 @@
+<template>
+    <div class="commission-profile-widget">
+        <!-- Representative loading skeleton matching every visual section -->
+        <div v-if="loading && !metrics">
+            <!-- 1. Optional Hero -->
+            <div v-if="showHero" class="text-center mb-4 d-flex flex-column align-items-center">
+                <SkeletonLoader width="72px" height="72px" custom-radius="50%" class="mb-3" />
+                <SkeletonLoader width="165px" height="20px" custom-radius="6px" class="mb-2" />
+                <SkeletonLoader width="215px" height="12px" custom-radius="4px" />
+            </div>
+
+            <!-- 2. 5-Stat Horizontal Pill Strip -->
+            <div class="metric-pill-strip mx-auto mb-4">
+                <div v-for="n in 5" :key="`mps-${n}`" class="metric-pill-item d-flex flex-column align-items-center">
+                    <SkeletonLoader width="68px" height="14px" custom-radius="4px" class="mb-2" />
+                    <SkeletonLoader width="60px" height="10px" custom-radius="4px" />
+                </div>
+            </div>
+
+            <!-- 3. Agreed Services & Cuts 2-card Showcase -->
+            <div class="mb-4">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <SkeletonLoader width="150px" height="15px" custom-radius="4px" />
+                    <SkeletonLoader width="118px" height="13px" custom-radius="4px" />
+                </div>
+                <div class="showcase-panel rounded-3 p-3">
+                    <div class="showcase-grid">
+                        <div v-for="n in 2" :key="`scs-${n}`" class="service-showcase-card">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3">
+                                <div class="d-flex align-items-center gap-3 flex-grow-1" style="min-width: 195px;">
+                                    <SkeletonLoader width="44px" height="44px" custom-radius="10px" class="flex-shrink-0" />
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex align-items-center gap-2 mb-2">
+                                            <SkeletonLoader width="112px" height="14px" custom-radius="4px" />
+                                            <SkeletonLoader width="48px" height="16px" custom-radius="4px" />
+                                        </div>
+                                        <SkeletonLoader width="98px" height="14px" custom-radius="4px" class="mb-2" />
+                                        <SkeletonLoader width="118px" height="10px" custom-radius="4px" />
+                                    </div>
+                                </div>
+                                <SkeletonLoader width="92px" height="28px" custom-radius="999px" class="flex-shrink-0 ms-auto" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Commission Activity Dot-Matrix Skeleton -->
+            <div class="mb-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <SkeletonLoader width="138px" height="15px" custom-radius="4px" />
+                    <div class="d-flex align-items-center gap-3">
+                        <SkeletonLoader v-for="w in ['38px', '48px', '68px']" :key="w" :width="w" height="13px" custom-radius="4px" />
+                    </div>
+                </div>
+                <div class="activity-panel">
+                    <div class="dot-grid-scroll">
+                        <div class="dot-grid-inner">
+                            <div class="dot-columns">
+                                <div v-for="c in 52" :key="`dc-${c}`" class="dot-col">
+                                    <span
+                                        v-for="r in 7"
+                                        :key="`dr-${r}`"
+                                        class="activity-dot"
+                                        style="background-color: #e6e9ef; cursor: default;"
+                                    ></span>
+                                </div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <SkeletonLoader v-for="m in 12" :key="`ms-${m}`" width="24px" height="10px" custom-radius="4px" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Top Services Horizontal Bar Chart Skeleton -->
+            <div>
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <SkeletonLoader width="94px" height="15px" custom-radius="4px" />
+                    <SkeletonLoader width="176px" height="11px" custom-radius="4px" />
+                </div>
+                <div class="activity-panel">
+                    <div class="d-flex flex-column gap-3 py-2">
+                        <div
+                            v-for="(barW, idx) in ['84%', '60%', '42%', '24%']"
+                            :key="`tbs-${idx}`"
+                            class="d-flex align-items-center gap-3"
+                        >
+                            <SkeletonLoader width="110px" height="12px" custom-radius="4px" class="flex-shrink-0" />
+                            <div class="flex-grow-1">
+                                <SkeletonLoader :width="barW" height="22px" custom-radius="4px" />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between pt-2 ps-5">
+                        <SkeletonLoader v-for="t in 5" :key="`xsk-${t}`" width="42px" height="10px" custom-radius="4px" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <template v-else>
+            <!-- 1. Centered Identity Header (optional when hosted inside Google-style left-rail profile) -->
+            <div v-if="showHero" class="text-center mb-4">
+                <div class="profile-hero-avatar mx-auto mb-3">
+                    <img
+                        v-if="profile?.photoUrl"
+                        :src="profile.photoUrl"
+                        :alt="profile.name"
+                        class="rounded-circle object-fit-cover w-100 h-100"
+                    />
+                    <span
+                        v-else
+                        class="avatar-title rounded-circle text-white fw-semibold font-size-22"
+                        style="background-color: #e4573d;"
+                    >
+                        {{ initialsOf(profile?.name || '') }}
+                    </span>
+                </div>
+                <h4 class="fw-bold text-dark mb-1">{{ profile?.name || 'Service Provider' }}</h4>
+                <p class="text-muted font-size-13 mb-0">
+                    <span v-if="handleSlug">@{{ handleSlug }}</span>
+                    <template v-if="profile?.branchName"> · {{ profile.branchName }}</template>
+                    <template v-if="profile?.phone"> · {{ profile.phone }}</template>
+                </p>
+            </div>
+
+            <!-- 2. Pill Summary Metric Strip -->
+            <div class="metric-pill-strip mx-auto mb-4">
+                <div class="metric-pill-item">
+                    <div class="metric-pill-value">{{ formatKES(metrics?.total_commission_kes || 0, { decimals: 0 }) }}</div>
+                    <div class="metric-pill-label">Total commission</div>
+                </div>
+                <div class="metric-pill-item">
+                    <div class="metric-pill-value">{{ formatKES(metrics?.peak_day_kes || 0, { decimals: 0 }) }}</div>
+                    <div class="metric-pill-label">Peak day</div>
+                </div>
+                <div class="metric-pill-item">
+                    <div class="metric-pill-value">{{ metrics?.services_count ?? 0 }}</div>
+                    <div class="metric-pill-label">Services done</div>
+                </div>
+                <div class="metric-pill-item">
+                    <div class="metric-pill-value">{{ metrics?.longest_streak_days ?? 0 }} {{ (metrics?.longest_streak_days ?? 0) === 1 ? 'day' : 'days' }}</div>
+                    <div class="metric-pill-label">Longest streak</div>
+                </div>
+                <div class="metric-pill-item">
+                    <div class="metric-pill-value">{{ metrics?.current_streak_days ?? 0 }} {{ (metrics?.current_streak_days ?? 0) === 1 ? 'day' : 'days' }}</div>
+                    <div class="metric-pill-label">Current streak</div>
+                </div>
+            </div>
+
+            <!-- 3. Showcase: Agreed Services & Cuts (aligned on the same level, centered grid) -->
+            <div class="mb-4">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <h6 class="fw-semibold text-dark mb-0">Agreed services &amp; cuts</h6>
+                    <button
+                        v-if="canManageRates"
+                        type="button"
+                        class="btn btn-link btn-sm text-decoration-none p-0 fw-medium"
+                        @click="emit('assign-service')"
+                    >
+                        + Assign service / rate
+                    </button>
+                </div>
+
+                <div class="showcase-panel rounded-3 p-3">
+                    <div v-if="!services.length" class="text-center py-3">
+                        <div class="service-thumb service-thumb-lg mx-auto mb-2">
+                            <Icon icon="ri:scissors-2-line" class="fs-4 text-primary" />
+                        </div>
+                        <p class="text-muted font-size-13 mb-3 mx-auto" style="max-width: 380px;">
+                            Using each service's default commission rate. Assign specific services to track agreed payouts here.
+                        </p>
+                        <button
+                            v-if="canManageRates"
+                            type="button"
+                            class="btn btn-white border rounded-pill px-4 fw-medium"
+                            @click="emit('assign-service')"
+                        >
+                            Assign service &amp; rate
+                        </button>
+                    </div>
+
+                    <div
+                        v-else
+                        class="showcase-grid"
+                        :class="{ 'is-single': services.length === 1 }"
+                    >
+                        <div
+                            v-for="s in services"
+                            :key="s.product_id"
+                            class="service-showcase-card"
+                        >
+                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3">
+                                <div class="d-flex align-items-center gap-3 flex-grow-1" style="min-width: 195px;">
+                                    <div class="service-thumb flex-shrink-0">
+                                        <img
+                                            v-if="s.image_url && !brokenImages[s.product_id]"
+                                            :src="s.image_url"
+                                            :alt="s.name || 'Service'"
+                                            class="w-100 h-100 object-fit-cover"
+                                            @error="markBroken(s.product_id)"
+                                        />
+                                        <Icon v-else icon="ri:scissors-2-line" class="font-size-20 text-primary" />
+                                    </div>
+
+                                    <div class="min-w-0 flex-grow-1">
+                                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                                            <span class="fw-semibold text-dark text-truncate font-size-14">{{ s.name || 'Service' }}</span>
+                                            <span
+                                                class="badge font-size-10 fw-semibold rounded-1 px-2 py-0 flex-shrink-0"
+                                                :style="productTagStyle(s.commission?.source === 'override' ? PRODUCT_TAG_TONES.blue : PRODUCT_TAG_TONES.slate)"
+                                            >
+                                                {{ s.commission?.source === 'override' ? 'Custom' : 'Default' }}
+                                            </span>
+                                        </div>
+                                        <div class="font-size-14 fw-bold text-primary mt-1">{{ formatRuleLabel(s.commission) }}</div>
+                                        <small v-if="s.selling_price != null" class="text-muted d-block mt-1">
+                                            Service price: {{ formatKES(s.selling_price, { decimals: 0 }) }}
+                                        </small>
+                                    </div>
+                                </div>
+
+                                <button
+                                    v-if="canManageRates"
+                                    type="button"
+                                    class="btn btn-sm btn-white border rounded-pill px-3 flex-shrink-0 ms-auto"
+                                    @click="emit('edit-rate', s)"
+                                >
+                                    Change rate
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Commission Activity Dot Matrix (appropriately sized & centered) -->
+            <div class="mb-4">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h6 class="fw-semibold text-dark mb-0">Commission activity</h6>
+                        <span v-if="hoveredNote" class="badge bg-light border font-size-11 fw-semibold" style="color: #000000;">
+                            {{ hoveredNote }}
+                        </span>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-3 font-size-13">
+                        <button
+                            v-for="m in ['daily', 'weekly', 'cumulative']"
+                            :key="m"
+                            type="button"
+                            class="activity-mode-btn"
+                            :class="{ 'is-active': activityMode === m }"
+                            @click="activityMode = m; clearHover()"
+                        >
+                            {{ m.charAt(0).toUpperCase() + m.slice(1) }}
+                        </button>
+                    </div>
+                </div>
+
+                <div ref="activityPanelRef" class="activity-panel position-relative" @mouseleave="clearHover">
+                    <!-- Floating date/quantity label on dot (Daily) or column (Weekly) hover -->
+                    <div
+                        v-if="hoverPopover"
+                        class="activity-hover-label"
+                        :style="{ left: `${hoverPopover.left}px`, top: `${hoverPopover.top}px` }"
+                        role="status"
+                    >
+                        <div class="activity-hover-title">{{ hoverPopover.primary }}</div>
+                        <div class="activity-hover-sub">{{ hoverPopover.secondary }}</div>
+                    </div>
+
+                    <!-- CUMULATIVE CURVE -->
+                    <div v-if="activityMode === 'cumulative'">
+                        <div class="d-flex justify-content-between align-items-baseline mb-2 font-size-12 text-muted">
+                            <span>Running commission earned ({{ metrics?.from || '' }} to {{ metrics?.to || '' }})</span>
+                            <strong class="text-dark">{{ formatKES(metrics?.total_commission_kes || 0) }} total</strong>
+                        </div>
+                        <div v-if="!daily.length" class="text-center py-3 text-muted font-size-13">
+                            No completed service commissions recorded in this window yet.
+                        </div>
+                        <svg v-else viewBox="0 0 720 115" class="w-100" style="height: 115px; overflow: visible;" role="img" aria-label="Cumulative commission earned">
+                            <defs>
+                                <linearGradient id="commAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="#1976f3" stop-opacity="0.20" />
+                                    <stop offset="100%" stop-color="#1976f3" stop-opacity="0.01" />
+                                </linearGradient>
+                            </defs>
+                            <path :d="cumulativeAreaPath" fill="url(#commAreaGrad)" />
+                            <path :d="cumulativeLinePath" fill="none" stroke="#1976f3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                            <circle
+                                v-for="(pt, idx) in cumulativePoints"
+                                :key="idx"
+                                :cx="pt.x"
+                                :cy="pt.y"
+                                r="3"
+                                fill="#1976f3"
+                                class="cursor-pointer"
+                                @mouseenter="hoveredNote = `${pt.date} · Total ${formatKES(pt.cum)}`"
+                            />
+                        </svg>
+                    </div>
+
+                    <!-- DAILY OR WEEKLY DOT MATRIX (same daily intensity dots; Weekly selects whole column, Daily selects single dot) -->
+                    <div v-else class="dot-grid-scroll">
+                        <div class="dot-grid-inner">
+                            <div class="dot-columns">
+                                <div
+                                    v-for="(col, wIdx) in weekColumns"
+                                    :key="`wk-${wIdx}`"
+                                    class="dot-col"
+                                    :class="{
+                                        'is-weekly': activityMode === 'weekly',
+                                        'is-col-selected': activityMode === 'weekly' && hoveredColIdx === wIdx,
+                                    }"
+                                    @mouseenter="activityMode === 'weekly' ? onWeekHover($event, col, wIdx) : null"
+                                >
+                                    <span
+                                        v-for="(cell, rIdx) in col.cells"
+                                        :key="`c-${wIdx}-${rIdx}`"
+                                        class="activity-dot"
+                                        :class="{ 'is-daily': activityMode === 'daily' }"
+                                        :style="{ backgroundColor: cell.color }"
+                                        @mouseenter="activityMode === 'daily' ? onDotHover($event, cell) : null"
+                                    ></span>
+                                </div>
+                            </div>
+                            <div class="dot-months mt-2">
+                                <span
+                                    v-for="lbl in monthLabels"
+                                    :key="`ml-${lbl.colIndex}-${lbl.text}`"
+                                    class="dot-month-label"
+                                    :style="{ left: `${(lbl.colIndex / Math.max(weekColumns.length, 1)) * 100}%` }"
+                                >{{ lbl.text }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Distribution by Services (Top 5 & Others Highcharts bar chart) -->
+            <div v-if="distributionItems.length">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <h6 class="fw-semibold text-dark mb-0">Top services</h6>
+                    <small class="text-muted">Distribution by service (Top 5 &amp; others)</small>
+                </div>
+                <div class="activity-panel">
+                    <DistributionBarChart
+                        :items="distributionItems"
+                        value-label="Commission earned"
+                    />
+                </div>
+            </div>
+        </template>
+    </div>
+</template>
+
+<script setup>
+// ---------------------------------------------------------------
+// CommissionActivityWidget — clean profile hero, horizontal stat strip,
+// agreed-services showcase, and Daily/Weekly/Cumulative dot activity matrix.
+// ---------------------------------------------------------------
+import { ref, reactive, computed } from 'vue'
+import { Icon } from '@iconify/vue'
+import { subDays, format, addDays, startOfWeek } from 'date-fns'
+import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
+import DistributionBarChart from '@/components/Charts/Distribution.Bar.chart.vue'
+import { formatKES } from '@/utils/currency'
+import { initialsOf } from '../helpers/staffMeta'
+import { formatRuleLabel } from '../helpers/commissionMeta'
+import { PRODUCT_TAG_TONES, productTagStyle } from '@/pages/Products/helpers/productMeta'
+
+const props = defineProps({
+    profile: { type: Object, default: null },
+    metrics: { type: Object, default: null },
+    services: { type: Array, default: () => [] },
+    daily: { type: Array, default: () => [] },
+    topServices: { type: Array, default: () => [] },
+    serviceDistribution: { type: Array, default: null },
+    loading: { type: Boolean, default: false },
+    canManageRates: { type: Boolean, default: false },
+    defaultMode: { type: String, default: 'weekly' },
+    showHero: { type: Boolean, default: true },
+})
+
+const emit = defineEmits(['edit-rate', 'assign-service'])
+
+const activityMode = ref(['daily', 'weekly', 'cumulative'].includes(props.defaultMode) ? props.defaultMode : 'weekly')
+const hoveredNote = ref('')
+const activityPanelRef = ref(null)
+const hoveredColIdx = ref(null)
+const hoverPopover = ref(null)
+const brokenImages = reactive({})
+
+function clearHover() {
+    hoveredNote.value = ''
+    hoveredColIdx.value = null
+    hoverPopover.value = null
+}
+
+function positionPopover(targetEl, primary, secondary) {
+    const panelEl = activityPanelRef.value
+    if (!panelEl || !targetEl) return
+    const pRect = panelEl.getBoundingClientRect()
+    const tRect = targetEl.getBoundingClientRect()
+    const rawLeft = tRect.left - pRect.left + tRect.width / 2
+    const left = Math.max(84, Math.min(pRect.width - 84, rawLeft))
+    const top = Math.max(4, tRect.top - pRect.top - 6)
+    hoverPopover.value = { left: Math.round(left), top: Math.round(top), primary, secondary }
+}
+
+function onWeekHover(event, col, wIdx) {
+    hoveredColIdx.value = wIdx
+    hoveredNote.value = col.weekTooltip
+    positionPopover(event.currentTarget, col.weekRange, col.weekQtyLabel)
+}
+
+function onDotHover(event, cell) {
+    hoveredColIdx.value = null
+    hoveredNote.value = cell.title
+    positionPopover(event.currentTarget, cell.dateLabel, cell.qtyLabel)
+}
+
+function markBroken(key) {
+    brokenImages[key] = true
+}
+
+const handleSlug = computed(() => {
+    const raw = props.profile?.jobTitle || props.profile?.roleLabel || ''
+    return String(raw).trim().toLowerCase().replace(/\s+/g, '')
+})
+
+const dailyMap = computed(() => {
+    const m = new Map()
+    for (const d of props.daily || []) m.set(d.date, d)
+    return m
+})
+
+const maxDailyComm = computed(() => {
+    let max = 0
+    for (const d of props.daily || []) {
+        if (Number(d.commission_kes) > max) max = Number(d.commission_kes)
+    }
+    return max || 1
+})
+
+// Build 52 rolling weeks ending today cleanly
+const weekScaffold = computed(() => {
+    const today = new Date()
+    const endSunday = startOfWeek(today, { weekStartsOn: 0 })
+    const startSunday = subDays(endSunday, 51 * 7)
+    const weeks = []
+    let maxWeekComm = 0
+
+    for (let w = 0; w < 52; w++) {
+        const weekStart = addDays(startSunday, w * 7)
+        const days = []
+        let wkJobs = 0
+        let wkComm = 0
+        for (let r = 0; r < 7; r++) {
+            const dt = addDays(weekStart, r)
+            const iso = format(dt, 'yyyy-MM-dd')
+            const entry = dailyMap.value.get(iso) || null
+            if (entry) {
+                wkJobs += Number(entry.jobs_count || 0)
+                wkComm += Number(entry.commission_kes || 0)
+            }
+            days.push({
+                iso,
+                label: format(dt, 'EEE, d MMM yyyy'),
+                future: dt > today,
+                entry,
+            })
+        }
+        if (wkComm > maxWeekComm) maxWeekComm = wkComm
+        weeks.push({
+            weekStart,
+            weekLabel: format(weekStart, 'd MMM yyyy'),
+            jobs: wkJobs,
+            commission: Math.round(wkComm * 100) / 100,
+            days,
+        })
+    }
+    return { weeks, maxWeekComm: maxWeekComm || 1 }
+})
+
+function dailyColor(entry, future) {
+    if (future) return '#f3f5f8'
+    if (!entry || Number(entry.commission_kes) <= 0) return '#eaedf2'
+    const ratio = Number(entry.commission_kes) / maxDailyComm.value
+    if (ratio >= 0.75) return '#0f5ad6'
+    if (ratio >= 0.45) return '#1976f3'
+    if (ratio >= 0.2) return '#66a3fa'
+    return '#b5d3ff'
+}
+
+const weekColumns = computed(() => {
+    const { weeks } = weekScaffold.value
+    return weeks.map((wk) => {
+        const weekEnd = addDays(wk.weekStart, 6)
+        const weekRange = `Week · ${format(wk.weekStart, 'd MMM')} – ${format(weekEnd, 'd MMM yyyy')}`
+        const jobsWord = wk.jobs === 1 ? 'service' : 'services'
+        const weekQtyLabel = wk.jobs > 0
+            ? `${wk.jobs} ${jobsWord} · ${formatKES(wk.commission)}`
+            : '0 services · KES 0.00'
+        const weekTooltip = `${weekRange} · ${weekQtyLabel}`
+
+        // Both Daily & Weekly use the same day intensity dots
+        return {
+            weekRange,
+            weekQtyLabel,
+            weekTooltip,
+            cells: wk.days.map((d) => {
+                const cnt = Number(d.entry?.jobs_count || 0)
+                const qtyWord = cnt === 1 ? 'service' : 'services'
+                const qtyLabel = cnt > 0
+                    ? `${cnt} ${qtyWord} · ${formatKES(d.entry.commission_kes)}`
+                    : (d.future ? 'Upcoming' : '0 services')
+                return {
+                    color: dailyColor(d.entry, d.future),
+                    dateLabel: d.label,
+                    qtyLabel,
+                    title: `${d.label} · ${qtyLabel}`,
+                }
+            }),
+        }
+    })
+})
+
+const monthLabels = computed(() => {
+    const out = []
+    let lastMonth = ''
+    weekScaffold.value.weeks.forEach((wk, idx) => {
+        const m = format(wk.weekStart, 'MMM')
+        if (m !== lastMonth) {
+            if (!out.length || idx - out[out.length - 1].colIndex >= 3) {
+                out.push({ colIndex: idx, text: m })
+            }
+            lastMonth = m
+        }
+    })
+    return out
+})
+
+const cumulativePoints = computed(() => {
+    const sorted = (props.daily || []).slice().sort((a, b) => a.date.localeCompare(b.date))
+    if (!sorted.length) return []
+    const pts = []
+    let running = 0
+    for (const d of sorted) {
+        running += Number(d.commission_kes || 0)
+        pts.push({ date: d.date, cum: Math.round(running * 100) / 100 })
+    }
+    const maxCum = running || 1
+    const n = pts.length
+    return pts.map((p, i) => ({
+        ...p,
+        x: n === 1 ? 360 : 18 + (i / (n - 1)) * 684,
+        y: 100 - (p.cum / maxCum) * 82,
+    }))
+})
+
+const cumulativeLinePath = computed(() => {
+    const pts = cumulativePoints.value
+    if (!pts.length) return ''
+    if (pts.length === 1) return `M 18 ${pts[0].y} L 702 ${pts[0].y}`
+    return pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ')
+})
+
+const cumulativeAreaPath = computed(() => {
+    const pts = cumulativePoints.value
+    if (!pts.length) return ''
+    if (pts.length === 1) return `M 18 106 L 18 ${pts[0].y} L 702 ${pts[0].y} L 702 106 Z`
+    const first = pts[0]
+    const last = pts[pts.length - 1]
+    return `${cumulativeLinePath.value} L ${last.x.toFixed(1)} 106 L ${first.x.toFixed(1)} 106 Z`
+})
+
+const distributionItems = computed(() => {
+    const source = Array.isArray(props.serviceDistribution) && props.serviceDistribution.length
+        ? props.serviceDistribution
+        : (() => {
+            const list = (props.topServices || []).slice()
+            const grandTotal = list.reduce((s, r) => s + Number(r.commission_kes || 0), 0)
+            const top5 = list.slice(0, 5).map((r) => ({
+                ...r,
+                is_others: false,
+                share_pct: grandTotal > 0 ? Math.round((Number(r.commission_kes || 0) / grandTotal) * 1000) / 10 : 0,
+            }))
+            const rest = list.slice(5)
+            if (rest.length) {
+                const othersComm = rest.reduce((s, r) => s + Number(r.commission_kes || 0), 0)
+                top5.push({
+                    product_id: '__others__',
+                    product_name: 'Others',
+                    is_others: true,
+                    services_count: rest.length,
+                    jobs_count: rest.reduce((s, r) => s + Number(r.jobs_count || 0), 0),
+                    sales_value_kes: rest.reduce((s, r) => s + Number(r.sales_value_kes || 0), 0),
+                    commission_kes: Math.round(othersComm * 100) / 100,
+                    share_pct: grandTotal > 0 ? Math.round((othersComm / grandTotal) * 1000) / 10 : 0,
+                })
+            }
+            return top5
+        })()
+
+    return source.map((row) => ({
+        label: row.is_others && row.services_count
+            ? `Others (${row.services_count})`
+            : (row.product_name || 'Service'),
+        value: Number(row.commission_kes || 0),
+        count: Number(row.jobs_count || 0),
+        jobsCount: Number(row.jobs_count || 0),
+        salesValue: Number(row.sales_value_kes || 0),
+        servicesCount: Number(row.services_count || 0),
+        sharePct: Number(row.share_pct ?? 0),
+        isOthers: Boolean(row.is_others),
+    }))
+})
+</script>
+
+<style scoped>
+.commission-profile-widget {
+    width: 100%;
+    max-width: 730px;
+    margin: 0 auto;
+}
+
+.profile-hero-avatar {
+    width: 72px;
+    height: 72px;
+}
+
+.showcase-panel {
+    background-color: #f6f7f9;
+    border: 1px solid #e9edf3;
+}
+
+.showcase-grid,
+.top-services-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.showcase-grid.is-single,
+.top-services-grid.is-single {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 639.98px) {
+    .showcase-grid,
+    .top-services-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.service-showcase-card {
+    background-color: #ffffff;
+    border: 1px solid #e6e9ef;
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+
+.service-thumb {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    border: 1px solid #e6e9ef;
+    background-color: #eff6ff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.service-thumb-lg {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+}
+
+.service-thumb-sm {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+}
+
+.top-service-card {
+    background-color: #ffffff;
+    border: 1px solid #e6e9ef;
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+
+.activity-panel {
+    border: 1px solid #e6e9ef;
+    border-radius: 12px;
+    background-color: #ffffff;
+    padding: 14px 16px;
+}
+
+.activity-mode-btn {
+    border: none;
+    background: transparent;
+    padding: 2px 4px;
+    color: #64748b;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.activity-mode-btn.is-active {
+    color: #0f172a;
+    font-weight: 700;
+}
+
+.dot-grid-scroll {
+    overflow-x: auto;
+    padding-bottom: 2px;
+}
+
+.dot-grid-inner {
+    width: 100%;
+    min-width: 560px;
+}
+
+.dot-columns {
+    display: grid;
+    grid-template-columns: repeat(52, minmax(8px, 1fr));
+    gap: 3px;
+}
+
+.dot-col {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    align-items: center;
+    padding: 2px 1px;
+    border-radius: 999px;
+    transition: background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.dot-col.is-weekly {
+    cursor: pointer;
+}
+
+.dot-col.is-col-selected {
+    background-color: rgba(25, 118, 243, 0.11);
+    box-shadow: 0 0 0 1px rgba(25, 118, 243, 0.28);
+}
+
+.dot-col.is-col-selected .activity-dot {
+    transform: scale(1.08);
+}
+
+.activity-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: block;
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.activity-dot.is-daily {
+    cursor: pointer;
+}
+
+.activity-dot.is-daily:hover {
+    transform: scale(1.38);
+    box-shadow: 0 0 0 2px #ffffff, 0 0 0 3.5px #1976f3;
+}
+
+.activity-hover-label {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1;
+    color: #000000;
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 11.5px;
+    line-height: 1.3;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 25;
+}
+
+.activity-hover-label::before {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    border-width: 6px;
+    border-style: solid;
+    border-color: #cbd5e1 transparent transparent transparent;
+}
+
+.activity-hover-label::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    transform: translateX(-50%);
+    border-width: 5px;
+    border-style: solid;
+    border-color: #ffffff transparent transparent transparent;
+}
+
+.activity-hover-title {
+    font-weight: 700;
+    color: #000000;
+}
+
+.activity-hover-sub {
+    color: #475569;
+    font-size: 11px;
+}
+
+.dot-months {
+    position: relative;
+    height: 16px;
+}
+
+.dot-month-label {
+    position: absolute;
+    top: 0;
+    font-size: 11px;
+    color: #64748b;
+    white-space: nowrap;
+}
+</style>

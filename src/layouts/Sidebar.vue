@@ -7,7 +7,7 @@
         <div v-if="authStore.isAuthenticated" ref="businessDropdownRoot" class="sidebar-business-wrapper dropdown" :class="{ show: dropdownOpen }">
             <button
                 type="button"
-                class="btn header-item sidebar-business-btn waves-effect d-flex align-items-center w-100 px-3 text-start"
+                class="btn header-item sidebar-business-btn waves-effect d-flex align-items-center w-100 text-start"
                 id="sidebar-business-dropdown"
                 @click.stop="toggleDropdown"
                 :aria-expanded="dropdownOpen ? 'true' : 'false'"
@@ -33,10 +33,10 @@
                     </span>
                 </div>
 
-                <!-- Business Name & Location (resembles the user profile text) -->
-                <h5 class="text-start mb-0 ms-2 min-w-0 flex-grow-1 sidebar-business-text d-flex flex-column">
+                <!-- Business Name & Active Branch Location + Plan Badge -->
+                <div class="text-start mb-0 ms-2 min-w-0 flex-grow-1 sidebar-business-text d-flex flex-column">
                     <div class="d-flex align-items-center justify-content-between min-w-0">
-                        <span v-if="tenantName" class="d-inline-block text-white fw-bold text-truncate lh-sm" :title="tenantName">
+                        <span v-if="tenantName" class="d-inline-block text-white fw-semibold text-truncate sidebar-business-name" :title="tenantName">
                             {{ tenantName }}
                         </span>
                         <span v-else class="placeholder-glow d-inline-block" style="width: 100px;">
@@ -44,10 +44,20 @@
                         </span>
                         <i class="mdi mdi-chevron-down d-inline-block text-white-50 ms-1 font-size-14 align-middle flex-shrink-0"></i>
                     </div>
-                    <p class="fs-12 mb-0 text-white-50 text-truncate lh-sm mt-1" :title="tenantLocation">
-                        {{ tenantLocation }}
-                    </p>
-                </h5>
+                    <div class="d-flex align-items-center justify-content-between gap-1 min-w-0">
+                        <p class="mb-0 text-white-50 text-truncate sidebar-business-location min-w-0 flex-grow-1" :title="tenantLocation">
+                            {{ tenantLocation }}
+                        </p>
+                        <span
+                            class="sidebar-plan-badge flex-shrink-0"
+                            :class="`is-${tenantPlanKey}`"
+                            :title="`${tenantPlan} plan`"
+                        >
+                            <Icon :icon="tenantPlanIcon" class="sidebar-plan-badge-icon" />
+                            <span>{{ tenantPlan }}</span>
+                        </span>
+                    </div>
+                </div>
             </button>
 
             <!-- Dropdown Menu (structured identical to Header profile menu) -->
@@ -405,6 +415,7 @@ import authApi from '@/api/auth';
 import { useSessionStart } from '@/composables/useSessionStart';
 import manageMenu from '@/nav/manageMenu';
 import { applySidebarTheme, getSavedSidebarTheme } from '@/utils/sidebarTheme';
+import { planIcon } from '@/pages/Staff/helpers/staffMeta';
 
 // ------------------------------------------------------------
 // State
@@ -434,9 +445,28 @@ const businessDropdownRoot = ref(null);
 const tenantName = computed(() => authStore.tenant?.name || 'Your business');
 const tenantLogo = computed(() => authStore.tenant?.logo_url || null);
 const tenantPrimaryColor = computed(() => authStore.tenant?.primary_color || '#157A60');
+const tenantPlan = computed(() => authStore.tenant?.plan || 'Free');
+const tenantPlanKey = computed(() => {
+    const raw = String(tenantPlan.value || 'free').trim().toLowerCase();
+    if (raw.includes('gold')) return 'gold';
+    if (raw.includes('standard')) return 'standard';
+    if (raw.includes('enterprise')) return 'enterprise';
+    return 'free';
+});
+const tenantPlanIcon = computed(() => planIcon(tenantPlanKey.value, true));
 const tenantLocation = computed(() => {
+    const b = authStore.activeBranch;
     const t = authStore.tenant;
-    return t?.address_line || t?.location || t?.business_type || 'Main Branch';
+    return (
+        b?.location ||
+        b?.address_line ||
+        b?.premises_name ||
+        b?.name ||
+        t?.address_line ||
+        t?.location ||
+        t?.business_type ||
+        'Main Branch'
+    );
 });
 
 // Image error handling: fallback to initials on business primary color

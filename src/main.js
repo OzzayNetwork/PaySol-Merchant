@@ -25,6 +25,7 @@ import { loadScript } from './utils/loadScript.js'
 
 // Import Pinia auth store & 401 session-expiry hook
 import { useAuthStore } from "@/stores/auth";
+import { usePlatformBrandingStore } from "@/stores/platformBranding";
 import { onUnauthorized } from "@/api/index";
 import tabInkDirective from "@/directives/tabInk";
 import { applySidebarTheme, getSavedSidebarTheme } from "@/utils/sidebarTheme";
@@ -163,6 +164,10 @@ app.use(pinia);
 // guard sees the restored token immediately.
 const auth = useAuthStore();
 auth.initFromLocalStorage();
+
+// Fetch platform-level logos & identity uploaded in Admin Console (swr-cached).
+const platformBranding = usePlatformBrandingStore();
+platformBranding.init();
 
 // When any authenticated request answers 401 (expired or revoked
 // Sanctum token), clear stale storage and return to `/login` with an explanation.

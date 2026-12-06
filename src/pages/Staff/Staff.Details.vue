@@ -30,373 +30,332 @@
         </div>
     </div>
 
-    <div v-else class="row justify-content-center">
+    <div v-else class="row g-3 g-lg-4">
         <!-- ===================================================== -->
-        <!-- LEFT: identity card                                    -->
+        <!-- LEFT: Compact header + Google Account-style nav links   -->
         <!-- ===================================================== -->
-        <div class="col-sm-12 col-lg-4">
-            <div class="card flat-card">
-                <!-- Banner -->
-                <div style="height: 108px; overflow: hidden;" class="position-relative">
-                    <img class="card-img-top img-fluid position-absolute" style="bottom: -100%;" src="@/assets/images/modern-bg/waves.png" alt="">
-                </div>
-
-                <!-- Loading -->
-                <div v-if="loading && !person" class="card-body text-center d-flex flex-column align-items-center">
-                    <div style="margin-top: -65px;" class="mb-3"><SkeletonLoader width="96px" height="96px" /></div>
-                    <SkeletonLoader type="text" :lines="2" height="14px" width="180px" />
-                    <SkeletonLoader type="text" :lines="1" height="70px" class="w-100 mt-4" />
-                </div>
-
-                <div v-else-if="person" class="card-body text-center d-flex flex-column align-items-center justify-content-center position-relative">
-                    <!-- Avatar (photo or initials in the role's colour) with cropper upload & online dot -->
-                    <div class="avatar-xl profile-user-wid mb-4 position-relative" style="margin-top: -65px;">
-                        <img
-                            v-if="person.profile_photo_url"
-                            :src="person.profile_photo_url"
-                            :alt="person.name"
-                            class="img-thumbnail rounded-circle object-fit-cover"
-                            style="width: 100%; height: 100%;"
-                        />
-                        <div v-else class="img-thumbnail rounded-circle d-flex align-items-center justify-content-center border-4"
-                            :class="ROLE_META[person.role]?.tint || 'bg-secondary text-white'" style="width: 100%; height: 100%; font-size: 32px; font-weight: 600;">
-                            {{ initialsOf(person.name) }}
-                        </div>
-                        <label
-                            for="staffDetailPhotoUpload"
-                            class="btn btn-sm btn-primary rounded-circle position-absolute bottom-0 end-0 d-flex align-items-center justify-content-center detail-photo-btn mb-0 cursor-pointer"
-                            :class="{ disabled: uploadingPhoto }"
-                            title="Change & crop profile photo"
-                        >
-                            <span v-if="uploadingPhoto" class="spinner-border spinner-border-sm"></span>
-                            <i v-else class="bx bx-camera"></i>
-                        </label>
-                        <span v-if="isOnline" class="online-indicator" :title="`Last seen ${smartDate(person.last_seen_at)}`"></span>
-                        <ImageUploader
-                            inputId="staffDetailPhotoUpload"
-                            :aspect-ratio="1"
-                            @image-selected="onDetailPhotoSelected"
-                            @show-toast="onDetailCropToast"
-                        />
-                    </div>
-
-                    <h5 class="font-size-15 text-truncate fw-bold text-black mb-0 text-capitalize">
-                        {{ person.name }} <small v-if="isMe" class="text-muted fw-normal">(you)</small>
-                    </h5>
-                    <p class="text-muted mb-0 text-truncate">{{ person.role_label || roleLabel(person.role) }} · {{ branchNames(person.branch_scope, branches) }}</p>
-
-                    <!-- ===== Status block ===== -->
-                    <div class="w-100 mt-4 text-start">
-                        <div class="p-3 border-top border-dark-muted rounded" :class="statusBlock.bg">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="flex-shrink-0"><Icon :icon="statusBlock.icon" class="h2 mb-0" :class="statusBlock.fg" /></div>
-                                <div class="flex-grow-1">
-                                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                                        <h5 class="font-size-15 text-black mb-0">{{ statusBlock.title }}</h5>
-                                        <span class="badge text-uppercase" :class="statusBlock.badge">{{ statusMeta(person.membership_status).label }}</span>
-                                    </div>
-                                    <p class="text-muted mb-0 mt-1 small">{{ statusBlock.note }}</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Four facts in dashed boxes -->
-                    <div class="row m-0 px-0 w-100 pt-3">
-                        <div v-for="f in facts" :key="f.label" class="col-6 mt-4" :class="{ 'mb-3': f.top }">
-                            <div class="d-block py-3 px-2 text-center border border-dashed border-gray-5 rounded position-relative">
-                                <div class="avatar-sm mx-auto position-absolute top-0 start-50 translate-middle">
-                                    <div class="avatar-title rounded-circle bg-soft" :class="f.bg"><Icon :icon="f.icon" class="fs-3" :class="f.fg" /></div>
-                                </div>
-                                <div>
-                                    <div class="fs-12 text-muted mb-1 mt-3">{{ f.label }}</div>
-                                    <h6 class="m-0 p-0 text-truncate">{{ f.value }}</h6>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Contact details -->
-                <div v-if="person" class="card-body border-top">
-                    <div class="d-flex flex-column gap-4">
-                        <div class="d-flex align-items-center gap-3">
-                            <div><span class="mdi-phone-in-talk-outline mdi fs-2"></span></div>
-                            <div class="min-w-0">
-                                <span class="text-muted">Phone (their login)</span>
-                                <p class="text-black mb-0">{{ person.phone }}</p>
-                            </div>
-                        </div>
-                        <div class="d-flex align-items-center gap-3">
-                            <div><span class="mdi-email-outline mdi fs-2"></span></div>
-                            <div class="min-w-0">
-                                <span class="text-muted">Email</span>
-                                <p class="text-black mb-0 text-truncate">{{ person.email || '-' }}</p>
-                            </div>
-                        </div>
-                        <div class="d-flex align-items-center gap-3">
-                            <div><span class="mdi-account-tie-outline mdi fs-2"></span></div>
-                            <div>
-                                <span class="text-muted">Role</span>
-                                <p class="text-black mb-0">{{ person.role_label || roleLabel(person.role) }}</p>
-                            </div>
-                        </div>
-                        <div class="d-flex align-items-center gap-3">
-                            <div><span class="mdi-storefront-outline mdi fs-2"></span></div>
-                            <div class="min-w-0">
-                                <span class="text-muted">Works at</span>
-                                <p class="text-black mb-0">{{ branchNames(person.branch_scope, branches) }}</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Action buttons (never on the owner or on yourself) -->
-                <div v-if="person && canManage" class="card-body border-top gap-3 d-flex flex-wrap">
-                    <button v-if="person.membership_status !== 'suspended'" class="btn btn-soft-danger waves-effect waves-light" @click="ask('suspend')">
-                        Suspend
-                    </button>
-                    <button v-else class="btn btn-outline-success d-flex align-items-center justify-content-center gap-2" @click="ask('reactivate')">
-                        <i class="mdi mdi-account-check fs-4"></i> Reactivate
-                    </button>
-
-                    <div class="btn-group flex-grow-1">
-                        <button type="button" class="btn btn-primary dropdown-toggle w-100" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                            More Options <i class="mdi mdi-chevron-down"></i>
-                        </button>
-                        <ul class="dropdown-menu dropdown-menu-end p-2">
-                            <li><a class="dropdown-item d-flex py-2" href="javascript:void(0);" @click="openSettings"><Icon icon="ri:edit-line" class="me-2 fs-5" /> Edit role &amp; access</a></li>
-                            <li><a class="dropdown-item d-flex py-2" href="javascript:void(0);" @click="openSettings('pin')"><Icon icon="ri:lock-password-line" class="me-2 fs-5" /> {{ person.can_use_pin ? 'Change counter PIN' : 'Set counter PIN' }}</a></li>
-                            <li><hr class="dropdown-divider"></li>
-                            <li><a class="dropdown-item d-flex py-2 text-danger" href="javascript:void(0);" @click="ask('remove')"><Icon icon="ri:delete-bin-line" class="me-2 fs-5" /> Remove from business</a></li>
-                        </ul>
-                    </div>
-                </div>
-                <div v-else-if="person" class="card-body border-top">
-                    <p class="text-muted small mb-0">{{ person.role === 'owner' ? 'The owner can\'t be suspended, removed or given another role.' : 'You can\'t change your own role or status.' }}</p>
-                </div>
-            </div>
+        <div class="col-sm-12 col-lg-4 col-xl-3">
+            <StaffLeftNavCard
+                :name="person?.name || ''"
+                :subtitle="leftSubtitle"
+                :photo-url="person?.profile_photo_url || null"
+                :tint-class="ROLE_META[person?.role]?.tint || 'bg-secondary bg-soft text-dark'"
+                :status-label="statusBlock.title || ''"
+                :status-badge-class="statusPillClass"
+                :is-online="isOnline"
+                :online-title="person?.last_seen_at ? `Last seen ${smartDate(person.last_seen_at)}` : ''"
+                :is-self="isMe"
+                :loading="loading && !person"
+                :can-upload-photo="!!person"
+                :uploading-photo="uploadingPhoto"
+                upload-input-id="staffDetailPhotoUpload"
+                :nav-items="leftNavItems"
+                :active-key="activeTab"
+                @select="setTab"
+                @photo-selected="onDetailPhotoSelected"
+            />
         </div>
 
         <!-- ===================================================== -->
-        <!-- RIGHT: tabbed panel                                    -->
+        <!-- RIGHT: Main content pane controlled by left nav       -->
         <!-- ===================================================== -->
-        <div class="col-sm-12 col-lg-8">
-            <div class="card flat-card">
-                <div class="card-header bg-white px-0 pt-2 pb-0 border-bottom-0">
-                    <nav v-tab-ink class="page-tabs px-3" role="tablist" aria-label="Staff member sections">
+        <div class="col-sm-12 col-lg-8 col-xl-9">
+            <div class="staff-side-sticky">
+            <!-- 1. OVERVIEW / HOME (Adaptive Car Dashboard) -->
+            <div v-if="activeTab === 'overview'">
+                <StaffHomeDashboard
+                    mode="staff"
+                    :target-id="route.params.id"
+                    :branches="branches"
+                    :can-manage="canManage"
+                    :is-self="isMe"
+                    @navigate="setTab"
+                    @action="onOverviewAction"
+                />
+            </div>
+
+            <!-- 2. PERSONAL INFO & DOCUMENTS -->
+            <div v-else-if="activeTab === 'personal'">
+                <StaffPersonalInfoSection
+                    mode="staff"
+                    :record="person"
+                    :loading="loading && !person"
+                    :branches="branches"
+                    :can-edit="canEditIdentity"
+                    :can-manage-documents="isOwnerOrManager"
+                    :can-upload-photo="!!person"
+                    :uploading-photo="uploadingPhoto"
+                    upload-input-id="staffDetailPhotoUpload"
+                    :tint-class="ROLE_META[person?.role]?.tint || 'bg-secondary bg-soft text-dark'"
+                    @updated="onPersonalUpdated"
+                    @changed="getPerson"
+                    @toast="({ title, message }) => showToast(title, message)"
+                    @error="({ title, message }) => showError(title, message)"
+                />
+            </div>
+
+            <!-- 3. SERVICES & COMMISSIONS (Embedded Overview) -->
+            <div v-else-if="(activeTab === 'commissions' || activeTab === 'commission-ledger' || activeTab === 'commission-history') && person">
+                <template v-if="linkedWorkerId">
+                    <StaffCommissionSection
+                        v-if="activeTab === 'commissions'"
+                        :worker-id="linkedWorkerId"
+                        :show-hero="false"
+                        @toast="({ title, message }) => showToast(title, message)"
+                        @error="({ title, message }) => showError(title, message)"
+                    />
+
+                    <StaffCommissionLedger
+                        v-else-if="activeTab === 'commission-ledger'"
+                        :worker-id="linkedWorkerId"
+                        :worker-name="person.name"
+                    />
+
+                    <div v-else class="card flat-card mb-0">
+                        <CommissionHistoryFeed
+                            :worker-id="linkedWorkerId"
+                            variant="table"
+                        />
+                    </div>
+                </template>
+
+                <div v-else class="card flat-card mb-0">
+                    <div class="card-body p-5 text-center">
+                        <div class="avatar-md mx-auto mb-3">
+                            <span class="avatar-title rounded-circle bg-primary bg-soft text-primary fs-3">
+                                <Icon icon="ri:scissors-2-line" />
+                            </span>
+                        </div>
+                        <h5 class="fw-bold text-dark mb-2">Not enabled as a service provider yet</h5>
+                        <p class="text-muted font-size-13 mx-auto mb-3" style="max-width: 440px;">
+                            Turn on service-provider tracking for <strong>{{ person.name }}</strong> to assign services, configure custom commission cuts, and view their activity chart, completed jobs ledger, and commission change history.
+                        </p>
                         <button
+                            v-if="isOwnerOrManager"
                             type="button"
-                            class="page-tab"
-                            :class="{ active: activeTab === 'activity' }"
-                            role="tab"
-                            :aria-selected="activeTab === 'activity'"
-                            @click="setTab('activity')"
+                            class="btn btn-primary"
+                            :disabled="enablingWorker || !person.user_id"
+                            @click="enableAsProvider"
                         >
-                            <Icon :icon="activeTab === 'activity' ? 'ri:history-fill' : 'ri:history-line'" class="fs-5" />
-                            <span>Activity log</span>
+                            <span v-if="enablingWorker" class="spinner-border spinner-border-sm me-1"></span>
+                            <Icon v-else icon="ri:tools-line" class="me-1" />
+                            <span>Enable as service provider</span>
                         </button>
-                        <button
-                            type="button"
-                            class="page-tab"
-                            :class="{ active: activeTab === 'access' }"
-                            role="tab"
-                            :aria-selected="activeTab === 'access'"
-                            @click="setTab('access')"
-                        >
-                            <Icon :icon="activeTab === 'access' ? 'ri:shield-keyhole-fill' : 'ri:shield-keyhole-line'" class="fs-5" />
-                            <span>Role &amp; access</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. SHIFTS & CASH HANDLING -->
+            <StaffShiftsSection
+                v-else-if="activeTab === 'shifts' && person"
+                :user-id="person.user_id"
+                :staff-name="person.name"
+            />
+
+            <!-- 5. SALES & RECEIPTS -->
+            <StaffSalesSection
+                v-else-if="activeTab === 'sales' && person"
+                :user-id="person.user_id"
+                :staff-name="person.name"
+            />
+
+            <!-- 6. LOGS & ACTIVITY -->
+            <div v-else-if="activeTab === 'activity'" class="card flat-card mb-0">
+                <div class="card-body p-3 p-md-4">
+                    <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                        <div class="min-w-0">
+                            <h5 class="fw-semibold text-black mb-1">Logs &amp; activity</h5>
+                            <p class="text-muted font-size-13 mb-0">
+                                Everything {{ firstName }} did in this business, plus every sign-in attempt on their account.
+                            </p>
+                        </div>
+                        <button type="button" class="btn btn-white border waves-effect text-nowrap" title="Check for new activity"
+                            :disabled="loadingActivity" @click="reloadActivity">
+                            <Icon icon="ri:refresh-line" class="me-1" />Refresh
                         </button>
-                    </nav>
+                    </div>
+
+                    <!-- Filters: search, kind, dates -->
+                    <div class="d-flex flex-wrap gap-2 align-items-stretch mb-2 staff-dash-toolbar">
+                        <div class="flex-grow-1" style="min-width: 200px;">
+                            <div class="search-box mb-0 me-0">
+                                <div class="position-relative">
+                                    <form @submit.prevent="reloadActivity" class="input-group bg-light rounded pb-0 flex-nowrap">
+                                        <div class="flex-grow-1">
+                                            <input style="border-radius: 0px; padding-right: 35px;" type="text"
+                                                class="form-control bg-light rounded flex-grow-1" placeholder="Search: product, setting, receipt..."
+                                                spellcheck="false" aria-label="Search their activity" v-model="actQ" @input="onActSearch">
+                                            <i class="bx bx-search-alt search-icon fs-4"></i>
+                                            <i v-if="actQ != ''" title="Clear search" style="right: 15px; left:unset;"
+                                                class="mdi mdi-close search-icon cursor-pointer fs-3 waves-effect" @click="actQ = ''; reloadActivity();"></i>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="position-relative d-flex">
+                            <button class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <Icon :icon="kindIcon(actKind, !!actKind)" class="fs-4" />
+                                <span>{{ actKind ? kindLabel(actKind) : 'Kind' }}</span>
+                                <i class="mdi mdi-chevron-down fs-4"></i>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 210px;">
+                                <a href="javascript:void(0);" class="dropdown-item" :class="{ active: !actKind }" @click="setActKind('')">All kinds</a>
+                                <a v-for="(label, k) in KIND_LABELS" :key="k" href="javascript:void(0);" class="dropdown-item d-flex align-items-center gap-2"
+                                    :class="{ active: actKind === k }" @click="setActKind(k)">
+                                    <Icon :icon="kindIcon(k, actKind === k)" class="fs-5" /> {{ label }}
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="position-relative d-flex align-items-center flex-shrink-0 text-nowrap">
+                            <DateRangePicker v-model:dateFrom="actFrom" v-model:dateTo="actTo" />
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2 font-size-13 mb-3">
+                        <div v-if="loadingActivity && !activity.length"><SkeletonLoader type="text" :lines="1" height="10px" width="150px" /></div>
+                        <span v-else class="text-muted">Showing <span class="fw-bold text-black">{{ activity.length }}</span> of <span class="fw-bold text-black">{{ activityTotal }}</span> events</span>
+                        <template v-if="actChips.length">
+                            <span class="text-muted">· Filters in use:</span>
+                            <span v-for="c in actChips" :key="c.key"
+                                class="badge rounded-pill bg-primary bg-soft text-primary font-size-12 fw-medium px-2 py-1 d-inline-flex align-items-center gap-1">
+                                {{ c.label }}
+                                <a href="javascript:void(0);" class="text-primary" :title="`Remove ${c.label}`" @click="c.clear()"><i class="mdi mdi-close"></i></a>
+                            </span>
+                            <a v-if="actChips.length > 1" href="javascript:void(0);" class="ms-1" @click="clearActFilters">Clear all</a>
+                        </template>
+                    </div>
+
+                    <ActivityDays :items="activityItems" :loading="loadingActivity && activityPage === 1" :loading-more="loadingActivity && activityPage > 1"
+                        :has-more="activityPage < activityLastPage" :selected-id="selectedEvent?.id"
+                        :end-note="activity.length ? actEndNote : ''"
+                        @open="openEvent" @more="loadMoreActivity">
+                        <template #empty>
+                            <Icon icon="ri:history-line" class="text-black opacity-25" style="font-size: 96px;" />
+                            <h5 class="fw-bold text-dark mt-3 mb-2">{{ actHasFilters ? 'Nothing matches' : 'No activity yet' }}</h5>
+                            <p class="text-muted mb-0">{{ actHasFilters ? 'Nothing matches your search or filters for these dates.' : 'Their sales, changes and sign-ins will appear here as they happen.' }}</p>
+                        </template>
+                    </ActivityDays>
+                </div>
+            </div>
+
+            <!-- 5. ROLE & SECURITY -->
+            <div v-else-if="activeTab === 'access' && person" class="d-flex flex-column gap-3">
+                <div class="card flat-card mb-0">
+                    <div class="card-body p-3 p-md-4">
+                        <div class="mb-3">
+                            <h5 class="fw-semibold text-black mb-1">Role &amp; security</h5>
+                            <p class="text-muted font-size-13 mb-0">
+                                Control access level, allowed branches, and counter sign-in PIN.
+                            </p>
+                        </div>
+
+                        <div v-if="!canManage" class="legal-note is-info mb-3">
+                            {{ person.role === 'owner' ? 'The owner\'s role and access can\'t be changed here.' : 'You can\'t change your own role or access.' }}
+                        </div>
+
+                        <form @submit.prevent="saveAccess" novalidate>
+                            <!-- Role -->
+                            <div class="access-row">
+                                <div class="d-flex gap-3 align-items-start mb-3">
+                                    <span class="avatar-title rounded-circle bg-dark bg-soft font-size-24 flex-shrink-0" style="height:3rem;width:3rem;"><i class="mdi mdi-account-tie-outline text-black"></i></span>
+                                    <div>
+                                        <p class="mb-0 fw-semibold">System role</p>
+                                        <small class="text-muted">Decides what they can see and do in this business.</small>
+                                    </div>
+                                </div>
+                                <RolePicker v-if="person.role !== 'owner'" v-model="form.role" :roles="ASSIGNABLE_ROLES" :meta="ROLE_META" :disabled="!canManage" aria-label="Role" />
+                                <RolePicker v-else model-value="owner" :roles="['owner']" :meta="ROLE_META" disabled aria-label="Role" />
+                                <small v-if="errors.role" class="text-danger d-block mt-1">{{ errors.role }}</small>
+                            </div>
+
+                            <!-- Works at -->
+                            <div class="access-row">
+                                <div class="d-flex gap-3 align-items-start mb-3">
+                                    <span class="avatar-title rounded-circle bg-dark bg-soft font-size-24 flex-shrink-0" style="height:3rem;width:3rem;"><i class="mdi mdi-storefront-outline text-black"></i></span>
+                                    <div>
+                                        <p class="mb-0 fw-semibold">Works at branches</p>
+                                        <small class="text-muted">{{ form.role === 'manager'
+                                            ? 'Managers see every branch. The branches picked here are where they usually work.'
+                                            : 'They only see sales, stock and shifts for these branches.' }}</small>
+                                    </div>
+                                </div>
+                                <BranchScopePicker :key="`scope-${person.id}-${formKey}`" ref="scopePicker" id="accScope" v-model="form.branch_scope" :branches="branches" :loading="loadingBranches" :disabled="!canManage" />
+                                <small v-if="errors.branch_scope" class="text-danger d-block mt-1">{{ errors.branch_scope }}</small>
+                            </div>
+
+                            <!-- Counter PIN -->
+                            <div id="accPinRow" class="access-row">
+                                <div class="d-flex gap-3 align-items-start mb-3">
+                                    <span class="avatar-title rounded-circle bg-dark bg-soft font-size-24 flex-shrink-0" style="height:3rem;width:3rem;"><i class="mdi mdi-dialpad text-black"></i></span>
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between gap-2 flex-wrap">
+                                            <p class="mb-0 fw-semibold">Counter PIN</p>
+                                            <span class="fw-bold" :class="person.can_use_pin ? 'text-success' : 'text-muted'">{{ person.can_use_pin ? 'Set' : 'Not set' }}</span>
+                                        </div>
+                                        <small class="text-muted">4 to 6 digits for signing in at the counter. Leave empty to keep {{ person.can_use_pin ? 'the current PIN' : 'it unset' }}.</small>
+                                    </div>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-sm-6">
+                                        <input id="accPin" v-model="form.pin" type="password" inputmode="numeric" maxlength="6" :placeholder="person.can_use_pin ? 'New PIN' : 'PIN'" aria-label="Counter PIN"
+                                            class="form-control" :class="{ 'is-invalid': errors.pin }" autocomplete="new-password" :disabled="!canManage" @input="form.pin = form.pin.replace(/\D/g, '')" />
+                                        <div class="invalid-feedback">{{ errors.pin }}</div>
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <input v-model="pinConfirm" type="password" inputmode="numeric" maxlength="6" placeholder="Type it again" aria-label="Type the PIN again"
+                                            class="form-control" :class="{ 'is-invalid': errors.pinConfirm }" autocomplete="new-password" :disabled="!canManage" @input="pinConfirm = pinConfirm.replace(/\D/g, '')" />
+                                        <div class="invalid-feedback">{{ errors.pinConfirm }}</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div v-if="canManage" class="d-flex justify-content-end gap-2 mt-2">
+                                <button type="button" class="btn btn-white border waves-effect" :disabled="saving || !isDirty" @click="resetForm">Undo changes</button>
+                                <button type="submit" class="btn btn-primary waves-effect waves-light" :disabled="saving || !isDirty">
+                                    <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span> Save changes
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
 
-                <div class="card-body" style="min-height: 70vh">
-                    <!-- ===== ACTIVITY TAB ===== -->
-                    <div v-if="activeTab === 'activity'">
-                        <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
-                            <div class="min-w-0">
-                                <h5 class="fw-semibold text-black mb-1">Activity log</h5>
-                                <p class="text-muted font-size-13 mb-0">
-                                    What {{ firstName }} did in this business, and every sign-in attempt on their account.
-                                </p>
-                            </div>
-                            <button type="button" class="btn btn-white waves-effect text-nowrap" title="Check for new activity"
-                                :disabled="loadingActivity" @click="reloadActivity">
-                                <Icon icon="ri:refresh-line" class="me-1" />Refresh
+                <!-- Account Lifecycle Actions -->
+                <div v-if="canManage" class="card flat-card mb-0">
+                    <div class="card-body p-3 p-md-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+                        <div>
+                            <h6 class="fw-semibold text-dark mb-1">Account access status</h6>
+                            <p class="text-muted font-size-13 mb-0">
+                                Temporarily block sign-in without losing their history, or remove them from this business.
+                            </p>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button v-if="person.membership_status !== 'suspended'" type="button" class="btn btn-soft-danger border border-danger-subtle" @click="ask('suspend')">
+                                Suspend access
+                            </button>
+                            <button v-else type="button" class="btn btn-outline-success" @click="ask('reactivate')">
+                                <Icon icon="ri:user-follow-line" class="me-1" /> Reactivate
+                            </button>
+                            <button type="button" class="btn btn-white border text-danger" @click="ask('remove')">
+                                <Icon icon="ri:delete-bin-line" class="me-1" /> Remove from business
                             </button>
                         </div>
-
-                        <!-- Filters: search, kind, dates (the Activity Log page's, for this one person) -->
-                        <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
-                            <!-- Search -->
-                            <div class="flex-grow-1" style="min-width: 200px;">
-                                <div class="search-box mb-0 me-0">
-                                    <div class="position-relative">
-                                        <form @submit.prevent="reloadActivity" class="input-group bg-light rounded pb-0 flex-nowrap">
-                                            <div class="flex-grow-1">
-                                                <input style="border-radius: 0px; padding-right: 35px;" type="text"
-                                                    class="form-control bg-light rounded flex-grow-1" placeholder="Search: product, setting, receipt..."
-                                                    spellcheck="false" aria-label="Search their activity" v-model="actQ" @input="onActSearch">
-                                                <i class="bx bx-search-alt search-icon fs-4"></i>
-                                                <i v-if="actQ != ''" title="Clear search" style="right: 15px; left:unset;"
-                                                    class="mdi mdi-close search-icon cursor-pointer fs-3 waves-effect" @click="actQ = ''; reloadActivity();"></i>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Kind -->
-                            <div class="position-relative d-flex">
-                                <button class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                    <Icon :icon="kindIcon(actKind, !!actKind)" class="fs-4" />
-                                    <span>{{ actKind ? kindLabel(actKind) : 'Kind' }}</span>
-                                    <i class="mdi mdi-chevron-down fs-4"></i>
-                                </button>
-                                <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 210px;">
-                                    <a href="javascript:void(0);" class="dropdown-item" :class="{ active: !actKind }" @click="setActKind('')">All kinds</a>
-                                    <a v-for="(label, k) in KIND_LABELS" :key="k" href="javascript:void(0);" class="dropdown-item d-flex align-items-center gap-2"
-                                        :class="{ active: actKind === k }" @click="setActKind(k)">
-                                        <Icon :icon="kindIcon(k, actKind === k)" class="fs-5" /> {{ label }}
-                                    </a>
-                                </div>
-                            </div>
-
-                            <!-- Dates (the shared picker) -->
-                            <div class="position-relative d-flex align-items-center flex-shrink-0 text-nowrap">
-                                <DateRangePicker v-model:dateFrom="actFrom" v-model:dateTo="actTo" />
-                            </div>
-                        </div>
-
-                        <!-- "Showing X of Y" and the filters in use -->
-                        <div class="d-flex flex-wrap align-items-center gap-2 font-size-13 mb-3">
-                            <div v-if="loadingActivity && !activity.length"><SkeletonLoader type="text" :lines="1" height="10px" width="150px" /></div>
-                            <span v-else class="text-muted">Showing <span class="fw-bold text-black">{{ activity.length }}</span> of <span class="fw-bold text-black">{{ activityTotal }}</span> events</span>
-                            <template v-if="actChips.length">
-                                <span class="text-muted">· Filters in use:</span>
-                                <span v-for="c in actChips" :key="c.key"
-                                    class="badge rounded-pill bg-primary bg-soft text-primary font-size-12 fw-medium px-2 py-1 d-inline-flex align-items-center gap-1">
-                                    {{ c.label }}
-                                    <a href="javascript:void(0);" class="text-primary" :title="`Remove ${c.label}`" @click="c.clear()"><i class="mdi mdi-close"></i></a>
-                                </span>
-                                <a v-if="actChips.length > 1" href="javascript:void(0);" class="ms-1" @click="clearActFilters">Clear all</a>
-                            </template>
-                        </div>
-
-                        <ActivityDays :items="activityItems" :loading="loadingActivity && activityPage === 1" :loading-more="loadingActivity && activityPage > 1"
-                            :has-more="activityPage < activityLastPage" :selected-id="selectedEvent?.id"
-                            :end-note="activity.length ? actEndNote : ''"
-                            @open="openEvent" @more="loadMoreActivity">
-                            <template #empty>
-                                <Icon icon="ri:history-line" class="text-black opacity-25" style="font-size: 96px;" />
-                                <h5 class="fw-bold text-dark mt-3 mb-2">{{ actHasFilters ? 'Nothing matches' : 'No activity yet' }}</h5>
-                                <p class="text-muted mb-0">{{ actHasFilters ? 'Nothing matches your search or filters for these dates.' : 'Their sales, changes and sign-ins will appear here as they happen.' }}</p>
-                            </template>
-                        </ActivityDays>
-                    </div>
-
-                    <!-- ===== ROLE & ACCESS TAB ===== -->
-                    <div v-else-if="activeTab === 'access' && person">
-                        <div class="row align-items-center justify-content-center">
-                            <div class="col-xl-9 col-lg-10 mt-3 col-sm-12 col-md-11">
-
-                                <!-- View only: the owner, or yourself -->
-                                <div v-if="!canManage" class="legal-note is-info mb-3">
-                                    {{ person.role === 'owner' ? 'The owner\'s role and access can\'t be changed here.' : 'You can\'t change your own role or access.' }}
-                                </div>
-
-                                <form @submit.prevent="saveAccess" novalidate>
-                                    <!-- Name and email -->
-                                    <div class="access-row">
-                                        <div class="d-flex gap-3 align-items-start mb-3">
-                                            <span class="avatar-title rounded-circle bg-dark bg-soft font-size-24 flex-shrink-0" style="height:3rem;width:3rem;"><i class="mdi mdi-card-account-details-outline text-black"></i></span>
-                                            <div>
-                                                <p class="mb-0 fw-semibold">Name and email</p>
-                                                <small class="text-muted">How they appear on receipts and in the Activity Log. The phone number is their login and can't be changed here.</small>
-                                            </div>
-                                        </div>
-                                        <div class="row g-3">
-                                            <div class="col-md-6">
-                                                <label class="form-label" for="accName">Full name</label>
-                                                <input id="accName" v-model.trim="form.name" type="text" maxlength="100" class="form-control" :class="{ 'is-invalid': errors.name }" :disabled="!canManage" />
-                                                <div class="invalid-feedback">{{ errors.name }}</div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <label class="form-label" for="accEmail">Email</label>
-                                                <input id="accEmail" v-model.trim="form.email" type="email" maxlength="255" class="form-control" :class="{ 'is-invalid': errors.email }" :disabled="!canManage" placeholder="Optional" />
-                                                <div class="invalid-feedback">{{ errors.email }}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Role -->
-                                    <div class="access-row">
-                                        <div class="d-flex gap-3 align-items-start mb-3">
-                                            <span class="avatar-title rounded-circle bg-dark bg-soft font-size-24 flex-shrink-0" style="height:3rem;width:3rem;"><i class="mdi mdi-account-tie-outline text-black"></i></span>
-                                            <div>
-                                                <p class="mb-0 fw-semibold">Role</p>
-                                                <small class="text-muted">Decides what they can see and do in this business.</small>
-                                            </div>
-                                        </div>
-                                        <RolePicker v-if="person.role !== 'owner'" v-model="form.role" :roles="ASSIGNABLE_ROLES" :meta="ROLE_META" :disabled="!canManage" aria-label="Role" />
-                                        <RolePicker v-else model-value="owner" :roles="['owner']" :meta="ROLE_META" disabled aria-label="Role" />
-                                        <small v-if="errors.role" class="text-danger d-block mt-1">{{ errors.role }}</small>
-                                    </div>
-
-                                    <!-- Works at -->
-                                    <div class="access-row">
-                                        <div class="d-flex gap-3 align-items-start mb-3">
-                                            <span class="avatar-title rounded-circle bg-dark bg-soft font-size-24 flex-shrink-0" style="height:3rem;width:3rem;"><i class="mdi mdi-storefront-outline text-black"></i></span>
-                                            <div>
-                                                <p class="mb-0 fw-semibold">Works at</p>
-                                                <!-- Managers see every branch whatever is picked (27 Nov 2026) -->
-                                                <small class="text-muted">{{ form.role === 'manager'
-                                                    ? 'Managers see every branch. The branches picked here are where they usually work.'
-                                                    : 'They only see sales, stock and shifts for these branches.' }}</small>
-                                            </div>
-                                        </div>
-                                        <BranchScopePicker :key="`scope-${person.id}-${formKey}`" ref="scopePicker" id="accScope" v-model="form.branch_scope" :branches="branches" :loading="loadingBranches" :disabled="!canManage" />
-                                        <small v-if="errors.branch_scope" class="text-danger d-block mt-1">{{ errors.branch_scope }}</small>
-                                    </div>
-
-                                    <!-- Counter PIN -->
-                                    <div id="accPinRow" class="access-row">
-                                        <div class="d-flex gap-3 align-items-start mb-3">
-                                            <span class="avatar-title rounded-circle bg-dark bg-soft font-size-24 flex-shrink-0" style="height:3rem;width:3rem;"><i class="mdi mdi-dialpad text-black"></i></span>
-                                            <div class="flex-grow-1">
-                                                <div class="d-flex justify-content-between gap-2 flex-wrap">
-                                                    <p class="mb-0 fw-semibold">Counter PIN</p>
-                                                    <span class="fw-bold" :class="person.can_use_pin ? 'text-success' : 'text-muted'">{{ person.can_use_pin ? 'Set' : 'Not set' }}</span>
-                                                </div>
-                                                <small class="text-muted">4 to 6 digits for signing in at the counter. Leave empty to keep {{ person.can_use_pin ? 'the current PIN' : 'it unset' }}.</small>
-                                            </div>
-                                        </div>
-                                        <div class="row g-3">
-                                            <div class="col-sm-6">
-                                                <input id="accPin" v-model="form.pin" type="password" inputmode="numeric" maxlength="6" :placeholder="person.can_use_pin ? 'New PIN' : 'PIN'" aria-label="Counter PIN"
-                                                    class="form-control" :class="{ 'is-invalid': errors.pin }" autocomplete="new-password" :disabled="!canManage" @input="form.pin = form.pin.replace(/\D/g, '')" />
-                                                <div class="invalid-feedback">{{ errors.pin }}</div>
-                                            </div>
-                                            <div class="col-sm-6">
-                                                <input v-model="pinConfirm" type="password" inputmode="numeric" maxlength="6" placeholder="Type it again" aria-label="Type the PIN again"
-                                                    class="form-control" :class="{ 'is-invalid': errors.pinConfirm }" autocomplete="new-password" :disabled="!canManage" @input="pinConfirm = pinConfirm.replace(/\D/g, '')" />
-                                                <div class="invalid-feedback">{{ errors.pinConfirm }}</div>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <!-- Save -->
-                                    <div v-if="canManage" class="d-flex justify-content-end gap-2 mt-2">
-                                        <button type="button" class="btn btn-white waves-effect" :disabled="saving || !isDirty" @click="resetForm">Undo changes</button>
-                                        <button type="submit" class="btn btn-primary waves-effect waves-light" :disabled="saving || !isDirty">
-                                            <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span> Save changes
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
-                        </div>
                     </div>
                 </div>
+            </div>
+
+            <!-- Fallback skeleton while initial staff record loads for gated tabs -->
+            <div v-else-if="loading && !person" class="card flat-card mb-0" aria-busy="true">
+                <div class="card-body p-3 p-md-4">
+                    <SkeletonLoader width="180px" height="20px" custom-radius="6px" class="mb-2" />
+                    <SkeletonLoader width="300px" height="13px" custom-radius="4px" class="mb-4" />
+                    <div class="d-flex flex-column gap-3">
+                        <SkeletonLoader v-for="n in 4" :key="`tab-sk-${n}`" width="100%" height="58px" custom-radius="8px" />
+                    </div>
+                </div>
+            </div>
             </div>
         </div>
     </div>
@@ -436,24 +395,32 @@ import { useRoute, useRouter } from 'vue-router'
 
 // API
 import StaffAPI from '@/api/staff'
+import ServiceWorkersAPI from '@/api/serviceWorkers'
 import BranchesAPI from '@/api/branches'
 import ActivityAPI from '@/api/activity'
 
 // Components
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
 import ImageToast from '@/components/ImageToast.vue'
-import ImageUploader from '@/components/ImageUploader.vue'
 import RolePicker from '@/components/Data-tools/Role.Picker.vue'
 import BranchScopePicker from '@/components/Data-tools/Branch.Scope.Picker.vue'
 import ActivityDays from '@/components/Data-tools/Activity.Days.vue'
 import ActivityEventAside from '@/pages/ActivityLog/components/ActivityEvent.aside.vue'
 import StaffActionModal from './components/StaffAction.modal.vue'
 import DateRangePicker from '@/components/DatePickers/datePicker.facebookstyle.vue'
+import StaffLeftNavCard from './components/StaffLeftNavCard.vue'
+import StaffPersonalInfoSection from './components/StaffPersonalInfoSection.vue'
+import StaffCommissionSection from './components/StaffCommissionSection.vue'
+import StaffCommissionLedger from './components/StaffCommissionLedger.vue'
+import CommissionHistoryFeed from './components/CommissionHistoryFeed.vue'
+import StaffShiftsSection from './components/StaffShiftsSection.vue'
+import StaffSalesSection from './components/StaffSalesSection.vue'
+import StaffHomeDashboard from './components/StaffHomeDashboard.vue'
 
 // Utils
 import { subDays, format } from 'date-fns'
 import { formatDate, smartDate } from '@/utils/dates'
-import { ROLE_META, ASSIGNABLE_ROLES, roleLabel, statusMeta, initialsOf, branchNames, dataUrlToFile } from './helpers/staffMeta'
+import { ROLE_META, ASSIGNABLE_ROLES, JOB_TITLES, roleLabel, statusMeta, initialsOf, branchNames, dataUrlToFile } from './helpers/staffMeta'
 import { KIND_LABELS, kindLabel, kindIcon } from '@/pages/ActivityLog/helpers/businessActivity'
 import { RESULT_META } from '@/pages/ActivityLog/helpers/activityMeta'
 import { useAuthStore } from '@/stores/auth'
@@ -466,14 +433,16 @@ const authStore = useAuthStore()
 
 // Page state
 const person = ref(null)
+const linkedWorkerId = ref('')
+const enablingWorker = ref(false)
 const loading = ref(true)
 const loadError = ref(null)
 const branches = ref([])
 const loadingBranches = ref(true)
-const activeTab = ref('activity')
+const activeTab = ref('overview')
 
-// Role & access form
-const form = reactive({ name: '', email: '', role: '', branch_scope: [], pin: '' })
+// Role, identity & access form
+const form = reactive({ name: '', email: '', job_title: '', id_number: '', role: '', branch_scope: [], pin: '' })
 const pinConfirm = ref('')
 const errors = ref({})
 const saving = ref(false)
@@ -532,16 +501,85 @@ async function onDetailPhotoSelected(dataUrl) {
     }
 }
 
-function onDetailCropToast() {
-    // Upload immediately handles feedback toast on completion
-}
-
 // ---- Who they are to the viewer ----
 const isMe = computed(() => person.value?.user_id === authStore.user?.id)
+const isOwnerOrManager = computed(() => authStore.hasRole(['owner', 'manager']))
 const canManage = computed(() => !!person.value && person.value.role !== 'owner' && !isMe.value)
+const canEditIdentity = computed(() => !!person.value && isOwnerOrManager.value && !isMe.value)
 const firstName = computed(() => person.value?.name?.split(/\s+/)[0] || 'they')
 // Seen in the last 5 minutes
 const isOnline = computed(() => !!person.value?.last_seen_at && (Date.now() - new Date(person.value.last_seen_at).getTime()) < 5 * 60 * 1000)
+
+const leftSubtitle = computed(() => {
+    if (!person.value) return ''
+    const rolePart = person.value.job_title
+        ? `${person.value.job_title} · ${person.value.role_label || roleLabel(person.value.role)}`
+        : (person.value.role_label || roleLabel(person.value.role))
+    return `${rolePart} · ${branchNames(person.value.branch_scope, branches.value)}`
+})
+
+const statusPillClass = computed(() => {
+    const p = person.value
+    if (!p) return 'bg-light text-muted'
+    if (p.membership_status === 'suspended') return 'bg-danger-subtle text-danger'
+    if (p.membership_status === 'invited') return 'bg-warning-subtle text-warning'
+    return 'bg-success-subtle text-success'
+})
+
+const leftNavItems = computed(() => [
+    { key: 'overview', label: 'Home', iconOutline: 'ri:home-4-line', iconFilled: 'ri:home-4-fill' },
+    {
+        key: 'personal',
+        label: 'Personal info & docs',
+        iconOutline: 'ri:id-card-line',
+        iconFilled: 'ri:id-card-fill',
+        badge: person.value?.documents?.length || null,
+    },
+    {
+        key: 'commissions',
+        label: 'Services & commissions',
+        iconOutline: 'ri:scissors-2-line',
+        iconFilled: 'ri:scissors-2-fill',
+    },
+    {
+        key: 'commission-ledger',
+        label: 'Completed jobs ledger',
+        iconOutline: 'ri:task-line',
+        iconFilled: 'ri:task-fill',
+    },
+    ...(isOwnerOrManager.value
+        ? [{
+            key: 'commission-history',
+            label: 'Commission history',
+            iconOutline: 'ri:money-dollar-circle-line',
+            iconFilled: 'ri:money-dollar-circle-fill',
+        }]
+        : []),
+    {
+        key: 'shifts',
+        label: 'Shifts & cash',
+        iconOutline: 'ri:time-line',
+        iconFilled: 'ri:time-fill',
+    },
+    {
+        key: 'sales',
+        label: 'Sales & receipts',
+        iconOutline: 'ri:bill-line',
+        iconFilled: 'ri:bill-fill',
+    },
+    {
+        key: 'activity',
+        label: 'Logs & activity',
+        iconOutline: 'ri:history-line',
+        iconFilled: 'ri:history-fill',
+    },
+    {
+        key: 'access',
+        label: 'Role & security',
+        iconOutline: 'ri:shield-keyhole-line',
+        iconFilled: 'ri:shield-keyhole-fill',
+    },
+])
 
 // The status block's colours and words, per status at this business
 const statusBlock = computed(() => {
@@ -581,6 +619,7 @@ async function getPerson() {
         person.value = data.data
         loadError.value = null
         resetForm()
+        await loadLinkedWorker()
     } catch (error) {
         console.error('Error fetching staff member:', error)
         loadError.value = error.response?.status === 404
@@ -588,6 +627,20 @@ async function getPerson() {
             : { title: 'Could not load', message: error.response?.data?.message || 'Please try again.' }
     } finally {
         loading.value = false
+    }
+}
+
+async function loadLinkedWorker() {
+    if (!person.value?.user_id) {
+        linkedWorkerId.value = ''
+        return
+    }
+    try {
+        const { data } = await ServiceWorkersAPI.list()
+        const match = (data.data || []).find((w) => w.user_id === person.value.user_id)
+        linkedWorkerId.value = match?.id || ''
+    } catch (err) {
+        console.error('Error checking service provider link:', err)
     }
 }
 
@@ -695,9 +748,25 @@ function onNavigate(eventId) {
 }
 
 // ---- Tabs (kept in ?tab= so a refresh stays put) ----
+function resolveTabFromQuery() {
+    const q = String(route.query.tab || '').toLowerCase()
+    if (route.query.do === 'edit' || q === 'access') return 'access'
+    if (q === 'services' || q === 'commissions') return 'commissions'
+    if (q === 'commission-ledger' || q === 'ledger') return 'commission-ledger'
+    if (q === 'commission-history' || q === 'history') return 'commission-history'
+    if (q === 'shifts') return 'shifts'
+    if (q === 'sales' || q === 'receipts') return 'sales'
+    if (q === 'personal') return 'personal'
+    if (q === 'activity') return 'activity'
+    return 'overview'
+}
 function setTab(tab) {
     activeTab.value = tab
-    router.replace({ query: { ...route.query, tab: tab === 'activity' ? undefined : tab, do: undefined } })
+    router.replace({ query: { ...route.query, tab: tab === 'overview' ? undefined : tab, do: undefined } })
+}
+function onOverviewAction(type) {
+    if (type === 'pin') openSettings('pin')
+    else ask(type)
 }
 // "Edit role & access" / "Change counter PIN" from the card
 async function openSettings(focus) {
@@ -709,22 +778,36 @@ async function openSettings(focus) {
     }
 }
 
-// ---- Role & access ----
+// ---- Role & access / Personal info ----
 function resetForm() {
     const p = person.value
     if (!p) return
-    Object.assign(form, { name: p.name || '', email: p.email || '', role: p.role, branch_scope: [...(p.branch_scope || [])], pin: '' })
+    Object.assign(form, {
+        name: p.name || '',
+        email: p.email || '',
+        job_title: p.job_title || '',
+        id_number: p.id_number || '',
+        role: p.role,
+        branch_scope: [...(p.branch_scope || [])],
+        pin: '',
+    })
     pinConfirm.value = ''
     errors.value = {}
     formKey.value++
 }
 
-// Something to save?
+function onPersonalUpdated(updated) {
+    if (!updated) return
+    person.value = updated
+    resetForm()
+    reloadActivity()
+}
+
 const isDirty = computed(() => {
     const p = person.value
     if (!p) return false
     const sameScope = JSON.stringify([...(p.branch_scope || [])].sort()) === JSON.stringify([...form.branch_scope].sort())
-    return form.name !== (p.name || '') || form.email !== (p.email || '') || form.role !== p.role || !sameScope || !!form.pin
+    return form.role !== p.role || !sameScope || !!form.pin
 })
 
 function validate() {
@@ -738,12 +821,38 @@ function validate() {
     return !Object.keys(e).length
 }
 
+async function enableAsProvider() {
+    if (!person.value?.user_id) return
+    enablingWorker.value = true
+    try {
+        const branchId = Array.isArray(person.value.branch_scope) && person.value.branch_scope.length === 1
+            ? person.value.branch_scope[0]
+            : null
+        const { data } = await ServiceWorkersAPI.create({
+            user_id: person.value.user_id,
+            name: person.value.name,
+            phone: person.value.phone || undefined,
+            job_title: person.value.job_title || undefined,
+            branch_id: branchId || undefined,
+        })
+        if (data?.data?.id) {
+            linkedWorkerId.value = data.data.id
+            showToast('Provider Enabled', `${person.value.name} can now perform services and earn commissions.`)
+        }
+    } catch (err) {
+        console.error('Error enabling service provider:', err)
+        showError('Could Not Enable', err.response?.data?.message || 'Please try again.')
+    } finally {
+        enablingWorker.value = false
+    }
+}
+
 async function saveAccess() {
     if (!validate()) return
     saving.value = true
     try {
         // branch_scope [] means every branch: send null so the API clears it
-        const body = { name: form.name, email: form.email || null, role: form.role, branch_scope: form.branch_scope.length ? form.branch_scope : null }
+        const body = { name: form.name, email: form.email || null, job_title: form.job_title || null, role: form.role, branch_scope: form.branch_scope.length ? form.branch_scope : null }
         if (form.pin) body.pin = form.pin
         const { data } = await StaffAPI.update(person.value.id, body)
         person.value = data.data
@@ -795,7 +904,7 @@ function showError(title, message) {
 
 // ---- Lifecycle ----
 async function load() {
-    activeTab.value = (route.query.tab === 'access' || route.query.do === 'edit') ? 'access' : 'activity'
+    activeTab.value = resolveTabFromQuery()
     activityPage.value = 1
     await getPerson()
     if (!person.value) return
@@ -813,22 +922,10 @@ onMounted(() => {
     load()
 })
 watch(() => route.params.id, (id) => { if (id) load() })
+watch(() => route.query.tab, () => { activeTab.value = resolveTabFromQuery() })
 onBeforeUnmount(() => {
     clearTimeout(actSearchTimer)
     clearTimeout(actDateTimer)
     eventAside()?.hide()
 })
 </script>
-
-<style scoped>
-.flat-card {
-    box-shadow: none !important;
-    border: 1px solid #e2e8f0;
-}
-.detail-photo-btn {
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border: 2px solid #fff;
-}
-</style>

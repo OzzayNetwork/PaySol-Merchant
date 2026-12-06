@@ -1324,6 +1324,7 @@ onMounted(async () => {
 
   if (route.query.action === "receive") {
     receiveModal.value?.open({
+      productId: route.query.product_id || null,
       supplier_id: route.query.supplier_id || null,
       supplier_name: route.query.supplier_name || "",
     });

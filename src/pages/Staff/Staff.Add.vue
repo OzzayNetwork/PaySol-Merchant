@@ -748,14 +748,13 @@ import SelectSearchBox from '@/components/SelectSearchBox.vue'
 import StaffPlanUpgradeModal from './components/StaffPlanUpgradeModal.vue'
 
 // Utils
-import { ROLE_META, ASSIGNABLE_ROLES, roleLabel, initialsOf, branchNames, planIcon, dataUrlToFile } from './helpers/staffMeta'
+import { ROLE_META, ASSIGNABLE_ROLES, JOB_TITLES, roleLabel, initialsOf, branchNames, planIcon, dataUrlToFile } from './helpers/staffMeta'
 import successImage from '@/assets/images/icons/check.png'
 import errorImage from '@/assets/images/icons/error.png'
 
 const router = useRouter()
 const route = useRoute()
 
-const JOB_TITLES = ['Barber', 'Hairstylist', 'Nail technician', 'Masseuse', 'Car washer', 'Bartender', 'Waiter', 'Chef', 'Mechanic', 'Cleaner', 'Attendant']
 const DOC_TYPES = [
     { value: 'id_card', label: 'ID copy' },
     { value: 'kra_pin', label: 'KRA PIN' },

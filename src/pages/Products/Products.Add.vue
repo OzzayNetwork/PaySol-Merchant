@@ -28,7 +28,7 @@
                         <div class="d-flex flex-column align-items-center pt-4 pb-3">
                             <!-- Title: the lookup first, then the form -->
                             <div class="col-sm-12 col-md-8 col-lg-6 text-center">
-                                <div class="mb-4 opacity-25"><img class="img" src="@/assets/images/paysol-mark.png" alt="" height="70"></div>
+                                <div class="mb-4 opacity-25"><img class="img" :src="platformBranding.markLight" :alt="platformBranding.appName" height="70" @error="platformBranding.markBroken(platformBranding.markLight)"></div>
                                 <template v-if="!showInputs">
                                     <h4 class="card-title fs-1 mb-4 fw-bold text-black">Scan a barcode to add a product</h4>
                                     <p class="fs-5 text-muted">
@@ -823,7 +823,9 @@ import {
 } from './helpers/productMeta'
 import successImage from '@/assets/images/icons/check.png'
 import errorImage from '@/assets/images/icons/error.png'
+import { usePlatformBrandingStore } from '@/stores/platformBranding'
 
+const platformBranding = usePlatformBrandingStore()
 const router = useRouter()
 const route = useRoute()
 

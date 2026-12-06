@@ -606,7 +606,9 @@
  * Roles: owner, manager
  */
 import { ref, computed, watch, onMounted } from "vue";
+import { useRoute } from "vue-router";
 import StockAPI from "@/api/stock";
+import ProductsAPI from "@/api/products";
 import BranchesAPI from "@/api/branches";
 import StockAdjustModal from "./components/StockAdjust.modal.vue";
 import StockCountModal from "./components/StockCount.modal.vue";
@@ -616,6 +618,8 @@ import DateRangePicker from "@/components/DatePickers/datePicker.facebookstyle.v
 import { subDays, format } from "date-fns";
 import successImage from "@/assets/images/icons/check.png";
 import errorImage from "@/assets/images/icons/error.png";
+
+const route = useRoute();
 
 // Branch State
 const branches = ref([]);
@@ -949,6 +953,23 @@ function exportCsv() {
 onMounted(async () => {
   await loadBranches();
   loadAdjustments(false);
+  if (route.query.product_id) {
+    try {
+      const { data } = await ProductsAPI.get(String(route.query.product_id));
+      const p = data?.data;
+      if (p?.id) {
+        const branchStock = Array.isArray(p.stock)
+          ? (p.stock.find((s) => Number(s.branch_id) === Number(selectedBranchId.value)) || p.stock.find((s) => s.is_main) || p.stock[0])
+          : null;
+        adjustModal.value?.open({
+          product: p,
+          stock_quantity: branchStock?.quantity ?? p.total_stock ?? 0,
+        });
+      }
+    } catch {
+      /* ignore unknown product_id query */
+    }
+  }
 });
 </script>
 

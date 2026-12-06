@@ -40,11 +40,12 @@
           <div class="d-flex justify-content-center align-items-center gap-2 mt-3">
             <div>
               <img
-                src="../../assets/images/paysol-logo.png"
-                alt="Logo" 
+                :src="platformBranding.logoLight"
+                :alt="platformBranding.appName"
                 height="40px"
                 class="img-fluid opacity-25 mt-4"
                 style="height: 40px;"
+                @error="platformBranding.markBroken(platformBranding.logoLight)"
               />
             </div>
           </div>
@@ -56,8 +57,15 @@
 </template>
 
 <script>
+import { usePlatformBrandingStore } from '@/stores/platformBranding';
+
 export default {
   name: "notFound",
+  computed: {
+    platformBranding() {
+      return usePlatformBrandingStore();
+    },
+  },
   meta: { title: '404 — Page Not Found' },
   
   // Option 1: Using mounted lifecycle hook

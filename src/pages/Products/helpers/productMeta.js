@@ -311,3 +311,36 @@ export function buildPriceBreakdown(product) {
 
     return out
 }
+
+// Shared shelf price & barcode label sizes (LabelPdfBuilder::VALID_SIZES) + PDF Blob helpers
+export const LABEL_SIZES = [
+    { key: '50x30', label: '50 × 30 mm', hint: 'Standard thermal' },
+    { key: '38x25', label: '38 × 25 mm', hint: 'Small sticker' },
+    { key: 'A4-24', label: 'A4 Sheet', hint: '24 labels / page' },
+]
+
+export function openLabelPdfBlob(data, filename = 'paysol-labels.pdf') {
+    const blob = data instanceof Blob ? data : new Blob([data], { type: 'application/pdf' })
+    const url = URL.createObjectURL(blob)
+    const win = window.open(url, '_blank', 'noopener')
+    if (!win) {
+        const a = document.createElement('a')
+        a.href = url
+        a.download = filename
+        document.body.appendChild(a)
+        a.click()
+        document.body.removeChild(a)
+    }
+    setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
+
+export async function extractBlobApiError(error, fallback = 'Please try again.') {
+    let msg = error?.response?.data?.message || ''
+    if (!msg && error?.response?.data instanceof Blob) {
+        try {
+            const parsed = JSON.parse(await error.response.data.text())
+            msg = parsed?.message || ''
+        } catch { /* non-JSON blob */ }
+    }
+    return msg || fallback
+}

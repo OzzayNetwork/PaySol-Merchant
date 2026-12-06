@@ -14,6 +14,50 @@ import SelectSearchBox from '@/components/SelectSearchBox.vue'
 import DataViewToggle from '@/components/Data-tools/Data.View.Toggle.vue'
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
 import ActivityDays from '@/components/Data-tools/Activity.Days.vue'
+import CommissionRateFields from '@/pages/Staff/components/CommissionRateFields.vue'
+import CommissionRateEditorModal from '@/pages/Staff/components/CommissionRateEditorModal.vue'
+import CommissionActivityWidget from '@/pages/Staff/components/CommissionActivityWidget.vue'
+
+const demoActivityDaily = [
+    { date: '2026-10-14', jobs_count: 5, sales_value_kes: 5000, commission_kes: 1250 },
+    { date: '2026-10-15', jobs_count: 7, sales_value_kes: 7000, commission_kes: 1750 },
+    { date: '2026-10-18', jobs_count: 4, sales_value_kes: 4000, commission_kes: 1000 },
+    { date: '2026-11-12', jobs_count: 6, sales_value_kes: 6000, commission_kes: 1500 },
+    { date: '2026-11-19', jobs_count: 8, sales_value_kes: 8000, commission_kes: 2000 },
+    { date: '2026-12-02', jobs_count: 4, sales_value_kes: 4000, commission_kes: 1000 },
+]
+
+const demoRateFields = ref({ mode: 'custom', type: 'fixed_kes', value: '250', basis: 'incl_vat', note: '' })
+const demoRateModal = ref(null)
+const demoRateSavedMsg = ref('Try editing the commission fields below or opening the reusable rate editor modal.')
+const demoCommissionServices = [
+    { id: 'svc-1', name: 'Hair Cut Adults', selling_price: 1000, vat_type: 'standard_16', default_rule: { type: 'percent', value: 20, basis: 'excl_vat' } },
+    { id: 'svc-2', name: 'Beard Trim', selling_price: 400, vat_type: 'standard_16', default_rule: { type: 'fixed_kes', value: 100, basis: 'incl_vat' } },
+]
+function openDemoRateModal() {
+    demoRateModal.value?.open({
+        workerId: 'demo-worker-1',
+        workerName: 'James Mwangi',
+        jobTitle: 'Barber',
+        productId: 'svc-1',
+        productName: 'Hair Cut Adults',
+        sellingPrice: 1000,
+        vatType: 'standard_16',
+        assigned: true,
+        source: 'override',
+        type: 'fixed_kes',
+        value: 250,
+        basis: 'incl_vat',
+        defaultRule: demoCommissionServices[0].default_rule,
+        currentRule: 'KES 250 / service',
+    })
+}
+function onDemoRateSaved(payload) {
+    demoRateSavedMsg.value = `Demo save: ${payload.mode === 'custom' ? `${payload.commission.type} = ${payload.commission.value}` : payload.mode}${payload.note ? ` ("${payload.note}")` : ''}`
+    toastStatus.value = 'success'
+    toastTitle.value = 'Demo rate prepared'
+    toastMessage.value = demoRateSavedMsg.value
+}
 
 // Activity.Days card: sample rows only (two days, one refused), and a toggle for the loading state
 const trailLoading = ref(false)
@@ -2128,7 +2172,74 @@ function handleInventoryFilter() {
                     </div>
                 </div>
             </section>
+
+            <!-- Reusable Commission Rate Fields & Modal (3 Dec 2026) -->
+            <section class="col-12">
+                <div class="card h-100">
+                    <div class="card-header d-flex align-items-start justify-content-between gap-2">
+                        <div>
+                            <h2 class="h5 mb-1">Commission rate fields &amp; modal</h2>
+                            <code>src/pages/Staff/components/CommissionRateFields.vue</code> · <code>CommissionRateEditorModal.vue</code>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-white border" @click="openDemoRateModal">
+                            Open Rate Editor Modal
+                        </button>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small mb-3">{{ demoRateSavedMsg }}</p>
+                        <div class="row">
+                            <div class="col-lg-7">
+                                <CommissionRateFields
+                                    v-model="demoRateFields"
+                                    :default-rule="demoCommissionServices[0].default_rule"
+                                    :service-price="1000"
+                                    :allow-unassign="true"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+            <!-- Commission Profile & Dot Activity Widget (3 Dec 2026) -->
+            <section class="col-12">
+                <div class="card flat-card h-100">
+                    <div class="card-header">
+                        <h2 class="h5 mb-1">Staff commission profile &amp; activity grid</h2>
+                        <code>src/pages/Staff/components/CommissionActivityWidget.vue</code>
+                    </div>
+                    <div class="card-body">
+                        <CommissionActivityWidget
+                            :profile="{ name: 'James Mwangi', jobTitle: 'Barber', branchName: 'Main', phone: '+254 712 000 111' }"
+                            :metrics="{ total_commission_kes: 8500, peak_day_kes: 2000, services_count: 34, longest_streak_days: 5, current_streak_days: 1, from: '2026-01-01', to: '2026-12-03' }"
+                            :services="[
+                                { product_id: 'svc-1', name: 'Hair Cut Adults', selling_price: 1000, commission: { type: 'fixed_kes', value: 250, source: 'override' } },
+                                { product_id: 'svc-2', name: 'Beard Trim & Hot Towel', selling_price: 500, commission: { type: 'percent', value: 30, source: 'default' } },
+                            ]"
+                            :daily="demoActivityDaily"
+                            :top-services="[
+                                { product_id: 'svc-1', product_name: 'Hair Cut Adults', jobs_count: 18, sales_value_kes: 18000, commission_kes: 4500 },
+                                { product_id: 'svc-2', product_name: 'Beard Trim & Lineup', jobs_count: 10, sales_value_kes: 5000, commission_kes: 1500 },
+                                { product_id: 'svc-3', product_name: 'Executive Shave', jobs_count: 6, sales_value_kes: 4800, commission_kes: 1200 },
+                                { product_id: 'svc-4', product_name: 'Dye & Touch-Up', jobs_count: 4, sales_value_kes: 4000, commission_kes: 1000 },
+                                { product_id: 'svc-5', product_name: 'Kids Cut', jobs_count: 5, sales_value_kes: 2500, commission_kes: 750 },
+                                { product_id: 'svc-6', product_name: 'Head Massage', jobs_count: 3, sales_value_kes: 1500, commission_kes: 450 },
+                                { product_id: 'svc-7', product_name: 'Hot Towel Facial', jobs_count: 2, sales_value_kes: 1200, commission_kes: 300 },
+                            ]"
+                            can-manage-rates
+                            @edit-rate="openDemoRateModal"
+                            @assign-service="openDemoRateModal"
+                        />
+                    </div>
+                </div>
+            </section>
         </div>
+
+        <CommissionRateEditorModal
+            ref="demoRateModal"
+            :services-catalog="demoCommissionServices"
+            demo-mode
+            @demo-saved="onDemoRateSaved"
+        />
 
         <!-- Toast instance: included once at page level, as in regular screens. -->
         <ImageToast

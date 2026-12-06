@@ -15,13 +15,14 @@
                     › <span class="text-body">{{ product?.name || '…' }}</span>
                 </div>
             </div>
-            <div v-if="product" class="d-flex gap-2">
-                <button type="button" class="btn btn-white border d-flex align-items-center gap-2" @click="goAdjustStock">
-                    <Icon icon="ri:add-line" class="fs-5" /> Adjust stock
+            <div v-if="product" class="d-flex flex-wrap gap-2">
+                <button v-if="canManageProducts && !isService && !isMade" type="button" class="btn btn-white border d-flex align-items-center gap-2" @click="goAdjustStock">
+                    <Icon icon="ri:scales-3-line" class="fs-5" /> Adjust stock
                 </button>
-                <button type="button" class="btn btn-primary d-flex align-items-center gap-2" @click="goEdit">
+                <button v-if="canManageProducts" type="button" class="btn btn-primary d-flex align-items-center gap-2" @click="goEdit">
                     <Icon icon="ri:pencil-line" class="fs-5" /> Edit product
                 </button>
+                <ProductActionsDropdown :product="product" :can-manage="canManageProducts" variant="details" :active-tab="tab" @action="onDetailAction" />
             </div>
         </div>
 
@@ -239,7 +240,7 @@
 
             <!-- TABS (sticky) -->
             <div class="product-tabs d-flex flex-wrap gap-1 border-bottom mb-3">
-                <button v-for="t in tabs" :key="t.key" type="button" class="ptab" :class="{ on: tab === t.key }" @click="tab = t.key">
+                <button v-for="t in tabs" :key="t.key" type="button" class="ptab" :class="{ on: tab === t.key }" @click="selectTab(t.key)">
                     <Icon :icon="t.icon" class="fs-5" /> {{ t.label }}
                     <span v-if="t.count" class="tab-count">{{ t.count }}</span>
                 </button>
@@ -475,27 +476,29 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="form-check form-switch mb-3">
+                        <div class="form-check form-switch design-switch mb-3">
                             <input id="dmAllow" v-model="discountForm.allow_discount" class="form-check-input" type="checkbox">
                             <label class="form-check-label font-size-13 fw-medium" for="dmAllow">{{ discountForm.allow_discount ? 'Cashiers can give discounts' : 'Discounts disabled for this item' }}</label>
                         </div>
                         <template v-if="discountForm.allow_discount">
-                            <label class="form-label font-size-12 text-muted fw-semibold mb-1">Max discount without a manager's OTP</label>
-                            <div class="input-group input-group-sm">
+                            <label class="form-label font-size-13 fw-semibold text-dark mb-1" for="dmMaxDiscount">Max discount without a manager's OTP</label>
+                            <div class="input-group">
                                 <button type="button" class="btn" :class="discountForm.max_discount_without_approval_type === 'fixed' ? 'btn-primary' : 'btn-white border'" @click="discountForm.max_discount_without_approval_type = 'fixed'">KSh</button>
                                 <button type="button" class="btn" :class="discountForm.max_discount_without_approval_type === 'percent' ? 'btn-primary' : 'btn-white border'" @click="discountForm.max_discount_without_approval_type = 'percent'">%</button>
-                                <input v-model="discountForm.max_discount_without_approval_value" type="number" min="0" :max="discountForm.max_discount_without_approval_type === 'percent' ? 100 : undefined" step="any" class="form-control" placeholder="0 — always require OTP">
+                                <input id="dmMaxDiscount" v-model="discountForm.max_discount_without_approval_value" type="number" min="0" :max="discountForm.max_discount_without_approval_type === 'percent' ? 100 : undefined" step="any" class="form-control" placeholder="0 — always require OTP">
                             </div>
-                            <p class="text-muted font-size-11 mt-2 mb-0">Anything above this needs a manager to approve the sale.</p>
+                            <p class="text-muted font-size-12 mt-2 mb-0">Anything above this needs a manager to approve the sale.</p>
                         </template>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-white border" data-bs-dismiss="modal">Cancel</button>
                         <button type="button" class="btn btn-primary" :disabled="savingDiscountPolicy" @click="saveDiscountPolicy(true)"><span v-if="savingDiscountPolicy" class="spinner-border spinner-border-sm me-1"></span>Save</button>
                     </div>
                 </div>
             </div>
         </div>
+
+        <ProductActionModals ref="actionModalsRef" @updated="onDetailUpdated" @deleted="onDetailDeleted" @toast="onChildToast" />
 
         <ImageToast :status="toastStatus" :title="toastTitle" :message="toastMessage" :image="toastImage" :imageHeight="70" @hide="toastStatus = null" />
     </div>
@@ -514,10 +517,13 @@ import { subDays, format } from 'date-fns'
 import Highcharts from 'highcharts'
 
 import ProductsAPI from '@/api/products'
+import { useAuthStore } from '@/stores/auth'
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
 import DateRangePicker from '@/components/DatePickers/datePicker.facebookstyle.vue'
 import ImageToast from '@/components/ImageToast.vue'
 import ProductLogs from './components/Product.Logs.vue'
+import ProductActionsDropdown from './components/ProductActionsDropdown.vue'
+import ProductActionModals from './components/ProductActionModals.vue'
 import {
     VAT_TYPES,
     unitShort,
@@ -536,6 +542,16 @@ import errorImage from '@/assets/images/icons/error.png'
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
+const canManageProducts = computed(() => {
+    const r = String(authStore.role || authStore.membership?.role || '').toLowerCase()
+    if (r === 'owner') return true
+    if (typeof authStore.membership?.can_manage_products === 'boolean') return authStore.membership.can_manage_products
+    return r === 'manager'
+})
+const actionModalsRef = ref(null)
+const VALID_TABS = ['details', 'insights', 'stock', 'history']
+const resolveTabQuery = (raw) => (VALID_TABS.includes(String(raw || '').toLowerCase()) ? String(raw).toLowerCase() : 'details')
 
 const product = ref(null)
 const loading = ref(true)
@@ -550,7 +566,17 @@ const salesWeekday = ref(null)
 const salesPack = ref(null)
 const salesBranch = ref(null)
 const boughtWith = ref([])
-const tab = ref('details')
+const tab = ref(resolveTabQuery(route.query.tab))
+
+function selectTab(next) {
+    const target = resolveTabQuery(next)
+    if (tab.value !== target) tab.value = target
+    const nextQuery = { ...route.query }
+    if (target === 'details') delete nextQuery.tab
+    else nextQuery.tab = target
+    delete nextQuery.discount
+    router.replace({ query: nextQuery })
+}
 
 // ---- type helpers ----
 const isForSale = computed(() => product.value?.is_for_sale !== false && product.value?.type !== 'supply')
@@ -951,7 +977,45 @@ async function saveDiscountPolicy(closeModal = false) {
 
 // ---- actions ----
 function goEdit() { router.push(`/products/add?edit=${product.value.id}`) }
-function goAdjustStock() { router.push('/stock/adjust') }
+function goAdjustStock() { router.push({ path: '/stock/adjust', query: { product_id: String(product.value.id) } }) }
+async function copyBarcode(barcode) {
+    if (!barcode) return
+    try {
+        await navigator.clipboard?.writeText(String(barcode))
+        showToast('Barcode Copied', `${barcode} copied to clipboard.`)
+    } catch {
+        showError('Copy Failed', 'Clipboard access was blocked by the browser.')
+    }
+}
+function onDetailAction({ key, product: item }) {
+    const target = item || product.value
+    if (!target?.id) return
+    switch (key) {
+        case 'view': selectTab('details'); break
+        case 'insights': selectTab('insights'); break
+        case 'stock-movement': selectTab('stock'); break
+        case 'history': selectTab('history'); break
+        case 'edit': goEdit(); break
+        case 'adjust-stock': goAdjustStock(); break
+        case 'receive-stock': router.push({ path: '/stock', query: { action: 'receive', product_id: String(target.id) } }); break
+        case 'discount-policy': openDiscountModal(); break
+        case 'labels': actionModalsRef.value?.openLabelModal(target); break
+        case 'copy-barcode': copyBarcode(target.barcode); break
+        case 'change-photo': changePhoto(); break
+        case 'toggle-active': actionModalsRef.value?.confirmToggleSelling(target); break
+        case 'delete': actionModalsRef.value?.confirmDelete(target); break
+    }
+}
+function onDetailUpdated(updated) {
+    if (updated && product.value) Object.assign(product.value, updated)
+}
+function onDetailDeleted() {
+    setTimeout(() => router.push('/products'), 350)
+}
+function onChildToast(t) {
+    if (t.error) showError(t.title, t.message)
+    else showToast(t.title, t.message)
+}
 
 // ---- toast ----
 const toastStatus = ref(null), toastTitle = ref(''), toastMessage = ref(''), toastImage = ref(successImage)
@@ -967,6 +1031,8 @@ async function load() {
         syncDiscountForm(data.data)
         activeImage.value = 0
         loadExtras()
+        if (tab.value === 'stock') loadStock()
+        if (route.query.discount === '1') nextTick(openDiscountModal)
     } catch (e) {
         error.value = e.response?.data?.message || 'Please try again.'
     } finally {
@@ -994,7 +1060,11 @@ watch(tab, (t) => { if (t === 'insights') { maybeDrawCharts() } else { destroyCh
 watch(moveYear, loadYear)
 let ledgerTimer = null
 watch([ledgerFrom, ledgerTo], () => { if (!ledgerCalendar.value) return; clearTimeout(ledgerTimer); ledgerTimer = setTimeout(loadLedger, 60) })
-watch(() => route.params.id, () => { product.value = null; stats.value = null; yearCalendar.value = null; ledgerCalendar.value = null; moveYear.value = new Date().getFullYear(); ledgerFrom.value = subDays(new Date(), 30); ledgerTo.value = new Date(); boughtWith.value = []; salesDay.value = null; tab.value = 'details'; destroyCharts(); load() })
+watch(() => route.query.tab, (nextTab) => {
+    const resolved = resolveTabQuery(nextTab)
+    if (tab.value !== resolved) tab.value = resolved
+})
+watch(() => route.params.id, () => { product.value = null; stats.value = null; yearCalendar.value = null; ledgerCalendar.value = null; moveYear.value = new Date().getFullYear(); ledgerFrom.value = subDays(new Date(), 30); ledgerTo.value = new Date(); boughtWith.value = []; salesDay.value = null; tab.value = resolveTabQuery(route.query.tab); destroyCharts(); load() })
 
 onMounted(load)
 onBeforeUnmount(destroyCharts)

@@ -54,9 +54,9 @@ const createBoard = () => {
   :placeholder="props.placeholder"
   :is-multi="props.isMulti"
   :is-taggable="props.isTaggable"
-  :disabled="props.disabled"
-  :input-class="props.inputClass"
-  :class="props.className"
+  :is-disabled="props.disabled"
+  :classes="props.inputClass ? { searchInput: props.inputClass } : undefined"
+  :class="['ps-select', props.className]"
   @update:modelValue="updateValue"
   @option-created="handleOptionCreated"
 >
@@ -144,6 +144,21 @@ const createBoard = () => {
 </template>
 
 <style scoped>
+/* Prevent vue3-select-component's mousedown+click double-toggle from snapping shut when clicking placeholder/input/value while closed, and keep dropdowns above modal/table sticky layers */
+.ps-select {
+  --vs-menu-z-index: 1065;
+}
+
+.ps-select :deep(.control) {
+  cursor: pointer;
+}
+
+.ps-select[data-state="closed"] :deep(.search-input),
+.ps-select[data-state="closed"] :deep(.single-value),
+.ps-select[data-state="closed"] :deep(.input-placeholder) {
+  pointer-events: none;
+}
+
 /* IMPORTANT: reach into VueSelect dropdown */
 :deep(.vs__dropdown-menu) {
   display: flex;

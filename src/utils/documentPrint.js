@@ -8,7 +8,7 @@
 import { formatKES } from "@/utils/currency";
 import { getFontPairing, getFontScale, getGoogleFontsLinkHtml } from "@/utils/documentFonts";
 import { getMenuLayout, getPaperSize, resolveBrandPalette } from "@/utils/documentPalettes";
-import paysolLogoUrl from "@/assets/images/color-log0.svg";
+import { usePlatformBrandingStore } from "@/stores/platformBranding";
 
 function escapeHtml(str) {
     return String(str ?? "")
@@ -124,7 +124,8 @@ export function printReportDocument(cfg = {}) {
 
     const isLandscapeRaw = isLandscape;
     void isLandscapeRaw;
-    const absolutePaysolLogo = new URL(paysolLogoUrl, window.location.origin).href;
+    const rawPaysolLogo = usePlatformBrandingStore().documentsLogo;
+    const absolutePaysolLogo = new URL(rawPaysolLogo, window.location.origin).href;
     const initials = String(businessName)
         .trim()
         .split(/\s+/)

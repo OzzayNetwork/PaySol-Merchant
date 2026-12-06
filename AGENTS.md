@@ -291,6 +291,7 @@ the backend offers, used or not, is `README.md` §8; what is still missing is §
 
 | Method | Endpoint | `src/api` method | Page(s) / component(s) | Roles |
 |---|---|---|---|---|
+| GET | `/branding` | `branding.get` | `stores/platformBranding.js` (`Header.vue`, `Auth.Header.vue`, `DocumentDesignerModal.vue`, `Products.Add.vue`, Error pages, favicon) | public |
 | POST | `/auth/login` | `auth.login` | `Auth.login.vue` | public |
 | POST | `/auth/select-tenant` | `auth.selectTenant` | `Auth.chooseBusiness.vue` | picker token |
 | POST | `/auth/switch-tenant` | `auth.switchTenant` | `layouts/Sidebar.vue` (business switcher) | signed in |

@@ -4,25 +4,45 @@
             <!-- No align-items-center here: the logo box must stretch the full header height (as in the console) -->
             <div class="d-flex flex-grow-1" style="min-width: 0;">
                 <!-- LOGO -->
-                <!-- PaySol's own logo and mark, copied from the console's Settings › Logos
-                     (branding.logo_url / logo_inverse_url / mark_url). The header showed the
-                     admin template's "cs payments" image until 27 Nov 2026. -->
+                <!-- PaySol platform logo & mark resolved dynamically from the Admin Console
+                     (Settings -> Logo Assets & Usage) via GET /api/v1/branding, with bundled
+                     static fallbacks when offline or a slot is not uploaded. -->
                 <div class="navbar-brand-box">
                     <router-link to="/" class="logo logo-dark">
                         <span class="logo-sm">
-                            <img src="../assets/images/paysol-mark.png" alt="PaySol" height="30">
+                            <img
+                                :src="platformBranding.markLight"
+                                :alt="platformBranding.appName"
+                                height="30"
+                                @error="platformBranding.markBroken(platformBranding.markLight)"
+                            >
                         </span>
                         <span class="logo-lg">
-                            <img src="../assets/images/paysol-logo.png" alt="PaySol" height="34">
+                            <img
+                                :src="platformBranding.logoLight"
+                                :alt="platformBranding.appName"
+                                height="34"
+                                @error="platformBranding.markBroken(platformBranding.logoLight)"
+                            >
                         </span>
                     </router-link>
 
                     <router-link to="/" class="logo logo-light">
                         <span class="logo-sm">
-                            <img src="../assets/images/paysol-mark.png" alt="PaySol" height="30">
+                            <img
+                                :src="platformBranding.markDark"
+                                :alt="platformBranding.appName"
+                                height="30"
+                                @error="platformBranding.markBroken(platformBranding.markDark)"
+                            >
                         </span>
                         <span class="logo-lg">
-                            <img src="../assets/images/paysol-logo-inverse.png" alt="PaySol" height="34">
+                            <img
+                                :src="platformBranding.logoDark"
+                                :alt="platformBranding.appName"
+                                height="34"
+                                @error="platformBranding.markBroken(platformBranding.logoDark)"
+                            >
                         </span>
                     </router-link>
                 </div>
@@ -33,7 +53,14 @@
                     <i class="fa fa-fw fa-bars"></i>
                 </button>
                 <!-- logo small -->
-                <div class="phone-logo d-md-none d-sm-flex"><img src="../assets/images/color-log0.svg" alt="PaySol" class="img"></div>
+                <router-link to="/" class="phone-logo d-md-none d-sm-flex text-decoration-none">
+                    <img
+                        :src="platformBranding.mobileLogo"
+                        :alt="platformBranding.appName"
+                        class="img"
+                        @error="platformBranding.markBroken(platformBranding.mobileLogo)"
+                    >
+                </router-link>
 
                 <!-- Universal search (desktop): widens to fill the bar while in use; results open on Enter at /search -->
                 <GlobalSearch v-if="auth.isAuthenticated" class="d-none d-lg-flex" />
@@ -259,6 +286,7 @@ import GlobalSearch from "@/components/search/GlobalSearch.vue";
 
 // Utils
 import { useAuthStore } from "@/stores/auth";
+import { usePlatformBrandingStore } from "@/stores/platformBranding";
 import { useShiftStore } from "@/stores/shift";
 import { useCartStore } from "@/stores/cart";
 import { useSessionStart } from "@/composables/useSessionStart";
@@ -268,6 +296,7 @@ import HeaderShiftWidget from "@/components/Shifts/HeaderShiftWidget.vue";
 import ShiftActionModal from "@/components/Shifts/ShiftActionModal.vue";
 
 const auth = useAuthStore();
+const platformBranding = usePlatformBrandingStore();
 const shiftStore = useShiftStore();
 const cartStore = useCartStore();
 const router = useRouter();
