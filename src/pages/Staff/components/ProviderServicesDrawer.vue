@@ -65,7 +65,7 @@
                 :initial-date-from="initialDateFrom"
                 :initial-date-to="initialDateTo"
                 @updated="(w) => emit('updated', w)"
-                @enabled="(w) => { if (target && w?.id) target.workerId = w.id; emit('updated', w) }"
+                @enabled="(w) => { if (target && w?.id) target.workerId = w.encrypted_id || w.id; emit('updated', w) }"
                 @toast="(p) => emit('toast', p)"
                 @error="(p) => emit('error', p)"
             />

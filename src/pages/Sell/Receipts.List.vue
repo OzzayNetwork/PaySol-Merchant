@@ -199,6 +199,12 @@
                                     <option v-for="opt in paymentStatusOptions" :key="`m-ps-${opt.value}`" :value="opt.value">{{ opt.label }}</option>
                                 </select>
                             </div>
+                            <div class="mb-2">
+                                <label class="form-label font-size-11 fw-bold text-uppercase text-muted mb-1">Discount</label>
+                                <select v-model="discountFilter" class="form-select form-select-sm font-size-12" @change="applyFilters(1)">
+                                    <option v-for="opt in discountOptions" :key="`m-dsc-${opt.value}`" :value="opt.value">{{ opt.label }}</option>
+                                </select>
+                            </div>
                             <div class="mb-2 pt-2 border-top">
                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                     <label class="form-label font-size-11 fw-bold text-uppercase text-muted mb-0">Visible Columns</label>
@@ -394,6 +400,32 @@
                         </div>
                     </div>
 
+                    <div class="position-relative d-none d-xl-flex flex-shrink-0">
+                        <button
+                            type="button"
+                            class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
+                            data-bs-toggle="dropdown"
+                            aria-expanded="false"
+                        >
+                            <Icon icon="ri:price-tag-3-line" class="fs-5" :class="{ 'text-primary': discountFilter !== 'all' }" />
+                            <span :class="{ 'text-primary': discountFilter !== 'all' }">{{ discountLabel }}</span>
+                            <i class="mdi mdi-chevron-down fs-5"></i>
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 195px;">
+                            <h6 class="dropdown-header">Discount</h6>
+                            <a
+                                v-for="opt in discountOptions"
+                                :key="opt.value"
+                                href="javascript:void(0);"
+                                class="dropdown-item"
+                                :class="{ active: discountFilter === opt.value }"
+                                @click="discountFilter = opt.value; applyFilters(1)"
+                            >
+                                {{ opt.label }}
+                            </a>
+                        </div>
+                    </div>
+
                     <!-- Desktop Column Visibility Control (matches Staff.List.vue) -->
                     <div class="position-relative d-none d-xl-flex flex-shrink-0">
                         <button
@@ -512,6 +544,38 @@
                                 </td>
                             </tr>
                         </tbody>
+                        <tfoot>
+                            <tr>
+                                <td :colspan="receiptFooterLabelColspan" class="fw-bold text-dark">
+                                    <span>Totals ({{ receipts.length }} {{ receipts.length === 1 ? 'receipt' : 'receipts' }})</span>
+                                    <small v-if="lastPage > 1" class="text-muted fw-normal d-block">
+                                        This page · All filtered: {{ total }} receipts
+                                    </small>
+                                </td>
+                                <td v-if="col('items')" class="rcp-num">
+                                    <div class="fw-bold text-dark font-size-12">{{ formatQty(receiptsTableTotals.itemsQty) }} qty</div>
+                                    <div v-if="receiptsTableTotals.discountAmount > 0" class="font-size-12 text-warning fw-semibold">
+                                        Disc -{{ formatKES(receiptsTableTotals.discountAmount) }}
+                                    </div>
+                                </td>
+                                <td v-if="col('payment_method')" class="font-size-12 text-muted">
+                                    <span v-if="receiptsTableTotals.discountedCount > 0">
+                                        {{ receiptsTableTotals.discountedCount }} discounted
+                                    </span>
+                                </td>
+                                <td v-if="col('paid_amount')" class="text-end text-nowrap rcp-num">
+                                    <div class="fw-bold text-dark font-size-13">{{ formatKES(receiptsTableTotals.paidAmount) }}</div>
+                                    <div v-if="receiptsTableTotals.outstandingAmount > 0" class="font-size-12 text-danger">
+                                        Bal: {{ formatKES(receiptsTableTotals.outstandingAmount) }}
+                                    </div>
+                                    <div v-else-if="lastPage > 1 && summary.total_paid_amount > 0" class="font-size-12 text-muted fw-normal">
+                                        Period: {{ formatKES(summary.total_paid_amount) }}
+                                    </div>
+                                </td>
+                                <td v-if="col('cashier')"></td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
 
@@ -714,6 +778,38 @@
                                 </td>
                             </tr>
                         </tbody>
+                        <tfoot>
+                            <tr>
+                                <td :colspan="receiptFooterLabelColspan" class="fw-bold text-dark">
+                                    <span>Totals ({{ receipts.length }} {{ receipts.length === 1 ? 'receipt' : 'receipts' }})</span>
+                                    <small v-if="lastPage > 1" class="text-muted fw-normal d-block">
+                                        This page · All filtered: {{ total }} receipts
+                                    </small>
+                                </td>
+                                <td v-if="col('items')" class="rcp-num">
+                                    <div class="fw-bold text-dark font-size-12">{{ formatQty(receiptsTableTotals.itemsQty) }} qty</div>
+                                    <div v-if="receiptsTableTotals.discountAmount > 0" class="font-size-12 text-warning fw-semibold">
+                                        Disc -{{ formatKES(receiptsTableTotals.discountAmount) }}
+                                    </div>
+                                </td>
+                                <td v-if="col('payment_method')" class="font-size-12 text-muted">
+                                    <span v-if="receiptsTableTotals.discountedCount > 0">
+                                        {{ receiptsTableTotals.discountedCount }} discounted
+                                    </span>
+                                </td>
+                                <td v-if="col('paid_amount')" class="text-end text-nowrap rcp-num">
+                                    <div class="fw-bold text-dark font-size-13">{{ formatKES(receiptsTableTotals.paidAmount) }}</div>
+                                    <div v-if="receiptsTableTotals.outstandingAmount > 0" class="font-size-12 text-danger">
+                                        Bal: {{ formatKES(receiptsTableTotals.outstandingAmount) }}
+                                    </div>
+                                    <div v-else-if="lastPage > 1 && summary.total_paid_amount > 0" class="font-size-12 text-muted fw-normal">
+                                        Period: {{ formatKES(summary.total_paid_amount) }}
+                                    </div>
+                                </td>
+                                <td v-if="col('cashier')"></td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
 
@@ -1087,6 +1183,7 @@ const orderTypeFilter = ref("all");
 const customerFilter = ref("all");
 const cashierFilter = ref("all");
 const paymentStatusFilter = ref("all");
+const discountFilter = ref("all");
 let searchDebounce = null;
 
 // Sorting (server-side)
@@ -1159,6 +1256,7 @@ const activeExportFilters = computed(() => ({
     cashier_id: cashierFilter.value !== "all" ? cashierFilter.value : undefined,
     payment_status: paymentStatusFilter.value !== "all" && !VERIFICATION_FILTERS.includes(paymentStatusFilter.value) ? paymentStatusFilter.value : undefined,
     verification_status: VERIFICATION_FILTERS.includes(paymentStatusFilter.value) ? paymentStatusFilter.value : undefined,
+    discounted: discountFilter.value !== "all" ? discountFilter.value : undefined,
     sort_by: sortBy.value,
     sort_order: sortOrder.value,
 }));
@@ -1247,6 +1345,12 @@ const paymentStatusOptions = [
     { value: "flagged", label: "Flagged" },
 ];
 
+const discountOptions = [
+    { value: "all", label: "All Receipts" },
+    { value: "1", label: "Discounted Receipts" },
+    { value: "0", label: "Full Price (No Discount)" },
+];
+
 const paymentMethodLabel = computed(
     () => paymentMethodOptions.value.find((o) => o.value === paymentMethodFilter.value)?.label || "Payment"
 );
@@ -1256,6 +1360,36 @@ const orderTypeLabel = computed(
 const paymentStatusLabel = computed(
     () => paymentStatusOptions.find((o) => o.value === paymentStatusFilter.value)?.label || "Status"
 );
+const discountLabel = computed(() => {
+    if (discountFilter.value === "1") return "Discounted";
+    if (discountFilter.value === "0") return "Full price";
+    return "Discount";
+});
+
+const receiptFooterLabelColspan = computed(() => {
+    let span = 1; // Receipt # is always visible
+    if (col("date")) span += 1;
+    if (col("customer")) span += 1;
+    if (col("order_type")) span += 1;
+    return span;
+});
+
+const receiptsTableTotals = computed(() => {
+    let itemsQty = 0;
+    let discountAmount = 0;
+    let discountedCount = 0;
+    let paidAmount = 0;
+    let outstandingAmount = 0;
+    for (const rcp of receipts.value) {
+        itemsQty += Number(rcp.items_quantity_sum ?? rcp.items_sum_quantity ?? rcp.items_count ?? 0);
+        const disc = Number(rcp.discount_amount || 0);
+        discountAmount += disc;
+        if (disc > 0 || Number(rcp.bill_discount_amount || 0) > 0) discountedCount += 1;
+        paidAmount += Number(rcp.paid_amount || 0);
+        outstandingAmount += Number(rcp.outstanding_balance || 0);
+    }
+    return { itemsQty, discountAmount, discountedCount, paidAmount, outstandingAmount };
+});
 const customerLabel = computed(() => {
     if (customerFilter.value === "all") return "Customer";
     if (customerFilter.value === "walk_in") return "Walk-in";
@@ -1274,6 +1408,7 @@ const activeFilterCount = computed(() => {
     if (customerFilter.value !== "all") n += 1;
     if (cashierFilter.value !== "all") n += 1;
     if (paymentStatusFilter.value !== "all") n += 1;
+    if (discountFilter.value !== "all") n += 1;
     return n;
 });
 
@@ -1322,6 +1457,7 @@ function clearAllFilters() {
     customerFilter.value = "all";
     cashierFilter.value = "all";
     paymentStatusFilter.value = "all";
+    discountFilter.value = "all";
     applyFilters(1);
 }
 
@@ -1351,6 +1487,9 @@ async function fetchReceipts(targetPage = 1) {
         // Money values filter payment_status, confirmation values verification_status
         if (paymentStatusFilter.value !== "all") {
             params[VERIFICATION_FILTERS.includes(paymentStatusFilter.value) ? "verification_status" : "payment_status"] = paymentStatusFilter.value;
+        }
+        if (discountFilter.value !== "all") {
+            params.discounted = discountFilter.value;
         }
 
         const res = await salesApi.list(params);

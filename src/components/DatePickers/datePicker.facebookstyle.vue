@@ -71,11 +71,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue';
 import { Icon } from '@iconify/vue';
-import { endOfMonth, startOfMonth, startOfWeek, subDays, subMonths } from 'date-fns';
+import { endOfMonth, startOfMonth, subDays, subMonths } from 'date-fns';
 import { VueDatePicker } from '@vuepic/vue-datepicker';
 import '@vuepic/vue-datepicker/dist/main.css';
+import { useAuthStore } from '@/stores/auth';
+import { getWeekWindows, getPayCycleRanges, resolveWeekStartsOn } from '@/utils/payCycles';
 
 const props = defineProps({
   dateFrom: Date,
@@ -88,8 +90,20 @@ const props = defineProps({
   variant: {
     type: String,
     default: "light"
+  },
+  // Override week start (0 Sun, 1 Mon, 6 Sat) when previewing; defaults to business setting
+  weekStartsOn: {
+    type: Number,
+    default: null
+  },
+  // Enables commission pay-cycle presets ("This pay week/month" + "Last pay week/month") at the top
+  payCycleMode: {
+    type: Boolean,
+    default: false
   }
 })
+
+const authStore = useAuthStore();
 //alert("dateFrom: " + props.dateFrom + ", dateTo: " + props.dateTo)
 
 const emit = defineEmits(["update:dateFrom", "update:dateTo"])
@@ -114,19 +128,61 @@ const tempDate = ref(null);
 const selectedPreset = ref(props.customRangeTitle);
 const dateRaw = ref(date.value.map(d => d.toISOString()));
 
-const presets = [
-    { label: "Today", value: [new Date(), new Date()] },
-    { label: "Yesterday", value: [subDays(new Date(), 1), subDays(new Date(), 1)] },
-    { label: "Last 7 days", value: [subDays(new Date(), 6), new Date()] },
-    { label: "Last 14 days", value: [subDays(new Date(), 13), new Date()] },
-    { label: "Last 28 days", value: [subDays(new Date(), 27), new Date()] },
-    { label: "Last 30 days", value: [subDays(new Date(), 29), new Date()] },
-    { label: "Last 60 days", value: [subDays(new Date(), 59), new Date()] },
-    { label: "Last 90 days", value: [subDays(new Date(), 89), new Date()] },
-    { label: "This week", value: [startOfWeek(new Date(), { weekStartsOn: 1 }), new Date()] },
-    { label: "This month", value: [startOfMonth(new Date()), new Date()] },
-    { label: "Last month", value: [startOfMonth(subMonths(new Date(), 1)), endOfMonth(subMonths(new Date(), 1))] }
-];
+watch(
+    () => [props.dateFrom, props.dateTo],
+    ([nextFrom, nextTo]) => {
+        if (nextFrom && nextTo) {
+            date.value = [nextFrom, nextTo];
+        }
+    }
+);
+
+const effectiveWeekStartsOn = computed(() =>
+    props.weekStartsOn !== null && props.weekStartsOn !== undefined
+        ? props.weekStartsOn
+        : resolveWeekStartsOn(authStore.workSchedule)
+);
+
+const presets = computed(() => {
+    const now = new Date();
+    const wk = getWeekWindows(effectiveWeekStartsOn.value, now);
+    const base = [
+        { label: "Today", value: [now, now] },
+        { label: "Yesterday", value: [subDays(now, 1), subDays(now, 1)] },
+        { label: "This week", value: [wk.thisWeek.from, wk.thisWeek.to] },
+        { label: "Last week", value: [wk.lastWeek.from, wk.lastWeek.to] },
+        { label: "This month", value: [startOfMonth(now), now] },
+        { label: "Last month", value: [startOfMonth(subMonths(now, 1)), endOfMonth(subMonths(now, 1))] },
+        { label: "Last 7 days", value: [subDays(now, 6), now] },
+        { label: "Last 14 days", value: [subDays(now, 13), now] },
+        { label: "Last 30 days", value: [subDays(now, 29), now] },
+        { label: "Last 60 days", value: [subDays(now, 59), now] },
+        { label: "Last 90 days", value: [subDays(now, 89), now] },
+    ];
+
+    if (!props.payCycleMode) return base;
+
+    const cycle = getPayCycleRanges(
+        props.weekStartsOn !== null && props.weekStartsOn !== undefined
+            ? { ...authStore.workSchedule, week_starts_on: props.weekStartsOn === 0 ? 'sunday' : props.weekStartsOn === 6 ? 'saturday' : 'monday' }
+            : authStore.workSchedule,
+        now,
+    );
+    const seen = new Set();
+    const cyclePresets = [
+        { label: cycle.current.label, value: [cycle.current.from, cycle.current.to] },
+        { label: cycle.previous.label, value: [cycle.previous.from, cycle.previous.to] },
+    ].filter((p) => {
+        if (seen.has(p.label)) return false;
+        seen.add(p.label);
+        return true;
+    });
+
+    return [
+        ...cyclePresets,
+        ...base.filter((b) => !seen.has(b.label)),
+    ];
+});
 
 const previewLabel = computed(() => {
     if (!tempDate.value || tempDate.value.length === 0) {
@@ -217,7 +273,7 @@ const label = computed(() => {
 
     const [start, end] = date.value;
 
-    const matchedPreset = presets.find(p =>
+    const matchedPreset = presets.value.find(p =>
         p.value[0].toDateString() === start.toDateString() &&
         p.value[1].toDateString() === end.toDateString()
     );

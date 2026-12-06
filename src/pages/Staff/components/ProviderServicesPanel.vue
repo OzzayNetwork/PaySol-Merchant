@@ -69,30 +69,57 @@
 
             <!-- ============ TAB 1: SERVICES & RATES ============ -->
             <div v-if="activeTab === 'rules'" class="p-3 p-md-4">
-                <div v-if="loadingWorker" class="py-2">
-                    <SkeletonLoader type="text" :lines="4" height="14px" />
+                <div v-if="loadingWorker" class="rounded-2 overflow-hidden bg-white ps-services-table-wrap">
+                    <table class="table mb-0 simple-log-table">
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th class="text-end">Price</th>
+                                <th>Commission cut</th>
+                                <th>Source</th>
+                                <th v-if="canManageRates" class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="n in 3" :key="`pssk-${n}`">
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <SkeletonLoader type="circle" width="32px" height="32px" />
+                                        <SkeletonLoader width="120px" height="13px" custom-radius="4px" />
+                                    </div>
+                                </td>
+                                <td class="text-end"><SkeletonLoader width="64px" height="12px" custom-radius="4px" class="ms-auto" /></td>
+                                <td>
+                                    <SkeletonLoader width="120px" height="13px" custom-radius="4px" class="mb-1" />
+                                    <SkeletonLoader width="80px" height="10px" custom-radius="4px" />
+                                </td>
+                                <td><SkeletonLoader width="74px" height="20px" custom-radius="4px" /></td>
+                                <td v-if="canManageRates" class="text-end"><SkeletonLoader width="84px" height="28px" custom-radius="4px" class="ms-auto" /></td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
 
                 <div v-else-if="workerError" class="text-center py-4">
                     <p class="text-danger mb-2">{{ workerError }}</p>
-                    <button type="button" class="btn btn-sm btn-white border" @click="loadWorker">Retry</button>
+                    <button type="button" class="btn btn-sm btn-white" @click="loadWorker">Retry</button>
                 </div>
 
                 <template v-else>
-                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                        <div class="min-w-0">
+                    <div class="d-flex flex-column flex-sm-row align-items-sm-start justify-content-between gap-2 mb-3">
+                        <div class="min-w-0 flex-grow-1">
                             <h6 class="fw-bold text-dark mb-1">Assigned services &amp; commission cuts</h6>
                             <p class="text-muted font-size-13 mb-0">
                                 Specific rates set here override each service's default commission when {{ firstName }} completes a job.
                             </p>
                         </div>
                         <button
-                            v-if="!editing"
+                            v-if="!editing && canManageRates"
                             type="button"
-                            class="btn btn-sm btn-white border"
+                            class="btn btn-sm btn-white flex-shrink-0 text-nowrap d-inline-flex align-items-center gap-1"
                             @click="startEdit"
                         >
-                            <Icon icon="ri:edit-line" class="me-1" />
+                            <Icon icon="ri:edit-line" />
                             <span>Edit services &amp; rates</span>
                         </button>
                     </div>
@@ -232,27 +259,51 @@
                             </button>
                         </div>
 
-                        <div v-else class="table-responsive border rounded-2">
-                            <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light">
+                        <div v-else class="table-responsive rounded-2 bg-white ps-services-table-wrap">
+                            <table class="table table-hover align-middle mb-0 simple-log-table">
+                                <thead class="text-nowrap">
                                     <tr>
                                         <th>Service</th>
-                                        <th>Price</th>
+                                        <th class="text-end">Price</th>
                                         <th>Commission cut</th>
                                         <th>Source</th>
                                         <th v-if="canManageRates" class="text-end">Action</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <tr v-for="s in assignedServices" :key="s.product_id">
-                                        <td class="fw-semibold text-dark">{{ s.name || 'Service' }}</td>
-                                        <td class="text-nowrap">
+                                    <tr
+                                        v-for="s in assignedServices"
+                                        :key="s.product_id"
+                                        :class="{ 'cursor-pointer': canManageRates }"
+                                        @click="canManageRates ? openSingleRateModal(s) : null"
+                                    >
+                                        <td style="min-width: 175px;">
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="ps-service-thumb flex-shrink-0">
+                                                    <img
+                                                        v-if="s.image_url"
+                                                        :src="s.image_url"
+                                                        :alt="s.name || 'Service'"
+                                                        class="w-100 h-100 object-fit-cover rounded-2"
+                                                    />
+                                                    <Icon v-else icon="ri:scissors-2-line" class="font-size-15 text-muted" />
+                                                </span>
+                                                <span class="fw-semibold text-dark text-nowrap">{{ s.name || 'Service' }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-end text-nowrap ledger-day-num text-dark">
                                             {{ s.selling_price != null ? formatKES(s.selling_price, { decimals: 0 }) : '—' }}
                                         </td>
-                                        <td class="text-nowrap fw-medium text-dark">
-                                            {{ formatCommissionRule(s.commission) }}
+                                        <td class="text-nowrap">
+                                            <div class="fw-semibold text-dark ledger-day-num">{{ formatCommissionRule(s.commission) }}</div>
+                                            <div
+                                                v-if="formatCommissionEstimate(s)"
+                                                class="font-size-11 text-muted ledger-day-num"
+                                            >
+                                                {{ formatCommissionEstimate(s) }}
+                                            </div>
                                         </td>
-                                        <td>
+                                        <td class="text-nowrap">
                                             <span
                                                 class="badge font-size-11 fw-semibold px-2 py-1 rounded-1"
                                                 :style="productTagStyle(s.commission?.source === 'override' ? PRODUCT_TAG_TONES.blue : PRODUCT_TAG_TONES.slate)"
@@ -263,14 +314,30 @@
                                         <td v-if="canManageRates" class="text-end text-nowrap">
                                             <button
                                                 type="button"
-                                                class="btn btn-sm btn-white border"
-                                                @click="openSingleRateModal(s)"
+                                                class="btn btn-sm btn-white d-inline-flex align-items-center gap-1"
+                                                @click.stop="openSingleRateModal(s)"
                                             >
-                                                Change rate
+                                                <Icon icon="ri:equalizer-line" class="font-size-13 text-primary" />
+                                                <span>Change rate</span>
                                             </button>
                                         </td>
                                     </tr>
                                 </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td :colspan="canManageRates ? 5 : 4" class="font-size-12 text-muted py-2">
+                                            <span class="fw-semibold text-dark">{{ assignedServices.length }}</span>
+                                            assigned {{ assignedServices.length === 1 ? 'service' : 'services' }}
+                                            <span class="mx-1">·</span>
+                                            <span class="fw-semibold text-primary">{{ customRateCount }}</span>
+                                            custom {{ customRateCount === 1 ? 'override' : 'overrides' }}
+                                            <span v-if="assignedServices.length - customRateCount > 0">
+                                                <span class="mx-1">·</span>
+                                                {{ assignedServices.length - customRateCount }} using default rule
+                                            </span>
+                                        </td>
+                                    </tr>
+                                </tfoot>
                             </table>
                         </div>
                     </template>
@@ -286,8 +353,14 @@
                             Completed services and individual payouts across selected dates.
                         </p>
                     </div>
-                    <div class="d-flex align-items-center gap-2">
-                        <DateRangePicker v-model:dateFrom="dateFrom" v-model:dateTo="dateTo" />
+                    <div class="d-flex flex-wrap align-items-stretch gap-2 staff-dash-toolbar">
+                        <LedgerViewDropdown v-model="ledgerViewMode" />
+                        <PayCycleQuickBar
+                            v-model:date-from="dateFrom"
+                            v-model:date-to="dateTo"
+                            :show-schedule-link="false"
+                            :sync-default-on-schedule-change="!(initialDateFrom && initialDateTo)"
+                        />
                     </div>
                 </div>
 
@@ -316,9 +389,14 @@
                     </div>
                 </div>
 
-                <div v-if="loadingReport" class="py-3">
-                    <SkeletonLoader type="text" :lines="5" height="12px" />
-                </div>
+                <CompletedJobLedgerDays
+                    v-if="loadingReport"
+                    :lines="[]"
+                    :loading="true"
+                    :view-mode="ledgerViewMode"
+                    :week-starts-on="weekStartsOn"
+                    :reference-date="dateTo"
+                />
 
                 <div v-else-if="reportError" class="text-center py-4">
                     <p class="text-danger mb-2">{{ reportError }}</p>
@@ -331,42 +409,13 @@
                     <p class="small mb-0">Try a wider date range above, or assign {{ firstName }} when checking out services at the Counter POS.</p>
                 </div>
 
-                <div v-else class="table-responsive border rounded-2">
-                    <table class="table table-sm table-hover align-middle mb-0">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Date &amp; Order</th>
-                                <th>Service</th>
-                                <th class="text-end">Share</th>
-                                <th class="text-end">Sales</th>
-                                <th class="text-end">Commission</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="line in breakdownLines" :key="line.id">
-                                <td>
-                                    <div class="fw-medium text-dark text-nowrap font-size-12">{{ line.order_number }}</div>
-                                    <small class="text-muted text-nowrap">
-                                        {{ line.at ? formatDateTime(line.at) : '—' }}
-                                        <template v-if="line.branch"> · {{ line.branch }}</template>
-                                    </small>
-                                </td>
-                                <td>
-                                    <div class="fw-medium text-dark">{{ line.product_name }}</div>
-                                    <small class="text-muted">Qty {{ line.quantity }}</small>
-                                </td>
-                                <td class="text-end text-nowrap">
-                                    <span v-if="Number(line.share) < 1" class="badge bg-info-subtle text-info rounded-1 font-size-11">
-                                        {{ Math.round(Number(line.share) * 100) }}% split
-                                    </span>
-                                    <span v-else class="text-muted small">100%</span>
-                                </td>
-                                <td class="text-end text-nowrap">{{ formatKES(line.sales_value_kes) }}</td>
-                                <td class="text-end text-nowrap fw-bold text-success">{{ formatKES(line.commission_kes) }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
+                <CompletedJobLedgerDays
+                    v-else
+                    :lines="breakdownLines"
+                    :view-mode="ledgerViewMode"
+                    :week-starts-on="weekStartsOn"
+                    :reference-date="dateTo"
+                />
             </div>
 
             <!-- ============ TAB 3: RATE HISTORY ============ -->
@@ -393,7 +442,7 @@
 // ---------------------------------------------------------------
 import { ref, computed, watch } from 'vue'
 import { Icon } from '@iconify/vue'
-import { format, subDays } from 'date-fns'
+import { format } from 'date-fns'
 
 // API
 import ServiceWorkersAPI from '@/api/serviceWorkers'
@@ -403,14 +452,16 @@ import ProductsAPI from '@/api/products'
 // Components
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
 import SelectSearchBox from '@/components/SelectSearchBox.vue'
-import DateRangePicker from '@/components/DatePickers/datePicker.facebookstyle.vue'
+import PayCycleQuickBar from '@/components/DatePickers/PayCycleQuickBar.vue'
+import CompletedJobLedgerDays from './CompletedJobLedgerDays.vue'
+import LedgerViewDropdown from './LedgerViewDropdown.vue'
 import CommissionHistoryFeed from './CommissionHistoryFeed.vue'
 import CommissionRateEditorModal from './CommissionRateEditorModal.vue'
 
 // Utils
 import { useAuthStore } from '@/stores/auth'
+import { getPayCycleRanges, resolveWeekStartsOn } from '@/utils/payCycles'
 import { formatKES } from '@/utils/currency'
-import { formatDateTime } from '@/utils/dates'
 import { PRODUCT_TAG_TONES, productTagStyle } from '@/pages/Products/helpers/productMeta'
 
 const props = defineProps({
@@ -429,6 +480,7 @@ const emit = defineEmits(['updated', 'enabled', 'toast', 'error'])
 
 const authStore = useAuthStore()
 const canManageRates = computed(() => authStore.hasRole(['owner', 'manager']))
+const weekStartsOn = computed(() => resolveWeekStartsOn(authStore.workSchedule))
 
 const validPanelTabs = ['rules', 'earnings', 'history']
 const activeTab = ref(validPanelTabs.includes(props.initialTab) ? props.initialTab : 'rules')
@@ -454,20 +506,41 @@ const editRows = ref([])
 let rowKeyCounter = 0
 
 // Earnings breakdown state
-const dateFrom = ref(props.initialDateFrom || subDays(new Date(), 29))
-const dateTo = ref(props.initialDateTo || new Date())
+const initialCycle = getPayCycleRanges(authStore.workSchedule).current
+const ledgerViewMode = ref('detailed')
+const dateFrom = ref(props.initialDateFrom || initialCycle.from)
+const dateTo = ref(props.initialDateTo || initialCycle.to)
 const loadingReport = ref(false)
 const reportError = ref('')
 const breakdownLines = ref([])
 const reportSummary = ref({ services_count: 0, sales_value_kes: 0, commission_kes: 0 })
 
 const assignedServices = computed(() => workerDetail.value?.services || [])
+const customRateCount = computed(() =>
+    assignedServices.value.filter((s) => s.commission?.source === 'override').length,
+)
 
 function formatCommissionRule(c) {
     if (!c || c.value == null || !c.type) return 'Not configured'
-    if (c.type === 'fixed_kes') return `${formatKES(c.value, { decimals: 0 })} per service`
+    if (c.type === 'fixed_kes') return `${formatKES(c.value, { decimals: 0 })} / service`
     const basis = c.basis === 'excl_vat' ? 'Excl. VAT' : 'Incl. VAT'
     return `${c.value}% (${basis})`
+}
+
+function formatCommissionEstimate(serviceItem) {
+    const c = serviceItem?.commission
+    const price = Number(serviceItem?.selling_price || 0)
+    if (!c || c.value == null || price <= 0) return ''
+    const val = Number(c.value || 0)
+    if (c.type === 'fixed_kes') {
+        const pct = Math.round((val / price) * 1000) / 10
+        return `≈ ${pct}% of service price`
+    }
+    if (c.type === 'percent') {
+        const est = (price * val) / 100
+        return `≈ ${formatKES(est, { decimals: 0 })} / job`
+    }
+    return ''
 }
 
 function switchTab(next) {
@@ -710,3 +783,20 @@ watch(
 
 defineExpose({ reload: () => { loadWorker(); if (activeTab.value === 'earnings') loadBreakdown() } })
 </script>
+
+<style scoped>
+.ps-services-table-wrap {
+    border: 1px solid #dfe5ee;
+}
+
+.ps-service-thumb {
+    width: 32px;
+    height: 32px;
+    border-radius: 7px;
+    background-color: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+</style>

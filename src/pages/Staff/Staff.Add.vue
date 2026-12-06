@@ -1144,7 +1144,7 @@ async function save() {
             if (form.id_number) body.id_number = form.id_number
             if (form.job_title) body.job_title = form.job_title
             const { data } = await StaffAPI.create(body)
-            const createdStaffId = data.data.id
+            const createdStaffId = data.data.encrypted_id || data.data.id
             const createdUserId = data.data.user_id
             destination = `/staff/${createdStaffId}`
 

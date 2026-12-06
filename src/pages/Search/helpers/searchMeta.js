@@ -127,7 +127,7 @@ export function resultLink(row) {
         case 'branches':
             return '/branches';
         case 'staff':
-            return `/staff/${row.id}`;
+            return row.route || `/staff/${row.meta?.encrypted_id || row.id}`;
         case 'activity':
             return { path: '/activity-log', query: { q: row.title || undefined } };
         default:

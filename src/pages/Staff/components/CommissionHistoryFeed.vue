@@ -10,8 +10,115 @@
                     Audit log of agreed rate assignments, overrides, reverts to service default, and default updates.
                 </small>
             </div>
-            <button type="button" class="btn btn-sm btn-white border" :disabled="loading" @click="load(1)">
-                <Icon icon="ri:refresh-line" class="me-1" />Refresh
+            <button type="button" class="btn btn-white border d-inline-flex align-items-center gap-1" :disabled="loading" @click="load(1)">
+                <Icon icon="ri:refresh-line" />
+                <span>Refresh</span>
+            </button>
+        </div>
+
+        <!-- Table Search & Filters Bar (between header and table/timeline) -->
+        <div
+            v-if="items.length"
+            class="d-flex flex-wrap align-items-stretch gap-2 staff-dash-toolbar"
+            :class="variant === 'table' ? 'px-3 px-md-4 py-3 border-bottom bg-white' : 'mb-3'"
+        >
+            <div class="search-box mb-0 me-0 flex-grow-1" style="min-width: 210px;">
+                <div class="position-relative">
+                    <input
+                        v-model="searchQuery"
+                        type="text"
+                        class="form-control bg-light rounded"
+                        style="padding-right: 34px;"
+                        placeholder="Search service, staff, reason..."
+                        spellcheck="false"
+                        aria-label="Search commission rate history"
+                    />
+                    <i class="bx bx-search-alt search-icon fs-4"></i>
+                    <i
+                        v-if="searchQuery"
+                        title="Clear search"
+                        style="right: 12px; left: unset;"
+                        class="mdi mdi-close search-icon cursor-pointer fs-4"
+                        @click="searchQuery = ''"
+                    ></i>
+                </div>
+            </div>
+
+            <div class="position-relative d-flex flex-shrink-0">
+                <button
+                    type="button"
+                    class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                >
+                    <Icon icon="ri:history-line" class="fs-5" :class="{ 'text-primary': !!actionFilter }" />
+                    <span :class="{ 'text-primary': !!actionFilter }">{{ actionFilterLabel }}</span>
+                    <i class="mdi mdi-chevron-down fs-5"></i>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 195px;">
+                    <h6 class="dropdown-header">Action</h6>
+                    <a
+                        href="javascript:void(0);"
+                        class="dropdown-item"
+                        :class="{ active: !actionFilter }"
+                        @click="actionFilter = ''"
+                    >
+                        All actions
+                    </a>
+                    <a
+                        v-for="(meta, key) in HISTORY_ACTION_META"
+                        :key="`cha-${key}`"
+                        href="javascript:void(0);"
+                        class="dropdown-item"
+                        :class="{ active: actionFilter === key }"
+                        @click="actionFilter = key"
+                    >
+                        {{ meta.label }}
+                    </a>
+                </div>
+            </div>
+
+            <div v-if="serviceOptions.length" class="position-relative d-flex flex-shrink-0">
+                <button
+                    type="button"
+                    class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
+                    data-bs-toggle="dropdown"
+                    aria-expanded="false"
+                >
+                    <Icon icon="ri:scissors-2-line" class="fs-5" :class="{ 'text-primary': !!serviceFilter }" />
+                    <span :class="{ 'text-primary': !!serviceFilter }">{{ serviceFilter || 'Service' }}</span>
+                    <i class="mdi mdi-chevron-down fs-5"></i>
+                </button>
+                <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 210px; max-height: 260px; overflow-y: auto;">
+                    <h6 class="dropdown-header">Service</h6>
+                    <a
+                        href="javascript:void(0);"
+                        class="dropdown-item"
+                        :class="{ active: !serviceFilter }"
+                        @click="serviceFilter = ''"
+                    >
+                        All services
+                    </a>
+                    <a
+                        v-for="srv in serviceOptions"
+                        :key="`chs-${srv}`"
+                        href="javascript:void(0);"
+                        class="dropdown-item"
+                        :class="{ active: serviceFilter === srv }"
+                        @click="serviceFilter = srv"
+                    >
+                        {{ srv }}
+                    </a>
+                </div>
+            </div>
+
+            <button
+                v-if="hasActiveTableFilters"
+                type="button"
+                class="btn btn-white border text-muted"
+                @click="clearTableFilters"
+            >
+                Clear
             </button>
         </div>
 
@@ -73,6 +180,17 @@
             <p class="small mb-0">Future rate changes, custom overrides, and service default updates appear here with who changed them and why.</p>
         </div>
 
+        <div
+            v-else-if="!filteredItems.length"
+            class="text-center text-muted"
+            :class="variant === 'table' ? 'card-body p-5' : 'border rounded-2 p-4'"
+        >
+            <Icon icon="ri:search-line" class="fs-1 opacity-25 d-block mx-auto mb-2" />
+            <div class="fw-semibold text-dark mb-1">No matching rate changes</div>
+            <p class="small mb-3">Adjust your search or filters to inspect other rate updates.</p>
+            <button type="button" class="btn btn-sm btn-white border" @click="clearTableFilters">Clear filters</button>
+        </div>
+
         <template v-else-if="variant === 'table'">
             <div class="table-responsive">
                 <table class="table table-hover verticle-middle mb-0 simple-log-table">
@@ -86,7 +204,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="c in items" :key="c.id">
+                        <tr v-for="c in filteredItems" :key="c.id">
                             <td class="text-nowrap">
                                 <span class="text-muted small">{{ c.created_at ? formatDateTime(c.created_at) : '—' }}</span>
                             </td>
@@ -136,7 +254,10 @@
                 </table>
             </div>
             <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <small class="text-muted">Showing {{ items.length }} {{ items.length === 1 ? 'rate change' : 'rate changes' }}</small>
+                <small class="text-muted">
+                    Showing {{ filteredItems.length }}<template v-if="hasActiveTableFilters"> of {{ items.length }}</template>
+                    {{ (hasActiveTableFilters ? items.length : filteredItems.length) === 1 ? 'rate change' : 'rate changes' }}
+                </small>
                 <button v-if="page < lastPage" type="button" class="btn btn-sm btn-white border" :disabled="loading" @click="load(page + 1)">
                     Load older changes
                 </button>
@@ -145,7 +266,7 @@
 
         <template v-else>
             <div class="border rounded-2 divide-y bg-white">
-                <div v-for="(c, idx) in items" :key="c.id" class="p-3" :class="{ 'border-top': idx > 0 }">
+                <div v-for="(c, idx) in filteredItems" :key="c.id" class="p-3" :class="{ 'border-top': idx > 0 }">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
                         <div class="d-flex align-items-center gap-2 flex-wrap">
                             <span
@@ -206,7 +327,7 @@
 // ---------------------------------------------------------------
 // CommissionHistoryFeed — immutable audit timeline of commission rate changes.
 // ---------------------------------------------------------------
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import CommissionsAPI from '@/api/commissions'
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
@@ -225,6 +346,39 @@ const loading = ref(false)
 const error = ref('')
 const page = ref(1)
 const lastPage = ref(1)
+const searchQuery = ref('')
+const actionFilter = ref('')
+const serviceFilter = ref('')
+
+const serviceOptions = computed(() =>
+    [...new Set(items.value.map((c) => c.product_name).filter(Boolean))].sort(),
+)
+
+const hasActiveTableFilters = computed(() =>
+    !!(searchQuery.value.trim() || actionFilter.value || serviceFilter.value),
+)
+
+const actionFilterLabel = computed(() =>
+    actionFilter.value ? (HISTORY_ACTION_META[actionFilter.value]?.label || 'Action') : 'Action',
+)
+
+function clearTableFilters() {
+    searchQuery.value = ''
+    actionFilter.value = ''
+    serviceFilter.value = ''
+}
+
+const filteredItems = computed(() => {
+    const q = searchQuery.value.trim().toLowerCase()
+    return items.value.filter((c) => {
+        if (actionFilter.value && c.action !== actionFilter.value) return false
+        if (serviceFilter.value && c.product_name !== serviceFilter.value) return false
+        if (!q) return true
+        return [c.product_name, c.worker_name, c.action_label, actionMeta(c.action).label, c.changed_by?.name, c.note]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q))
+    })
+})
 
 const actionMeta = (action) => HISTORY_ACTION_META[action] || HISTORY_ACTION_META.rate_updated
 const ruleLabel = (rule) => formatRuleLabel(rule)

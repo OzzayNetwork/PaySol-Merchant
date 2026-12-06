@@ -20,7 +20,7 @@
             <div class="card">
                 <!-- Toolbar: refresh, search, filters, date range, export -->
                 <div class="card-body border-bottom">
-                    <div class="d-flex flex-wrap gap-2 gap-md-3 align-items-center">
+                    <div class="d-flex flex-wrap gap-2 gap-md-3 align-items-center staff-dash-toolbar">
                         <!-- Refresh -->
                         <div>
                             <button @click="reload()" type="button"
@@ -32,24 +32,28 @@
                         </div>
 
                         <!-- Search: what, key or person. Fills the bar, never below 200px -->
-                        <div class="flex-grow-1" style="min-width: 200px;">
-                            <div class="search-box mb-0 me-0">
-                                <div class="position-relative">
-                                    <form @submit.prevent="reload()" class="input-group bg-light rounded pb-0 flex-nowrap">
-                                        <div class="flex-grow-1">
-                                            <input style="border-radius: 0px; padding-right: 35px;" type="text"
-                                                class="form-control bg-light rounded flex-grow-1"
-                                                placeholder="Search: product, person, setting..." spellcheck="false"
-                                                aria-label="Search activity" v-model="q" @input="onSearch">
-                                            <i class="bx bx-search-alt search-icon fs-4"></i>
-                                            <i v-if="q != ''" title="Clear search" style="right: 15px; left:unset;"
-                                                class="mdi mdi-close search-icon cursor-pointer fs-3 waves-effect"
-                                                @click="q = ''; reload();"></i>
-                                        </div>
-                                    </form>
-                                </div>
+                        <form class="search-box mb-0 me-0 flex-grow-1" style="min-width: 200px;" @submit.prevent="reload()">
+                            <div class="position-relative">
+                                <input
+                                    v-model="q"
+                                    type="text"
+                                    class="form-control bg-light rounded"
+                                    style="padding-right: 34px;"
+                                    placeholder="Search: product, person, setting..."
+                                    spellcheck="false"
+                                    aria-label="Search activity"
+                                    @input="onSearch"
+                                />
+                                <i class="bx bx-search-alt search-icon fs-4"></i>
+                                <i
+                                    v-if="q !== ''"
+                                    title="Clear search"
+                                    style="right: 12px; left: unset;"
+                                    class="mdi mdi-close search-icon cursor-pointer fs-4"
+                                    @click="q = ''; reload();"
+                                ></i>
                             </div>
-                        </div>
+                        </form>
 
                         <!-- Phones & tablets: every filter in one menu -->
                         <div class="position-relative d-flex d-lg-none">
@@ -109,15 +113,13 @@
                         </div>
 
                         <!-- Date range (the shared date picker) -->
-                        <div class="position-relative d-flex align-items-center flex-shrink-0 text-nowrap">
-                            <DateRangePicker v-model:dateFrom="dateFrom" v-model:dateTo="dateTo" />
-                        </div>
+                        <DateRangePicker v-model:dateFrom="dateFrom" v-model:dateTo="dateTo" />
 
                         <!-- Export what is loaded -->
-                        <div class="d-lg-flex d-none">
-                            <button type="button" class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2"
+                        <div class="position-relative d-lg-flex d-none">
+                            <button type="button" class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
                                 :disabled="!events.length" @click="exportCsv" title="Download what is loaded as a CSV">
-                                <i class="bx bx-download fs-4"></i><span>Export</span>
+                                <i class="bx bx-download fs-5"></i><span>Export</span>
                             </button>
                         </div>
                     </div>

@@ -9,6 +9,7 @@
 
 import { defineStore } from "pinia";
 import { setAuthToken, setActiveBranchHeader } from "@/api/index";
+import { DEFAULT_SCHEDULE, normalizeSchedule, resolveWeekStartsOn } from "@/utils/payCycles";
 
 // Storage keys (separate from the admin console's, which uses authToken/authUser)
 const TOKEN_KEY = "psBizToken";
@@ -46,6 +47,8 @@ export const useAuthStore = defineStore("auth", {
         state.accessibleBranches[0]
       );
     },
+    workSchedule: (state) => normalizeSchedule(state.tenant?.schedule || DEFAULT_SCHEDULE),
+    weekStartsOn: (state) => resolveWeekStartsOn(state.tenant?.schedule || DEFAULT_SCHEDULE),
     /**
      * Only select users (owners, managers, or staff assigned multiple branches)
      * with 2+ accessible branches may switch branches from the user card.
@@ -120,6 +123,16 @@ export const useAuthStore = defineStore("auth", {
       setActiveBranchHeader(this.activeBranchId);
       this.persist(!!localStorage.getItem(TOKEN_KEY));
       return true;
+    },
+
+    /** Update the active tenant's saved work-week & commission pay schedule live. */
+    setSchedule(schedule) {
+      const norm = normalizeSchedule(schedule);
+      if (this.tenant) {
+        this.tenant = { ...this.tenant, schedule: norm };
+        this.persist(!!localStorage.getItem(TOKEN_KEY));
+      }
+      return norm;
     },
 
     /** Write token + session to the chosen storage, clearing the other one. */

@@ -433,7 +433,7 @@ async function checkLinkedMembership() {
     try {
         const staffRes = await StaffAPI.list({ per_page: 100 })
         const match = (staffRes.data?.data || []).find((m) => m.user_id === worker.value.user_id)
-        linkedMembershipId.value = match?.id || null
+        linkedMembershipId.value = match ? (match.encrypted_id || match.id || null) : null
     } catch (err) {
         console.error('Error checking staff link:', err)
     }

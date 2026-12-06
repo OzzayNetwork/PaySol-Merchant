@@ -12,22 +12,38 @@
         <!-- Profile Commission Overview, Agreed Services, Activity Matrix & Top 5 Chart -->
         <div class="card flat-card mb-0">
             <div class="card-body py-4 px-3 px-md-4">
-                <div v-if="!showHero" class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-                    <div>
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                    <div v-if="!showHero">
                         <h5 class="fw-semibold text-black mb-1">Services &amp; commissions</h5>
                         <p class="text-muted font-size-13 mb-0">
                             Agreed service rates, activity trends, and earnings distribution.
                         </p>
                     </div>
-                    <button
-                        v-if="canManageRates"
-                        type="button"
-                        class="btn btn-sm btn-primary d-inline-flex align-items-center gap-1"
-                        @click="openAssignRate"
-                    >
-                        <Icon icon="ri:add-line" />
-                        <span>Assign / update rate</span>
-                    </button>
+                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto staff-dash-toolbar">
+                        <DateRangePicker
+                            v-model:dateFrom="dateFrom"
+                            v-model:dateTo="dateTo"
+                            :pay-cycle-mode="true"
+                        />
+                        <button
+                            v-if="dateFrom || dateTo"
+                            type="button"
+                            class="btn btn-white border text-nowrap"
+                            title="Show full 365-day activity"
+                            @click="resetDateRange"
+                        >
+                            All 365d
+                        </button>
+                        <button
+                            v-if="!showHero && canManageRates"
+                            type="button"
+                            class="btn btn-primary d-inline-flex align-items-center gap-1 text-nowrap"
+                            @click="openAssignRate"
+                        >
+                            <Icon icon="ri:add-line" />
+                            <span>Assign / update rate</span>
+                        </button>
+                    </div>
                 </div>
 
                 <CommissionActivityWidget
@@ -37,7 +53,7 @@
                     :daily="activityData?.daily || []"
                     :top-services="activityData?.top_services || []"
                     :service-distribution="activityData?.service_distribution || null"
-                    :loading="loadingProfile"
+                    :loading="loadingProfile || loadingActivity"
                     :can-manage-rates="canManageRates"
                     :show-hero="showHero"
                     default-mode="weekly"
@@ -63,8 +79,9 @@
 // service rates showcase, dot-matrix activity, and Top 5 chart.
 // Ledger and rate change history live as dedicated left-rail pages.
 // ---------------------------------------------------------------
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { Icon } from '@iconify/vue'
+import { format } from 'date-fns'
 
 // API
 import ServiceWorkersAPI from '@/api/serviceWorkers'
@@ -72,6 +89,7 @@ import CommissionsAPI from '@/api/commissions'
 import ProductsAPI from '@/api/products'
 
 // Components
+import DateRangePicker from '@/components/DatePickers/datePicker.facebookstyle.vue'
 import CommissionActivityWidget from './CommissionActivityWidget.vue'
 import CommissionRateEditorModal from './CommissionRateEditorModal.vue'
 
@@ -90,12 +108,25 @@ const authStore = useAuthStore()
 const canManageRates = computed(() => authStore.hasRole(['owner', 'manager']))
 
 const loadingProfile = ref(true)
+const loadingActivity = ref(false)
 const loadError = ref('')
 const worker = ref(null)
 const activityData = ref(null)
 const catalogServices = ref([])
+const dateFrom = ref(null)
+const dateTo = ref(null)
 
 const rateModal = ref(null)
+
+function activityParams() {
+    if (dateFrom.value || dateTo.value) {
+        const params = {}
+        if (dateFrom.value) params.from = format(new Date(dateFrom.value), 'yyyy-MM-dd')
+        if (dateTo.value) params.to = format(new Date(dateTo.value), 'yyyy-MM-dd')
+        return params
+    }
+    return { days: 365 }
+}
 
 const heroProfile = computed(() => {
     const w = worker.value || activityData.value?.worker
@@ -129,7 +160,7 @@ async function loadAll() {
     try {
         const [workerRes, activityRes] = await Promise.all([
             ServiceWorkersAPI.get(props.workerId),
-            CommissionsAPI.workerActivity(props.workerId, { days: 365 }),
+            CommissionsAPI.workerActivity(props.workerId, activityParams()),
         ])
         worker.value = workerRes.data?.data || null
         activityData.value = activityRes.data || null
@@ -141,6 +172,25 @@ async function loadAll() {
     } finally {
         loadingProfile.value = false
     }
+}
+
+async function loadActivity() {
+    if (!props.workerId) return
+    loadingActivity.value = true
+    try {
+        const { data } = await CommissionsAPI.workerActivity(props.workerId, activityParams())
+        activityData.value = data || null
+    } catch (err) {
+        console.error('Error refreshing commission activity:', err)
+        emit('error', { title: 'Could not update stats', message: err.response?.data?.message || 'Please try again.' })
+    } finally {
+        loadingActivity.value = false
+    }
+}
+
+function resetDateRange() {
+    dateFrom.value = null
+    dateTo.value = null
 }
 
 async function openAssignRate() {
@@ -185,8 +235,16 @@ async function onRateUpdated() {
     })
 }
 
+let dateTimer = null
+watch([dateFrom, dateTo], () => {
+    if (loadingProfile.value) return
+    clearTimeout(dateTimer)
+    dateTimer = setTimeout(loadActivity, 60)
+})
+
 watch(() => props.workerId, loadAll)
 onMounted(loadAll)
+onBeforeUnmount(() => clearTimeout(dateTimer))
 
 defineExpose({ openAssignRate, reload: loadAll })
 </script>

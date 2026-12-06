@@ -18,7 +18,10 @@
             </div>
             <div class="google-info-list">
                 <div class="google-info-row">
-                    <SkeletonLoader width="110px" height="13px" custom-radius="4px" />
+                    <span class="google-info-label">
+                        <SkeletonLoader width="34px" height="34px" custom-radius="10px" />
+                        <SkeletonLoader width="92px" height="13px" custom-radius="4px" />
+                    </span>
                     <div class="google-info-value-wrap">
                         <SkeletonLoader width="140px" height="14px" custom-radius="4px" class="mb-2" />
                         <SkeletonLoader width="260px" height="12px" custom-radius="4px" />
@@ -29,7 +32,10 @@
                     </div>
                 </div>
                 <div v-for="n in 3" :key="`bsk-${n}`" class="google-info-row">
-                    <SkeletonLoader width="136px" height="13px" custom-radius="4px" />
+                    <span class="google-info-label">
+                        <SkeletonLoader width="34px" height="34px" custom-radius="10px" />
+                        <SkeletonLoader width="110px" height="13px" custom-radius="4px" />
+                    </span>
                     <div class="google-info-value-wrap">
                         <SkeletonLoader width="176px" height="14px" custom-radius="4px" class="mb-2" />
                         <SkeletonLoader width="230px" height="12px" custom-radius="4px" />
@@ -49,7 +55,10 @@
             </div>
             <div class="google-info-list">
                 <div v-for="n in 3" :key="`csk-${n}`" class="google-info-row">
-                    <SkeletonLoader width="124px" height="13px" custom-radius="4px" />
+                    <span class="google-info-label">
+                        <SkeletonLoader width="34px" height="34px" custom-radius="10px" />
+                        <SkeletonLoader width="104px" height="13px" custom-radius="4px" />
+                    </span>
                     <div class="google-info-value-wrap">
                         <SkeletonLoader width="168px" height="14px" custom-radius="4px" class="mb-2" />
                         <SkeletonLoader width="220px" height="12px" custom-radius="4px" />
@@ -65,31 +74,43 @@
         <div class="staff-dash-section">
             <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-3">
                 <div>
-                    <SkeletonLoader width="150px" height="16px" custom-radius="4px" class="mb-2" />
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <SkeletonLoader width="144px" height="16px" custom-radius="4px" />
+                        <SkeletonLoader width="92px" height="22px" custom-radius="6px" />
+                    </div>
                     <SkeletonLoader width="300px" height="13px" custom-radius="4px" />
                 </div>
-                <SkeletonLoader width="132px" height="32px" custom-radius="6px" />
-            </div>
-            <div class="border rounded-3 overflow-hidden">
-                <div class="bg-light px-3 py-2 d-flex justify-content-between gap-3">
-                    <SkeletonLoader width="96px" height="12px" custom-radius="4px" />
-                    <SkeletonLoader width="72px" height="12px" custom-radius="4px" />
-                    <SkeletonLoader width="52px" height="12px" custom-radius="4px" />
-                    <SkeletonLoader width="78px" height="12px" custom-radius="4px" />
-                    <SkeletonLoader width="64px" height="12px" custom-radius="4px" />
+                <div class="d-flex align-items-center gap-2">
+                    <SkeletonLoader width="86px" height="42px" custom-radius="6px" />
+                    <SkeletonLoader width="124px" height="42px" custom-radius="6px" />
                 </div>
-                <div v-for="n in 2" :key="`dsk-${n}`" class="px-3 py-3 border-top d-flex align-items-center justify-content-between gap-3">
-                    <SkeletonLoader width="160px" height="14px" custom-radius="4px" />
-                    <SkeletonLoader width="96px" height="13px" custom-radius="4px" />
-                    <SkeletonLoader width="52px" height="13px" custom-radius="4px" />
-                    <SkeletonLoader width="80px" height="13px" custom-radius="4px" />
-                    <SkeletonLoader width="84px" height="28px" custom-radius="6px" />
+            </div>
+            <div class="row g-3">
+                <div v-for="n in 3" :key="`dsk-${n}`" class="col-sm-6 col-xl-4">
+                    <div class="vault-file-card">
+                        <SkeletonLoader width="100%" height="114px" custom-radius="0px" />
+                        <div class="p-3">
+                            <SkeletonLoader width="75%" height="14px" custom-radius="4px" class="mb-2" />
+                            <SkeletonLoader width="55%" height="12px" custom-radius="4px" class="mb-3" />
+                            <div class="d-flex justify-content-between">
+                                <SkeletonLoader width="48px" height="12px" custom-radius="4px" />
+                                <SkeletonLoader width="74px" height="12px" custom-radius="4px" />
+                            </div>
+                        </div>
+                        <div class="px-3 py-2 border-top bg-light d-flex justify-content-between">
+                            <SkeletonLoader width="76px" height="28px" custom-radius="6px" />
+                            <div class="d-flex gap-1">
+                                <SkeletonLoader width="30px" height="28px" custom-radius="6px" />
+                                <SkeletonLoader width="30px" height="28px" custom-radius="6px" />
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <div v-else class="card flat-card mb-0 overflow-hidden">
+    <div v-else class="card flat-card mb-0 google-info-card">
         <!-- ===================================================== -->
         <!-- CENTERED GOOGLE-STYLE HEADER (Icon + Title + Subtitle) -->
         <!-- ===================================================== -->
@@ -116,14 +137,31 @@
 
             <div class="google-info-list">
                 <!-- Profile picture -->
-                <button
+                <div
                     v-if="canUploadPhoto && uploadInputId"
-                    type="button"
+                    role="button"
+                    :tabindex="uploadingPhoto ? -1 : 0"
                     class="google-info-row is-clickable"
-                    :disabled="uploadingPhoto"
-                    @click="triggerPhotoUpload"
+                    :class="{ 'is-disabled': uploadingPhoto }"
+                    :aria-disabled="uploadingPhoto ? 'true' : undefined"
+                    @click="!uploadingPhoto && triggerPhotoUpload()"
+                    @keydown.enter.prevent="!uploadingPhoto && triggerPhotoUpload()"
+                    @keydown.space.self.prevent="!uploadingPhoto && triggerPhotoUpload()"
                 >
-                    <span class="google-info-label">Profile picture</span>
+                    <span class="google-info-label">
+                        <span class="google-info-label-icon is-blue" aria-hidden="true">
+                            <Icon icon="ri:user-smile-line" />
+                        </span>
+                        <span class="google-info-label-text">
+                            <span>Profile picture</span>
+                            <FieldHelpTip
+                                title="Profile picture"
+                                clue="Till avatar"
+                                text="Helps cashiers, supervisors, and team members recognize each person quickly across shifts and commission ledgers."
+                                example="Click the row to upload and crop a clear portrait photo."
+                            />
+                        </span>
+                    </span>
                     <div class="google-info-value-wrap">
                         <div class="google-info-value">
                             {{ record?.profile_photo_url ? 'Photo set' : 'Add a profile picture' }}
@@ -145,9 +183,21 @@
                         <span v-if="uploadingPhoto" class="spinner-border spinner-border-sm text-primary"></span>
                         <Icon v-else icon="ri:camera-line" class="font-size-18" />
                     </span>
-                </button>
+                </div>
                 <div v-else class="google-info-row">
-                    <span class="google-info-label">Profile picture</span>
+                    <span class="google-info-label">
+                        <span class="google-info-label-icon is-blue" aria-hidden="true">
+                            <Icon icon="ri:user-smile-line" />
+                        </span>
+                        <span class="google-info-label-text">
+                            <span>Profile picture</span>
+                            <FieldHelpTip
+                                title="Profile picture"
+                                clue="Till avatar"
+                                text="Shown on staff lists, shift summaries, and service provider directories."
+                            />
+                        </span>
+                    </span>
                     <div class="google-info-value-wrap">
                         <div class="google-info-value">
                             {{ record?.profile_photo_url ? 'Photo set' : 'No photo uploaded' }}
@@ -171,13 +221,30 @@
 
                 <!-- Dynamic basic fields -->
                 <template v-for="row in basicRows" :key="row.key">
-                    <button
+                    <div
                         v-if="canEdit && row.editable"
-                        type="button"
+                        role="button"
+                        tabindex="0"
                         class="google-info-row is-clickable"
                         @click="openEditor(row)"
+                        @keydown.enter.prevent="openEditor(row)"
+                        @keydown.space.self.prevent="openEditor(row)"
                     >
-                        <span class="google-info-label">{{ row.label }}</span>
+                        <span class="google-info-label">
+                            <span class="google-info-label-icon" :class="row.iconTone || 'is-blue'" aria-hidden="true">
+                                <Icon :icon="row.icon" />
+                            </span>
+                            <span class="google-info-label-text">
+                                <span>{{ row.label }}</span>
+                                <FieldHelpTip
+                                    v-if="row.helpTip"
+                                    :title="row.helpTip.title"
+                                    :clue="row.helpTip.clue"
+                                    :text="row.helpTip.text"
+                                    :example="row.helpTip.example"
+                                />
+                            </span>
+                        </span>
                         <div class="google-info-value-wrap">
                             <div class="google-info-value" :class="{ 'text-muted': !row.value }">
                                 {{ row.value || row.emptyText || 'Not set' }}
@@ -187,9 +254,23 @@
                         <span class="google-info-action">
                             <Icon icon="ri:arrow-right-s-line" class="font-size-20" />
                         </span>
-                    </button>
+                    </div>
                     <div v-else class="google-info-row">
-                        <span class="google-info-label">{{ row.label }}</span>
+                        <span class="google-info-label">
+                            <span class="google-info-label-icon" :class="row.iconTone || 'is-slate'" aria-hidden="true">
+                                <Icon :icon="row.icon" />
+                            </span>
+                            <span class="google-info-label-text">
+                                <span>{{ row.label }}</span>
+                                <FieldHelpTip
+                                    v-if="row.helpTip"
+                                    :title="row.helpTip.title"
+                                    :clue="row.helpTip.clue"
+                                    :text="row.helpTip.text"
+                                    :example="row.helpTip.example"
+                                />
+                            </span>
+                        </span>
                         <div class="google-info-value-wrap">
                             <div class="google-info-value" :class="{ 'text-muted': !row.value }">
                                 {{ row.value || row.emptyText || 'Not set' }}
@@ -217,13 +298,30 @@
 
             <div class="google-info-list">
                 <template v-for="row in contactRows" :key="row.key">
-                    <button
+                    <div
                         v-if="canEdit && row.editable"
-                        type="button"
+                        role="button"
+                        tabindex="0"
                         class="google-info-row is-clickable"
                         @click="openEditor(row)"
+                        @keydown.enter.prevent="openEditor(row)"
+                        @keydown.space.self.prevent="openEditor(row)"
                     >
-                        <span class="google-info-label">{{ row.label }}</span>
+                        <span class="google-info-label">
+                            <span class="google-info-label-icon" :class="row.iconTone || 'is-blue'" aria-hidden="true">
+                                <Icon :icon="row.icon" />
+                            </span>
+                            <span class="google-info-label-text">
+                                <span>{{ row.label }}</span>
+                                <FieldHelpTip
+                                    v-if="row.helpTip"
+                                    :title="row.helpTip.title"
+                                    :clue="row.helpTip.clue"
+                                    :text="row.helpTip.text"
+                                    :example="row.helpTip.example"
+                                />
+                            </span>
+                        </span>
                         <div class="google-info-value-wrap">
                             <div class="google-info-value" :class="{ 'text-muted': !row.value }">
                                 {{ row.value || row.emptyText || 'Not set' }}
@@ -233,9 +331,23 @@
                         <span class="google-info-action">
                             <Icon icon="ri:arrow-right-s-line" class="font-size-20" />
                         </span>
-                    </button>
+                    </div>
                     <div v-else class="google-info-row">
-                        <span class="google-info-label">{{ row.label }}</span>
+                        <span class="google-info-label">
+                            <span class="google-info-label-icon" :class="row.iconTone || 'is-slate'" aria-hidden="true">
+                                <Icon :icon="row.icon" />
+                            </span>
+                            <span class="google-info-label-text">
+                                <span>{{ row.label }}</span>
+                                <FieldHelpTip
+                                    v-if="row.helpTip"
+                                    :title="row.helpTip.title"
+                                    :clue="row.helpTip.clue"
+                                    :text="row.helpTip.text"
+                                    :example="row.helpTip.example"
+                                />
+                            </span>
+                        </span>
                         <div class="google-info-value-wrap">
                             <div class="google-info-value" :class="{ 'text-muted': !row.value }">
                                 {{ row.value || row.emptyText || 'Not set' }}
@@ -279,9 +391,19 @@
             <div class="modal-dialog modal-dialog-centered">
                 <form class="modal-content" @submit.prevent="saveActiveField" novalidate>
                     <div class="modal-header">
-                        <h5 id="googleInfoModalTitle" class="modal-title fw-semibold text-black">
-                            {{ activeField?.modalTitle || 'Edit detail' }}
-                        </h5>
+                        <div class="d-flex align-items-center gap-2 min-w-0">
+                            <span
+                                v-if="activeField?.icon"
+                                class="google-info-label-icon"
+                                :class="activeField.iconTone || 'is-blue'"
+                                aria-hidden="true"
+                            >
+                                <Icon :icon="activeField.icon" />
+                            </span>
+                            <h5 id="googleInfoModalTitle" class="modal-title fw-semibold text-black mb-0 text-truncate">
+                                {{ activeField?.modalTitle || 'Edit detail' }}
+                            </h5>
+                        </div>
                         <button
                             type="button"
                             class="btn-close"
@@ -302,8 +424,11 @@
                         >
                             <span>{{ activeField.label }}</span>
                             <FieldHelpTip
-                                v-if="activeField.key === 'id_number'"
-                                text="Only business owners and managers can view or update National ID and passport numbers. Cashiers never see this field."
+                                v-if="activeField.helpTip"
+                                :title="activeField.helpTip.title"
+                                :clue="activeField.helpTip.clue"
+                                :text="activeField.helpTip.text"
+                                :example="activeField.helpTip.example"
                             />
                         </label>
 
@@ -399,8 +524,16 @@ const basicRows = computed(() => {
         {
             key: 'name',
             label: 'Name',
+            icon: 'ri:user-3-line',
+            iconTone: 'is-indigo',
             value: r.name || '',
             emptyText: 'Not set',
+            helpTip: {
+                title: 'Full name',
+                clue: 'Public label',
+                text: 'Appears on printed receipts, shift summaries, and commission job ledgers.',
+                example: '<code>Jane Wanjiku</code>',
+            },
             editable: true,
             inputType: 'text',
             maxLength: 100,
@@ -411,9 +544,17 @@ const basicRows = computed(() => {
         {
             key: 'job_title',
             label: 'Job role / Title',
+            icon: 'ri:briefcase-4-line',
+            iconTone: 'is-amber',
             value: r.job_title || '',
             emptyText: 'Optional · Not set',
             hint: 'Displayed under their name to identify their specialty.',
+            helpTip: {
+                title: 'Job role / Title',
+                clue: 'Specialty',
+                text: 'Shows their desk or service craft under their name — separate from their system access role (Cashier / Manager).',
+                example: '<code>Senior Barber</code>, <code>Nail Tech</code>, or <code>Barista</code>',
+            },
             editable: true,
             inputType: 'text',
             maxLength: 60,
@@ -424,9 +565,17 @@ const basicRows = computed(() => {
         {
             key: 'id_number',
             label: 'National ID / Passport no.',
+            icon: 'ri:passport-line',
+            iconTone: 'is-slate',
             value: r.id_number || '',
             emptyText: 'Optional · Not provided',
             hint: 'Private · Visible to owners & managers only.',
+            helpTip: {
+                title: 'National ID / Passport no.',
+                clue: 'Private HR',
+                text: 'Only business owners and managers can view or update National ID and passport numbers. Cashiers never see this field.',
+                example: 'Kept securely for HR verification &amp; M-Pesa payouts.',
+            },
             editable: true,
             inputType: 'text',
             maxLength: 40,
@@ -444,9 +593,17 @@ const contactRows = computed(() => {
             {
                 key: 'phone',
                 label: 'Phone',
+                icon: 'ri:smartphone-line',
+                iconTone: 'is-teal',
                 value: r.phone || '',
                 emptyText: 'Optional · Not set',
                 hint: 'Contact number for shift scheduling and commission payouts.',
+                helpTip: {
+                    title: 'Provider phone number',
+                    clue: 'Payouts & sync',
+                    text: 'Used for shift reminders, commission payouts, and linking to a POS login later if needed.',
+                    example: '<code>0712 345 678</code> or <code>+254712345678</code>',
+                },
                 editable: true,
                 inputType: 'text',
                 maxLength: 20,
@@ -457,11 +614,19 @@ const contactRows = computed(() => {
             {
                 key: 'branch',
                 label: 'Assigned branch',
+                icon: 'ri:map-pin-user-line',
+                iconTone: 'is-emerald',
                 value: r.branch?.name || 'All branches',
                 emptyText: 'Not assigned',
                 editable: false,
                 locked: true,
                 hint: 'Primary branch where this provider offers services.',
+                helpTip: {
+                    title: 'Assigned branch',
+                    clue: 'Branch scope',
+                    text: 'Controls which branch service menus and counter picklists include this provider.',
+                    example: 'Manage branch access in <code>Services &amp; commissions</code> or <code>Role &amp; security</code>.',
+                },
             },
         ]
     }
@@ -470,18 +635,34 @@ const contactRows = computed(() => {
         {
             key: 'phone',
             label: 'Phone (sign-in)',
+            icon: 'ri:smartphone-line',
+            iconTone: 'is-teal',
             value: r.phone || '',
             emptyText: 'Not set',
             hint: 'Primary PaySol login phone · cannot be changed here.',
+            helpTip: {
+                title: 'Sign-in phone',
+                clue: 'Login ID',
+                text: 'Primary phone number this staff member uses to log into PaySol POS. Locked here to protect login security.',
+                example: 'Manage login credentials or suspend access in <code>Role &amp; security</code>.',
+            },
             editable: false,
             locked: true,
         },
         {
             key: 'email',
             label: 'Email',
+            icon: 'ri:mail-send-line',
+            iconTone: 'is-blue',
             value: r.email || '',
             emptyText: 'Optional · Not set',
             hint: 'Used for notifications and account recovery.',
+            helpTip: {
+                title: 'Recovery & alerts email',
+                clue: 'Optional',
+                text: 'Receives password recovery emails, shift notifications, and owner alerts when configured.',
+                example: '<code>jane@business.co.ke</code>',
+            },
             editable: true,
             inputType: 'email',
             maxLength: 255,
@@ -492,11 +673,19 @@ const contactRows = computed(() => {
         {
             key: 'branches',
             label: 'Works at',
+            icon: 'ri:map-pin-user-line',
+            iconTone: 'is-emerald',
             value: branchNames(r.branch_scope, props.branches),
             emptyText: 'All branches',
             editable: false,
             locked: true,
             hint: 'Change branch permissions in the Roles & security tab.',
+            helpTip: {
+                title: 'Branch permissions',
+                clue: 'Access scope',
+                text: 'Shows which branches this team member can access when signed in. Owners always see all branches.',
+                example: 'Open <code>Roles &amp; security</code> in the left menu to restrict or expand branches.',
+            },
         },
     ]
 })

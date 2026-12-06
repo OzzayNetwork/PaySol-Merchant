@@ -15,16 +15,44 @@
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <DateRangePicker v-model:dateFrom="dateFrom" v-model:dateTo="dateTo" variant="header" />
+                    <PayCycleQuickBar
+                        v-model:date-from="dateFrom"
+                        v-model:date-to="dateTo"
+                        picker-variant="header"
+                    />
+                    <div class="ps-segmented" role="group" aria-label="Summary display">
+                        <button
+                            type="button"
+                            class="ps-segmented-btn"
+                            :class="{ 'is-active': overviewMode === 'summary' }"
+                            :aria-pressed="overviewMode === 'summary'"
+                            title="Show summary stat cards"
+                            @click="overviewMode = 'summary'"
+                        >
+                            <Icon icon="ri:layout-grid-line" />
+                            <span>Stats</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="ps-segmented-btn"
+                            :class="{ 'is-active': overviewMode === 'chart' }"
+                            :aria-pressed="overviewMode === 'chart'"
+                            title="Show interactive trend chart"
+                            @click="overviewMode = 'chart'"
+                        >
+                            <Icon icon="ri:line-chart-line" />
+                            <span>Chart</span>
+                        </button>
+                    </div>
                     <button
                         type="button"
-                        class="btn btn-white waves-effect d-inline-flex align-items-center gap-1"
-                        :disabled="exporting || loading"
-                        @click="exportCsv"
+                        class="btn btn-white border waves-effect d-inline-flex align-items-center gap-1"
+                        :disabled="loading"
+                        title="Download PDF, Excel, or CSV report"
+                        @click="showExportModal = true"
                     >
-                        <i v-if="exporting" class="bx bx-loader bx-spin"></i>
-                        <Icon v-else icon="ri:download-2-line" />
-                        <span>Export CSV</span>
+                        <Icon icon="ri:download-2-line" />
+                        <span>Download</span>
                     </button>
                     <router-link to="/staff?tab=workers" class="btn btn-primary d-inline-flex align-items-center gap-1">
                         <Icon icon="ri:team-line" />
@@ -35,8 +63,8 @@
         </div>
     </div>
 
-    <!-- Top KPI strip -->
-    <div class="row g-3 mb-3">
+    <!-- Top KPI strip (initial 4 summary cards by default, optional Trend chart toggle) -->
+    <div v-if="overviewMode === 'summary'" class="row g-3 mb-3">
         <div class="col-6 col-xl-3">
             <div class="card flat-card mb-0 h-100">
                 <div class="card-body">
@@ -68,7 +96,11 @@
             </div>
         </div>
         <div class="col-6 col-xl-3">
-            <div class="card flat-card mb-0 h-100">
+            <div
+                class="card flat-card mb-0 h-100"
+                :class="{ 'cursor-pointer': !!topEarner }"
+                @click="topEarner ? openBreakdown(topEarner, 'earnings') : null"
+            >
                 <div class="card-body">
                     <small class="text-muted d-block mb-1">Top earner</small>
                     <SkeletonLoader v-if="loading && !rows.length" type="text" :lines="1" height="22px" width="130px" />
@@ -81,6 +113,87 @@
                         <small class="text-muted">No completed jobs yet</small>
                     </template>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clickable KPI strip + Meta-style smooth trend line graph (when Chart toggle is active) -->
+    <div v-else class="mb-3">
+        <div v-if="loading && !rows.length && !dailyRows.length" class="metric-pill-card">
+            <div class="metric-pill-strip">
+                <div v-for="n in 5" :key="`cmp-${n}`" class="metric-pill-item d-flex flex-column align-items-center">
+                    <SkeletonLoader width="20px" height="20px" custom-radius="6px" class="mb-2" />
+                    <SkeletonLoader width="74px" height="14px" custom-radius="4px" class="mb-2" />
+                    <SkeletonLoader width="64px" height="10px" custom-radius="4px" />
+                </div>
+            </div>
+            <div class="metric-trend-panel">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <SkeletonLoader width="180px" height="13px" custom-radius="4px" />
+                    <SkeletonLoader width="130px" height="11px" custom-radius="4px" />
+                </div>
+                <SkeletonLoader width="100%" height="180px" custom-radius="8px" />
+            </div>
+        </div>
+
+        <div v-else class="metric-pill-card" :class="{ 'is-refreshing': loading }">
+            <div class="metric-pill-strip" role="tablist" aria-label="Team commission metrics">
+                <template v-for="tile in statTiles" :key="tile.key">
+                    <button
+                        v-if="tile.chartable"
+                        type="button"
+                        role="tab"
+                        class="metric-pill-item is-clickable"
+                        :class="{ 'is-active': selectedMetric === tile.key }"
+                        :style="{ '--metric-accent': tile.color }"
+                        :aria-selected="selectedMetric === tile.key"
+                        :title="tile.tooltip"
+                        @click="selectedMetric = tile.key"
+                    >
+                        <span class="metric-pill-icon" aria-hidden="true"><Icon :icon="tile.icon" /></span>
+                        <span class="metric-pill-value">{{ tile.value }}</span>
+                        <span class="metric-pill-label">{{ tile.label }}</span>
+                    </button>
+                    <div
+                        v-else
+                        class="metric-pill-item"
+                        :class="{ 'is-clickable': !!topEarner }"
+                        :title="tile.tooltip"
+                        @click="topEarner ? openBreakdown(topEarner, 'earnings') : null"
+                    >
+                        <span class="metric-pill-icon" aria-hidden="true"><Icon :icon="tile.icon" /></span>
+                        <div class="metric-pill-value text-truncate" style="max-width: 150px;">{{ tile.value }}</div>
+                        <div class="metric-pill-label">{{ tile.label }}</div>
+                    </div>
+                </template>
+            </div>
+
+            <div class="metric-trend-panel">
+                <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+                    <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                        <span class="fw-semibold text-dark font-size-13">{{ activeChartMeta.title }}</span>
+                        <span class="text-muted font-size-12">
+                            · {{ commissionTrend.bucketLabel }}<template v-if="commissionTrend.rangeLabel"> · {{ commissionTrend.rangeLabel }}</template>
+                        </span>
+                    </div>
+                    <span v-if="activeChartMeta.summaryNote" class="text-muted font-size-12">
+                        {{ activeChartMeta.summaryNote }}
+                    </span>
+                </div>
+
+                <div v-if="!hasAnyTrendActivity" class="text-center py-4 text-muted font-size-13">
+                    No {{ activeChartMeta.label.toLowerCase() }} recorded in {{ dateRangeLabel }}.
+                </div>
+                <TrendCompareChart
+                    v-else
+                    :points="commissionTrend.points"
+                    :name="activeChartMeta.label"
+                    :compare="false"
+                    :color="activeChartMeta.color"
+                    :height="200"
+                    :format="activeChartMeta.format"
+                    :axis-format="activeChartMeta.axisFormat"
+                />
             </div>
         </div>
     </div>
@@ -246,6 +359,14 @@
                                 >{{ b.name }}</a>
                             </div>
                         </div>
+                        <!-- View switcher (By provider table / Daily totals / Calendar) -->
+                        <div class="staff-dash-toolbar d-flex">
+                            <LedgerViewDropdown
+                                v-model="reportViewMode"
+                                :options="REPORT_VIEW_OPTIONS"
+                                header-label="Commissions view"
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -255,9 +376,13 @@
                         <div v-if="loading && !rows.length">
                             <SkeletonLoader type="text" :lines="1" height="10px" width="160px" />
                         </div>
-                        <span v-else class="text-muted">
+                        <span v-else-if="reportViewMode === 'table'" class="text-muted">
                             Showing <span class="fw-bold text-black">{{ sortedRows.length }}</span>
                             {{ sortedRows.length === 1 ? 'provider' : 'providers' }}
+                        </span>
+                        <span v-else class="text-muted">
+                            Showing <span class="fw-bold text-black">{{ dailyRows.length }}</span>
+                            active {{ dailyRows.length === 1 ? 'day' : 'days' }} across {{ summary.workers_count || 0 }} {{ summary.workers_count === 1 ? 'provider' : 'providers' }}
                         </span>
 
                         <template v-if="chips.length">
@@ -289,7 +414,7 @@
                             @change="loadReport"
                         >
                         <label class="form-check-label font-size-13 text-dark fw-medium mb-0 cursor-pointer" for="includeZeroProviders">
-                            Include providers with 0 jobs in period
+                            {{ reportViewMode === 'table' ? 'Include providers with 0 jobs in period' : 'Include providers with 0 jobs' }}
                         </label>
                     </div>
                 </div>
@@ -301,6 +426,18 @@
                         <p class="text-muted mb-3">{{ loadError }}</p>
                         <button type="button" class="btn btn-white border" @click="loadReport()">Try again</button>
                     </div>
+
+                    <CommissionReportDays
+                        v-else-if="reportViewMode !== 'table'"
+                        :daily="dailyRows"
+                        :providers="rows"
+                        :include-zero="includeZero"
+                        :loading="loading"
+                        :view-mode="reportViewMode"
+                        :week-starts-on="weekStartsOn"
+                        :reference-date="dateTo"
+                        @open-worker="openCalendarWorker"
+                    />
 
                     <div v-else-if="!loading && !sortedRows.length" class="text-center p-5">
                         <Icon icon="ri:scissors-2-line" class="text-black opacity-25" style="font-size: 96px;" />
@@ -466,6 +603,19 @@
         />
     </Teleport>
 
+    <CommissionsReportExportModal
+        :open="showExportModal"
+        :initial-date-from="dateFrom"
+        :initial-date-to="dateTo"
+        :branch-id="branchFilter"
+        :branch-name="branchFilter ? activeBranchLabel : ''"
+        :job-title="jobTitleFilter"
+        :search="searchQuery"
+        :include-zero="includeZero"
+        @close="showExportModal = false"
+        @exported="onReportExported"
+    />
+
     <ImageToast
         :status="toastStatus"
         :title="toastTitle"
@@ -486,20 +636,27 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { Icon } from '@iconify/vue'
-import { format, subDays } from 'date-fns'
+import { format, parseISO, isValid } from 'date-fns'
 
 // API
 import CommissionsAPI from '@/api/commissions'
 import BranchesAPI from '@/api/branches'
 
 // Components
-import DateRangePicker from '@/components/DatePickers/datePicker.facebookstyle.vue'
+import PayCycleQuickBar from '@/components/DatePickers/PayCycleQuickBar.vue'
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
+import TrendCompareChart from '@/components/Charts/Trend.Compare.chart.vue'
 import RowActionsMenu from '@/components/Data-tools/RowActionsMenu.vue'
 import ImageToast from '@/components/ImageToast.vue'
+import LedgerViewDropdown from '@/pages/Staff/components/LedgerViewDropdown.vue'
+import CommissionReportDays from './components/CommissionReportDays.vue'
+import CommissionsReportExportModal from './components/CommissionsReportExportModal.vue'
 import ProviderServicesDrawer from '@/pages/Staff/components/ProviderServicesDrawer.vue'
 
 // Utils
+import { useAuthStore } from '@/stores/auth'
+import { getPayCycleRanges, resolveWeekStartsOn } from '@/utils/payCycles'
+import { buildTrendSeries, formatShortKesAxis } from '@/utils/trendSeries'
 import { formatKES } from '@/utils/currency'
 import { initialsOf } from '@/pages/Staff/helpers/staffMeta'
 import { PRODUCT_TAG_TONES, productTagStyle } from '@/pages/Products/helpers/productMeta'
@@ -507,20 +664,75 @@ import successImage from '@/assets/images/icons/check.png'
 import errorImage from '@/assets/images/icons/error.png'
 
 const router = useRouter()
-const dateFrom = ref(subDays(new Date(), 29))
-const dateTo = ref(new Date())
+const authStore = useAuthStore()
+const initialCycle = getPayCycleRanges(authStore.workSchedule).current
+const weekStartsOn = computed(() => resolveWeekStartsOn(authStore.workSchedule))
+const dateFrom = ref(initialCycle.from)
+const dateTo = ref(initialCycle.to)
 const searchQuery = ref('')
 const jobTitleFilter = ref('')
 const branchFilter = ref('')
 const includeZero = ref(true)
+const overviewMode = ref('summary')
+const selectedMetric = ref('commission')
+const reportViewMode = ref('table')
+
+const REPORT_VIEW_OPTIONS = [
+    { key: 'table', label: 'By provider', icon: 'ri:team-line', hint: 'Commission totals per service provider' },
+    { key: 'summary', label: 'Daily totals', icon: 'ri:calendar-check-line', hint: 'Commission totals for each day by provider' },
+    { key: 'calendar', label: 'Calendar', icon: 'ri:calendar-2-line', hint: 'Monthly schedule showing payouts per day' },
+]
+
+const TEAM_CHART_CONFIG = {
+    commission: {
+        label: 'Total commission',
+        title: 'Team commission owed over time',
+        field: 'commission_kes',
+        color: '#1976f3',
+        format: (n) => formatKES(n || 0),
+        axisFormat: formatShortKesAxis,
+    },
+    customers: {
+        label: 'Customers served',
+        title: 'Customers served over time',
+        field: 'customers_count',
+        color: '#0d9488',
+        format: (n) => `${Math.round(n || 0).toLocaleString('en-KE')} ${Math.round(n || 0) === 1 ? 'customer' : 'customers'}`,
+        axisFormat: (n) => Math.round(n || 0).toLocaleString('en-KE'),
+    },
+    services: {
+        label: 'Services completed',
+        title: 'Services completed over time',
+        field: 'jobs_count',
+        color: '#4f46e5',
+        format: (n) => `${Math.round(n || 0).toLocaleString('en-KE')} ${Math.round(n || 0) === 1 ? 'service' : 'services'}`,
+        axisFormat: (n) => Math.round(n || 0).toLocaleString('en-KE'),
+    },
+    sales: {
+        label: 'Service sales',
+        title: 'Attributed service sales over time',
+        field: 'sales_value_kes',
+        color: '#0284c7',
+        format: (n) => formatKES(n || 0),
+        axisFormat: formatShortKesAxis,
+    },
+}
 
 const rows = ref([])
-const summary = ref({ workers_count: 0, total_services: 0, total_sales_value_kes: 0, total_commission_kes: 0 })
+const dailyRows = ref([])
+const summary = ref({
+    workers_count: 0,
+    total_services: 0,
+    customers_count: 0,
+    active_days_count: 0,
+    total_sales_value_kes: 0,
+    total_commission_kes: 0,
+})
 const jobTitles = ref([])
 const branches = ref([])
 const loading = ref(false)
 const loadError = ref('')
-const exporting = ref(false)
+const showExportModal = ref(false)
 
 const sortBy = ref('commission')
 const sortOrder = ref('desc')
@@ -550,6 +762,101 @@ const activeBranchLabel = computed(() => {
 const topEarner = computed(() => {
     const sorted = rows.value.slice().sort((a, b) => b.commission_kes - a.commission_kes)
     return sorted[0] && sorted[0].commission_kes > 0 ? sorted[0] : null
+})
+
+const statTiles = computed(() => {
+    const s = summary.value || {}
+    const earner = topEarner.value
+    return [
+        {
+            key: 'commission',
+            chartable: true,
+            label: 'Total commission',
+            icon: 'ri:wallet-3-line',
+            color: TEAM_CHART_CONFIG.commission.color,
+            value: formatKES(s.total_commission_kes || 0, { decimals: 0 }),
+            tooltip: 'Click to view team commission owed over time',
+        },
+        {
+            key: 'customers',
+            chartable: true,
+            label: 'Customers served',
+            icon: 'ri:group-line',
+            color: TEAM_CHART_CONFIG.customers.color,
+            value: Number(s.customers_count ?? 0).toLocaleString('en-KE'),
+            tooltip: 'Click to view distinct customer orders served over time',
+        },
+        {
+            key: 'services',
+            chartable: true,
+            label: 'Services done',
+            icon: 'ri:scissors-2-line',
+            color: TEAM_CHART_CONFIG.services.color,
+            value: Number(s.total_services ?? 0).toLocaleString('en-KE'),
+            tooltip: 'Click to view services completed across the team',
+        },
+        {
+            key: 'sales',
+            chartable: true,
+            label: 'Service sales',
+            icon: 'ri:bar-chart-2-line',
+            color: TEAM_CHART_CONFIG.sales.color,
+            value: formatKES(s.total_sales_value_kes || 0, { decimals: 0 }),
+            tooltip: 'Click to view attributed service revenue over time',
+        },
+        {
+            key: 'top',
+            chartable: false,
+            label: earner ? `Top · ${formatKES(earner.commission_kes, { decimals: 0 })}` : 'Top earner',
+            icon: 'ri:trophy-line',
+            value: earner ? earner.worker_name : '—',
+            tooltip: earner
+                ? `Click to inspect ${earner.worker_name} (${formatKES(earner.commission_kes)} · ${earner.services_count} jobs)`
+                : 'No completed jobs yet in selected dates',
+        },
+    ]
+})
+
+const commissionTrend = computed(() => {
+    const cfg = TEAM_CHART_CONFIG[selectedMetric.value] || TEAM_CHART_CONFIG.commission
+    return buildTrendSeries({
+        daily: dailyRows.value,
+        from: dateFrom.value,
+        to: dateTo.value,
+        field: cfg.field,
+    })
+})
+
+const hasAnyTrendActivity = computed(() =>
+    dailyRows.value.some((d) => Number(d?.jobs_count || 0) > 0 || Number(d?.commission_kes || 0) > 0),
+)
+
+const activeChartMeta = computed(() => {
+    const cfg = TEAM_CHART_CONFIG[selectedMetric.value] || TEAM_CHART_CONFIG.commission
+    const s = summary.value || {}
+    let summaryNote = ''
+
+    if (selectedMetric.value === 'commission') {
+        const activeDays = Number(s.active_days_count ?? dailyRows.value.length)
+        summaryNote = activeDays > 0 ? `Across ${activeDays} active ${activeDays === 1 ? 'day' : 'days'}` : ''
+    } else if (selectedMetric.value === 'customers') {
+        const cust = Number(s.customers_count ?? 0)
+        const srvs = Number(s.total_services ?? 0)
+        if (cust > 0 && srvs > 0) {
+            summaryNote = `Avg ${(srvs / cust).toFixed(1)} services / customer`
+        }
+    } else if (selectedMetric.value === 'services') {
+        const workers = rows.value.filter((r) => r.services_count > 0).length
+        summaryNote = workers > 0 ? `Across ${workers} active ${workers === 1 ? 'provider' : 'providers'}` : ''
+    } else if (selectedMetric.value === 'sales') {
+        const totalSales = Number(s.total_sales_value_kes || 0)
+        const totalComm = Number(s.total_commission_kes || 0)
+        if (totalSales > 0) {
+            summaryNote = `${Math.round((totalComm / totalSales) * 1000) / 10}% effective commission`
+        }
+    }
+
+    return { ...cfg, summaryNote }
 })
 
 const chips = computed(() => {
@@ -584,8 +891,8 @@ function toggleSort(col) {
     }
 }
 
-function buildParams() {
-    const params = {}
+function buildParams(extra = {}) {
+    const params = { ...extra }
     if (dateFrom.value) params.from = format(dateFrom.value, 'yyyy-MM-dd')
     if (dateTo.value) params.to = format(dateTo.value, 'yyyy-MM-dd')
     if (searchQuery.value.trim()) params.search = searchQuery.value.trim()
@@ -599,9 +906,17 @@ async function loadReport() {
     loading.value = true
     loadError.value = ''
     try {
-        const { data } = await CommissionsAPI.list(buildParams())
+        const { data } = await CommissionsAPI.list(buildParams({ include_daily: 1 }))
         rows.value = data.data || []
-        summary.value = data.summary || { workers_count: 0, total_services: 0, total_sales_value_kes: 0, total_commission_kes: 0 }
+        summary.value = data.summary || {
+            workers_count: 0,
+            total_services: 0,
+            customers_count: 0,
+            active_days_count: 0,
+            total_sales_value_kes: 0,
+            total_commission_kes: 0,
+        }
+        dailyRows.value = data.meta?.daily || []
         jobTitles.value = data.meta?.job_titles || []
     } catch (err) {
         console.error('Error fetching commissions report:', err)
@@ -620,25 +935,9 @@ async function loadBranches() {
     }
 }
 
-async function exportCsv() {
-    exporting.value = true
-    try {
-        const res = await CommissionsAPI.exportCsv(buildParams())
-        const blob = new Blob([res.data], { type: 'text/csv;charset=utf-8;' })
-        const url = URL.createObjectURL(blob)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `commissions-${format(new Date(), 'yyyy-MM-dd')}.csv`
-        document.body.appendChild(a)
-        a.click()
-        document.body.removeChild(a)
-        URL.revokeObjectURL(url)
-    } catch (err) {
-        console.error('Error exporting commissions CSV:', err)
-        showToast('error', 'Export failed', err.response?.data?.message || 'Could not export CSV.')
-    } finally {
-        exporting.value = false
-    }
+function onReportExported({ format: fmt, count }) {
+    const label = fmt === 'xlsx' ? 'Excel' : fmt.toUpperCase()
+    showToast('success', 'Report downloaded', `${label} commissions report ready (${count} ${count === 1 ? 'provider' : 'providers'}).`)
 }
 
 function closeDropdown(event) {
@@ -665,7 +964,7 @@ function clearFilters() {
 
 function openBreakdown(r, tab = 'earnings') {
     drawer.value?.open({
-        workerId: r.worker_id,
+        workerId: r.worker_encrypted_id || r.worker_id,
         userId: r.user_id || null,
         name: r.worker_name,
         phone: r.worker_phone || '',
@@ -676,6 +975,23 @@ function openBreakdown(r, tab = 'earnings') {
         tab,
         dateFrom: dateFrom.value,
         dateTo: dateTo.value,
+    })
+}
+
+function openCalendarWorker({ worker, dayKey }) {
+    const dt = parseISO(String(dayKey))
+    drawer.value?.open({
+        workerId: worker.worker_encrypted_id || worker.worker_id,
+        userId: worker.user_id || null,
+        name: worker.worker_name,
+        phone: worker.worker_phone || '',
+        jobTitle: worker.job_title || '',
+        photoUrl: worker.profile_photo_url || null,
+        branchName: worker.branch_name || '',
+    }, {
+        tab: 'earnings',
+        dateFrom: isValid(dt) ? dt : dateFrom.value,
+        dateTo: isValid(dt) ? dt : dateTo.value,
     })
 }
 
@@ -694,7 +1010,7 @@ function menuSectionsFor(r) {
 
 function onRowAction(r, key) {
     if (key === 'profile') {
-        router.push(`/staff/commissions/${r.worker_id}`)
+        router.push(`/staff/commissions/${r.worker_encrypted_id || r.worker_id}`)
         return
     }
     openBreakdown(r, key === 'rules' ? 'rules' : 'earnings')

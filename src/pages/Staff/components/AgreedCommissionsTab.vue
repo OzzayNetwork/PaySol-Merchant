@@ -734,13 +734,13 @@ function onRowMenu(r, key) {
         return
     }
     if (key === 'profile') {
-        router.push(`/staff/commissions/${r.worker_id}`)
+        router.push(`/staff/commissions/${r.worker_encrypted_id || r.worker_id}`)
         return
     }
     emit('open-drawer', {
-        workerId: r.worker_id,
+        workerId: r.worker_encrypted_id || r.worker_id,
         userId: r.user_id || null,
-        membershipId: r.membership_id || null,
+        membershipId: r.membership_encrypted_id || r.membership_id || null,
         name: r.worker_name,
         phone: r.worker_phone || '',
         jobTitle: r.job_title || '',

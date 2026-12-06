@@ -14,17 +14,76 @@ import SelectSearchBox from '@/components/SelectSearchBox.vue'
 import DataViewToggle from '@/components/Data-tools/Data.View.Toggle.vue'
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
 import ActivityDays from '@/components/Data-tools/Activity.Days.vue'
+import CompletedJobLedgerDays from '@/pages/Staff/components/CompletedJobLedgerDays.vue'
+import StaffSalesDays from '@/pages/Staff/components/StaffSalesDays.vue'
+import CommissionReportDays from '@/pages/Reports/components/CommissionReportDays.vue'
+import LedgerViewDropdown from '@/pages/Staff/components/LedgerViewDropdown.vue'
 import CommissionRateFields from '@/pages/Staff/components/CommissionRateFields.vue'
 import CommissionRateEditorModal from '@/pages/Staff/components/CommissionRateEditorModal.vue'
 import CommissionActivityWidget from '@/pages/Staff/components/CommissionActivityWidget.vue'
+import PayCycleQuickBar from '@/components/DatePickers/PayCycleQuickBar.vue'
+import { getPayCycleRanges } from '@/utils/payCycles'
+
+const demoPayCycleSchedule = ref({ week_starts_on: 'sunday', pay_cycle: 'weekly', cutoff_day: 'last', biweekly_anchor: null })
+const demoCycleFrom = ref(getPayCycleRanges(demoPayCycleSchedule.value).current.from)
+const demoCycleTo = ref(getPayCycleRanges(demoPayCycleSchedule.value).current.to)
 
 const demoActivityDaily = [
-    { date: '2026-10-14', jobs_count: 5, sales_value_kes: 5000, commission_kes: 1250 },
-    { date: '2026-10-15', jobs_count: 7, sales_value_kes: 7000, commission_kes: 1750 },
-    { date: '2026-10-18', jobs_count: 4, sales_value_kes: 4000, commission_kes: 1000 },
-    { date: '2026-11-12', jobs_count: 6, sales_value_kes: 6000, commission_kes: 1500 },
-    { date: '2026-11-19', jobs_count: 8, sales_value_kes: 8000, commission_kes: 2000 },
-    { date: '2026-12-02', jobs_count: 4, sales_value_kes: 4000, commission_kes: 1000 },
+    { date: '2026-10-14', jobs_count: 5, customers_count: 4, sales_value_kes: 5000, commission_kes: 1250 },
+    { date: '2026-10-15', jobs_count: 7, customers_count: 5, sales_value_kes: 7000, commission_kes: 1750 },
+    { date: '2026-10-18', jobs_count: 4, customers_count: 3, sales_value_kes: 4000, commission_kes: 1000 },
+    { date: '2026-11-12', jobs_count: 6, customers_count: 4, sales_value_kes: 6000, commission_kes: 1500 },
+    { date: '2026-11-19', jobs_count: 8, customers_count: 6, sales_value_kes: 8000, commission_kes: 2000 },
+    { date: '2026-12-02', jobs_count: 4, customers_count: 2, sales_value_kes: 4000, commission_kes: 1000 },
+]
+const demoLedgerLoading = ref(false)
+const demoLedgerViewMode = ref('detailed')
+const demoSalesViewMode = ref('calendar')
+const demoSalesOrders = [
+    { id: 901, order_number: 'ORD-2026-0811', created_at: new Date().toISOString(), customer: { name: 'Grace Wanjiku' }, channel: 'counter', branch: { name: 'Main Branch' }, items_sum_quantity: 2, discount_amount: 0, payments: [{ method: 'mpesa' }], order_status: 'completed', total_amount: 1400 },
+    { id: 902, order_number: 'ORD-2026-0804', created_at: new Date(Date.now() - 86400000).toISOString(), customer: null, channel: 'counter', branch: { name: 'Main Branch' }, items_sum_quantity: 1, discount_amount: 100, payments: [{ method: 'cash' }], order_status: 'completed', total_amount: 500 },
+]
+const demoSalesDaily = [
+    { date: new Date().toISOString().slice(0, 10), receipts_count: 1, sales_value_kes: 1400, discount_amount_kes: 0, discounted_count: 0, items_sold: 2, voided_count: 0, flagged_count: 0 },
+    { date: new Date(Date.now() - 86400000).toISOString().slice(0, 10), receipts_count: 1, sales_value_kes: 500, discount_amount_kes: 100, discounted_count: 1, items_sold: 1, voided_count: 0, flagged_count: 0 },
+]
+const demoTeamCommissionsViewMode = ref('summary')
+const demoTeamCommissionsIncludeZero = ref(true)
+const demoTeamCommissionsProviders = [
+    { worker_id: 1, worker_name: 'James Mwangi', job_title: 'Barber' },
+    { worker_id: 2, worker_name: 'Grace Wanjiku', job_title: 'Stylist' },
+    { worker_id: 3, worker_name: 'Brian Otieno', job_title: 'Barber' },
+]
+const demoTeamCommissionsDaily = [
+    {
+        date: new Date().toISOString().slice(0, 10),
+        jobs_count: 5,
+        customers_count: 4,
+        workers_count: 2,
+        sales_value_kes: 6400,
+        commission_kes: 1620,
+        workers: [
+            { worker_id: 1, worker_name: 'James Mwangi', job_title: 'Barber', jobs_count: 3, sales_value_kes: 4200, commission_kes: 1050 },
+            { worker_id: 2, worker_name: 'Grace Wanjiku', job_title: 'Stylist', jobs_count: 2, sales_value_kes: 2200, commission_kes: 570 },
+        ],
+    },
+    {
+        date: new Date(Date.now() - 86400000).toISOString().slice(0, 10),
+        jobs_count: 3,
+        customers_count: 2,
+        workers_count: 1,
+        sales_value_kes: 3100,
+        commission_kes: 780,
+        workers: [
+            { worker_id: 1, worker_name: 'James Mwangi', job_title: 'Barber', jobs_count: 3, sales_value_kes: 3100, commission_kes: 780 },
+        ],
+    },
+]
+const demoLedgerLines = [
+    { id: 'dl-1', order_number: 'ORD-2026-0412', at: new Date().toISOString(), product_name: 'Hair Cut Adults', quantity: 1, branch: 'Main Branch', share: 1, sales_value_kes: 1000, commission_kes: 250 },
+    { id: 'dl-2', order_number: 'ORD-2026-0415', at: new Date(Date.now() - 3600000).toISOString(), product_name: 'Executive Shave', quantity: 1, branch: 'Main Branch', share: 0.5, sales_value_kes: 800, commission_kes: 160 },
+    { id: 'dl-3', order_number: 'ORD-2026-0398', at: new Date(Date.now() - 86400000).toISOString(), product_name: 'Beard Trim & Lineup', quantity: 2, branch: 'Westlands', share: 1, sales_value_kes: 1000, commission_kes: 300 },
+    { id: 'dl-4', order_number: 'ORD-2026-0361', at: new Date(Date.now() - 3 * 86400000).toISOString(), product_name: 'Head Massage', quantity: 1, branch: 'Main Branch', share: 1, sales_value_kes: 500, commission_kes: 150 },
 ]
 
 const demoRateFields = ref({ mode: 'custom', type: 'fixed_kes', value: '250', basis: 'incl_vat', note: '' })
@@ -1653,6 +1712,105 @@ function handleInventoryFilter() {
                 </div>
             </section>
 
+            <!-- Completed job ledger grouped by weekday / Nairobi day (matching Activity.Days) -->
+            <section class="col-12">
+                <div class="card flat-card h-100">
+                    <div class="card-header d-flex align-items-start justify-content-between gap-2 flex-wrap">
+                        <div>
+                            <h2 class="h5 mb-1">Completed job ledger (grouped by day &amp; calendar schedule)</h2>
+                            <code>src/pages/Staff/components/CompletedJobLedgerDays.vue</code> · <code>LedgerViewDropdown.vue</code>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 staff-dash-toolbar">
+                            <LedgerViewDropdown v-model="demoLedgerViewMode" />
+                            <button type="button" class="btn btn-white border btn-sm waves-effect" @click="demoLedgerLoading = !demoLedgerLoading">
+                                {{ demoLedgerLoading ? 'Show jobs' : 'Show loading' }}
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small">Groups completed service commission lines by Nairobi day using <code>detailed</code> (Job by job), <code>summary</code> (Daily totals), or <code>calendar</code> (monthly schedule with selectable day breakdown).</p>
+                        <CompletedJobLedgerDays :lines="demoLedgerLoading ? [] : demoLedgerLines" :loading="demoLedgerLoading" :view-mode="demoLedgerViewMode" />
+                    </div>
+                </div>
+            </section>
+
+            <!-- Staff Sales & Receipts days / summary / calendar schedule -->
+            <section class="col-12">
+                <div class="card flat-card h-100">
+                    <div class="card-header d-flex align-items-start justify-content-between gap-2 flex-wrap">
+                        <div>
+                            <h2 class="h5 mb-1">Staff sales &amp; receipts (days, daily totals &amp; calendar)</h2>
+                            <code>src/pages/Staff/components/StaffSalesDays.vue</code> · <code>ScheduleMonthCalendar.vue</code>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 staff-dash-toolbar">
+                            <LedgerViewDropdown
+                                v-model="demoSalesViewMode"
+                                :options="[
+                                    { key: 'detailed', label: 'Grouped by day', icon: 'ri:list-check-2', hint: 'Every receipt inside each day' },
+                                    { key: 'table', label: 'Table', icon: 'ri:table-line', hint: 'Classic multi-column receipts table' },
+                                    { key: 'summary', label: 'Daily totals', icon: 'ri:calendar-check-line', hint: 'One combined total row per day' },
+                                    { key: 'calendar', label: 'Calendar', icon: 'ri:calendar-2-line', hint: 'Monthly schedule showing sales per day' },
+                                ]"
+                                header-label="Receipts view"
+                            />
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small">Reuses the shared day-box grammar and <code>ScheduleMonthCalendar</code> across staff sales &amp; receipts.</p>
+                        <StaffSalesDays
+                            :orders="demoSalesOrders"
+                            :daily="demoSalesDaily"
+                            :view-mode="demoSalesViewMode"
+                            :selected-day-receipts="demoSalesOrders"
+                            @open-receipt="(o) => { toastStatus = 'success'; toastTitle = 'Receipt Selected'; toastMessage = `Clicked ${o.order_number} (opens ReceiptDetailsModal on staff profiles).`; }"
+                        />
+                    </div>
+                </div>
+            </section>
+
+            <!-- Team Commissions Report Daily & Calendar Views (6 Dec 2026) -->
+            <section class="col-12">
+                <div class="card h-100">
+                    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div>
+                            <h2 class="h5 mb-1">Team Commissions — Daily Totals &amp; Calendar</h2>
+                            <code>src/pages/Reports/components/CommissionReportDays.vue</code> · <code>ScheduleMonthCalendar.vue</code>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-3 staff-dash-toolbar">
+                            <div class="form-check mb-0 d-flex align-items-center gap-2">
+                                <input
+                                    id="demoTeamIncludeZero"
+                                    v-model="demoTeamCommissionsIncludeZero"
+                                    class="form-check-input mt-0 cursor-pointer"
+                                    type="checkbox"
+                                >
+                                <label class="form-check-label font-size-13 text-dark fw-medium mb-0 cursor-pointer" for="demoTeamIncludeZero">
+                                    Include providers with 0 jobs
+                                </label>
+                            </div>
+                            <LedgerViewDropdown
+                                v-model="demoTeamCommissionsViewMode"
+                                :options="[
+                                    { key: 'summary', label: 'Daily totals', icon: 'ri:calendar-check-line', hint: 'Commission totals for each day by provider' },
+                                    { key: 'calendar', label: 'Calendar', icon: 'ri:calendar-2-line', hint: 'Monthly schedule showing daily payouts & providers' },
+                                ]"
+                                header-label="Commissions view"
+                            />
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <p class="text-muted small px-3 pt-3 mb-0">Displays each day grouped with per-provider commission totals (with optional 0-job providers) or an interactive monthly schedule with an Asana-style hover tooltip and clickable provider breakdown.</p>
+                        <CommissionReportDays
+                            :daily="demoTeamCommissionsDaily"
+                            :providers="demoTeamCommissionsProviders"
+                            :include-zero="demoTeamCommissionsIncludeZero"
+                            :view-mode="demoTeamCommissionsViewMode"
+                            @open-worker="(p) => { toastStatus = 'success'; toastTitle = 'Provider Selected'; toastMessage = `Inspecting ${p.worker.worker_name} on ${p.dayKey}.`; }"
+                        />
+                    </div>
+                </div>
+            </section>
+
             <!-- Selection actions bar (File Manager style, 11 Nov 2026) -->
             <section class="col-12">
                 <div class="card h-100">
@@ -2210,7 +2368,7 @@ function handleInventoryFilter() {
                     <div class="card-body">
                         <CommissionActivityWidget
                             :profile="{ name: 'James Mwangi', jobTitle: 'Barber', branchName: 'Main', phone: '+254 712 000 111' }"
-                            :metrics="{ total_commission_kes: 8500, peak_day_kes: 2000, services_count: 34, longest_streak_days: 5, current_streak_days: 1, from: '2026-01-01', to: '2026-12-03' }"
+                            :metrics="{ total_commission_kes: 8500, total_sales_value_kes: 34000, customers_count: 24, active_days_count: 6, avg_commission_kes: 250, peak_day_kes: 2000, peak_day_date: '2026-11-19', services_count: 34, longest_streak_days: 5, current_streak_days: 1, from: '2026-10-01', to: '2026-12-06' }"
                             :services="[
                                 { product_id: 'svc-1', name: 'Hair Cut Adults', selling_price: 1000, commission: { type: 'fixed_kes', value: 250, source: 'override' } },
                                 { product_id: 'svc-2', name: 'Beard Trim & Hot Towel', selling_price: 500, commission: { type: 'percent', value: 30, source: 'default' } },
@@ -2228,6 +2386,38 @@ function handleInventoryFilter() {
                             can-manage-rates
                             @edit-rate="openDemoRateModal"
                             @assign-service="openDemoRateModal"
+                        />
+                    </div>
+                </div>
+            </section>
+
+            <!-- Pay Cycle Quick Switcher & Week-Start Date Picker Reference (6 Dec 2026) -->
+            <section class="mb-5">
+                <div class="card flat-card">
+                    <div class="card-body p-3 p-md-4">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                            <div>
+                                <h2 class="h5 mb-1">Pay cycle quick bar &amp; week-start picker</h2>
+                                <code>src/components/DatePickers/PayCycleQuickBar.vue</code> · <code>src/utils/payCycles.js</code>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <select v-model="demoPayCycleSchedule.week_starts_on" class="form-select form-select-sm" style="width: auto;">
+                                    <option value="monday">Mon start</option>
+                                    <option value="sunday">Sun start</option>
+                                    <option value="saturday">Sat start</option>
+                                </select>
+                                <select v-model="demoPayCycleSchedule.pay_cycle" class="form-select form-select-sm" style="width: auto;">
+                                    <option value="weekly">Weekly</option>
+                                    <option value="biweekly">Bi-weekly</option>
+                                    <option value="monthly">Monthly</option>
+                                </select>
+                            </div>
+                        </div>
+                        <PayCycleQuickBar
+                            v-model:date-from="demoCycleFrom"
+                            v-model:date-to="demoCycleTo"
+                            :schedule-override="demoPayCycleSchedule"
+                            :show-schedule-link="false"
                         />
                     </div>
                 </div>

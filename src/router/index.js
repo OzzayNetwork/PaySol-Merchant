@@ -163,9 +163,9 @@ const routes = [
     component: StaffCommissionProfile,
     meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Commission Profile" },
   },
-  // One person; ?do=edit opens the form
+  // One person; ?do=edit opens the form (accepts encrypted token or numeric ID)
   {
-    path: "/staff/:id(\\d+)",
+    path: "/staff/:id",
     name: "StaffDetails",
     component: StaffDetails,
     meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Staff Member" },

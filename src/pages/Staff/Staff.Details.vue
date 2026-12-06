@@ -177,30 +177,36 @@
 
                     <!-- Filters: search, kind, dates -->
                     <div class="d-flex flex-wrap gap-2 align-items-stretch mb-2 staff-dash-toolbar">
-                        <div class="flex-grow-1" style="min-width: 200px;">
-                            <div class="search-box mb-0 me-0">
-                                <div class="position-relative">
-                                    <form @submit.prevent="reloadActivity" class="input-group bg-light rounded pb-0 flex-nowrap">
-                                        <div class="flex-grow-1">
-                                            <input style="border-radius: 0px; padding-right: 35px;" type="text"
-                                                class="form-control bg-light rounded flex-grow-1" placeholder="Search: product, setting, receipt..."
-                                                spellcheck="false" aria-label="Search their activity" v-model="actQ" @input="onActSearch">
-                                            <i class="bx bx-search-alt search-icon fs-4"></i>
-                                            <i v-if="actQ != ''" title="Clear search" style="right: 15px; left:unset;"
-                                                class="mdi mdi-close search-icon cursor-pointer fs-3 waves-effect" @click="actQ = ''; reloadActivity();"></i>
-                                        </div>
-                                    </form>
-                                </div>
+                        <form class="search-box mb-0 me-0 flex-grow-1" style="min-width: 200px;" @submit.prevent="reloadActivity">
+                            <div class="position-relative">
+                                <input
+                                    v-model="actQ"
+                                    type="text"
+                                    class="form-control bg-light rounded"
+                                    style="padding-right: 34px;"
+                                    placeholder="Search: product, setting, receipt..."
+                                    spellcheck="false"
+                                    aria-label="Search their activity"
+                                    @input="onActSearch"
+                                />
+                                <i class="bx bx-search-alt search-icon fs-4"></i>
+                                <i
+                                    v-if="actQ"
+                                    title="Clear search"
+                                    style="right: 12px; left: unset;"
+                                    class="mdi mdi-close search-icon cursor-pointer fs-4"
+                                    @click="actQ = ''; reloadActivity();"
+                                ></i>
                             </div>
-                        </div>
+                        </form>
 
-                        <div class="position-relative d-flex">
-                            <button class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                <Icon :icon="kindIcon(actKind, !!actKind)" class="fs-4" />
-                                <span>{{ actKind ? kindLabel(actKind) : 'Kind' }}</span>
-                                <i class="mdi mdi-chevron-down fs-4"></i>
+                        <div class="position-relative d-flex flex-shrink-0">
+                            <button class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <Icon :icon="kindIcon(actKind, !!actKind)" class="fs-5" :class="{ 'text-primary': !!actKind }" />
+                                <span :class="{ 'text-primary': !!actKind }">{{ actKind ? kindLabel(actKind) : 'Kind' }}</span>
+                                <i class="mdi mdi-chevron-down fs-5"></i>
                             </button>
-                            <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 210px;">
+                            <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 210px;">
                                 <a href="javascript:void(0);" class="dropdown-item" :class="{ active: !actKind }" @click="setActKind('')">All kinds</a>
                                 <a v-for="(label, k) in KIND_LABELS" :key="k" href="javascript:void(0);" class="dropdown-item d-flex align-items-center gap-2"
                                     :class="{ active: actKind === k }" @click="setActKind(k)">
@@ -209,9 +215,7 @@
                             </div>
                         </div>
 
-                        <div class="position-relative d-flex align-items-center flex-shrink-0 text-nowrap">
-                            <DateRangePicker v-model:dateFrom="actFrom" v-model:dateTo="actTo" />
-                        </div>
+                        <DateRangePicker v-model:dateFrom="actFrom" v-model:dateTo="actTo" />
                     </div>
 
                     <div class="d-flex flex-wrap align-items-center gap-2 font-size-13 mb-3">
@@ -638,7 +642,7 @@ async function loadLinkedWorker() {
     try {
         const { data } = await ServiceWorkersAPI.list()
         const match = (data.data || []).find((w) => w.user_id === person.value.user_id)
-        linkedWorkerId.value = match?.id || ''
+        linkedWorkerId.value = match ? (match.encrypted_id || match.id || '') : ''
     } catch (err) {
         console.error('Error checking service provider link:', err)
     }
@@ -836,7 +840,7 @@ async function enableAsProvider() {
             branch_id: branchId || undefined,
         })
         if (data?.data?.id) {
-            linkedWorkerId.value = data.data.id
+            linkedWorkerId.value = data.data.encrypted_id || data.data.id
             showToast('Provider Enabled', `${person.value.name} can now perform services and earn commissions.`)
         }
     } catch (err) {
@@ -854,7 +858,7 @@ async function saveAccess() {
         // branch_scope [] means every branch: send null so the API clears it
         const body = { name: form.name, email: form.email || null, job_title: form.job_title || null, role: form.role, branch_scope: form.branch_scope.length ? form.branch_scope : null }
         if (form.pin) body.pin = form.pin
-        const { data } = await StaffAPI.update(person.value.id, body)
+        const { data } = await StaffAPI.update(person.value.encrypted_id || person.value.id, body)
         person.value = data.data
         resetForm()
         showToast('Saved', `${person.value.name}'s role and access were updated.`)

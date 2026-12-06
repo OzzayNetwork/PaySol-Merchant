@@ -64,7 +64,7 @@
             </div>
 
             <h5 class="font-size-17 fw-bold text-black mb-1 text-capitalize text-truncate mw-100">
-                {{ name || 'Team member' }}
+                {{ name || fallbackName }}
                 <small v-if="isSelf" class="text-muted fw-normal">(you)</small>
             </h5>
 
@@ -144,6 +144,7 @@ import { initialsOf } from '../helpers/staffMeta'
 
 defineProps({
     name: { type: String, default: '' },
+    fallbackName: { type: String, default: 'Team member' },
     subtitle: { type: String, default: '' },
     photoUrl: { type: String, default: null },
     tintClass: { type: String, default: 'bg-secondary bg-soft text-dark' },

@@ -20,15 +20,43 @@
             </div>
         </div>
 
-        <!-- Loading Skeleton -->
+        <!-- Representative Loading Skeleton (Header + Google Card) -->
         <div v-if="loading && !business" class="row g-3">
             <div class="col-12">
-                <div class="card border rounded-2 p-4 bg-white">
+                <div class="card flat-card p-4 mb-3">
                     <div class="d-flex gap-3 align-items-center">
-                        <div class="skeleton-box rounded-3" style="width: 64px; height: 64px;"></div>
+                        <SkeletonLoader width="64px" height="64px" custom-radius="12px" />
                         <div class="flex-grow-1">
-                            <div class="skeleton-box rounded mb-2" style="width: 240px; height: 22px;"></div>
-                            <div class="skeleton-box rounded" style="width: 160px; height: 16px;"></div>
+                            <SkeletonLoader width="220px" height="20px" custom-radius="4px" class="mb-2" />
+                            <SkeletonLoader width="160px" height="14px" custom-radius="4px" />
+                        </div>
+                    </div>
+                </div>
+                <div class="card flat-card mb-0 overflow-hidden" aria-busy="true" aria-label="Loading business details">
+                    <div class="google-info-hero d-flex flex-column align-items-center">
+                        <SkeletonLoader width="68px" height="68px" custom-radius="50%" class="mb-3" />
+                        <SkeletonLoader width="190px" height="22px" custom-radius="6px" class="mb-2" />
+                        <SkeletonLoader width="340px" height="14px" custom-radius="4px" />
+                    </div>
+                    <div class="google-info-section">
+                        <div class="google-info-card-head">
+                            <SkeletonLoader width="140px" height="16px" custom-radius="4px" class="mb-2" />
+                            <SkeletonLoader width="260px" height="13px" custom-radius="4px" />
+                        </div>
+                        <div class="google-info-list">
+                            <div v-for="n in 4" :key="`bdsk-${n}`" class="google-info-row">
+                                <span class="google-info-label">
+                                    <SkeletonLoader width="34px" height="34px" custom-radius="10px" />
+                                    <SkeletonLoader width="116px" height="13px" custom-radius="4px" />
+                                </span>
+                                <div class="google-info-value-wrap">
+                                    <SkeletonLoader width="190px" height="14px" custom-radius="4px" class="mb-2" />
+                                    <SkeletonLoader width="270px" height="12px" custom-radius="4px" />
+                                </div>
+                                <div class="google-info-action">
+                                    <SkeletonLoader width="16px" height="16px" custom-radius="4px" />
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -36,13 +64,8 @@
         </div>
 
         <div v-else-if="business" class="tenant-details-content">
-            <!--
-                Header card: matching [Arsenal Sports Bar · Tenants] (route /tenants/:id):
-                brand strip on top, head logo, identity badges, stats, action buttons,
-                and nav-tabs nav-tabs-custom attached seamlessly to the bottom.
-            -->
-            <div class="card tenant-head mb-3">
-                <!-- Brand strip on top with business primary brand color -->
+            <!-- Header card: brand strip, head logo, identity badges, stats, actions, and v-tab-ink horizontal tabs -->
+            <div class="card tenant-head flat-card mb-3">
                 <div class="brand-strip" :style="{ background: form.primary_color || '#2b59ff' }"></div>
 
                 <div class="card-body d-flex flex-wrap align-items-center gap-3">
@@ -56,7 +79,6 @@
                             <small>No logo</small>
                         </span>
 
-                        <!-- Camera button triggers ImageUploader modal -->
                         <label for="tenant-logo-cropper-upload"
                             class="btn btn-sm btn-white border rounded-circle shadow-none position-absolute bottom-0 end-0 p-1 d-flex align-items-center justify-content-center logo-edit-btn mb-0 cursor-pointer"
                             title="Crop &amp; upload business logo">
@@ -69,23 +91,19 @@
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <h4 class="mb-0 text-black text-truncate fw-bold">{{ business.name }}</h4>
 
-                            <!-- Status Badge matching Tenants Page -->
                             <span class="text-uppercase badge-alt2 bg-gray-200 text-dark bg-primary-soft w-auto font-size-11">
                                 <i class="mdi-record mdi text-success"></i> Active
                             </span>
 
-                            <!-- Business Plan Badge -->
                             <span class="badge rounded-pill font-size-12 fw-medium px-2 py-1 d-inline-flex align-items-center gap-1 plan-badge bg-primary-subtle text-primary border border-primary-subtle">
                                 <Icon icon="ri:vip-crown-2-line" /> {{ business.stats?.plan || 'Standard' }}
                             </span>
                         </div>
 
-                        <!-- Subtitle line -->
                         <p class="text-muted mb-0 mt-1 text-truncate font-size-13">
                             <span class="font-monospace text-dark fw-semibold">{{ business.human_code }}</span> ·
                             <span class="text-primary fw-medium">@{{ business.short_name }}</span> ·
                             <span v-if="business.business_type?.name"><Icon icon="ri:store-2-line" class="align-middle" /> {{ business.business_type.name }} · </span>
-                            <!-- ward.county is a name (GET /tenant/business); ward.constituency.county never existed -->
                             <span>{{ business.ward?.county || business.city || 'Kenya' }}</span> ·
                             <template v-if="form.kra_pin">
                                 <span>KRA: <strong class="text-dark">{{ form.kra_pin }}</strong> · </span>
@@ -96,8 +114,7 @@
                         </p>
                     </div>
 
-                    <!-- Middle: Stats & Metrics Divider. From xl only: at 1024 px the stats,
-                         name and buttons didn't fit and the card scrolled sideways (27 Nov 2026) -->
+                    <!-- Stats divider -->
                     <div class="d-none d-xl-flex gap-4 px-4 border-start border-end">
                         <div>
                             <small class="text-muted d-block font-size-11">Branches</small>
@@ -131,7 +148,7 @@
                     </div>
                 </div>
 
-                <!-- Unsaved Changes Alert Pill (inside card-body) -->
+                <!-- Unsaved Changes Alert Pill -->
                 <div v-if="isDirty" class="mx-4 mb-3 alert alert-warning border py-2 px-3 d-flex align-items-center justify-content-between rounded-2 font-size-12">
                     <div class="d-flex align-items-center gap-2">
                         <i class="bx bx-info-circle font-size-16 text-warning"></i>
@@ -142,8 +159,7 @@
                     </button>
                 </div>
 
-                <!-- Navigation Tabs: Matching [Arsenal Sports Bar · Tenants] -->
-                <!-- nav-tabs-scroll: scrolls sideways when the tabs don't fit (27 Nov 2026) -->
+                <!-- Horizontal Navigation Tabs -->
                 <ul v-tab-ink class="nav nav-tabs nav-tabs-custom nav-tabs-scroll px-3 border-top flex-nowrap border-bottom-0" role="tablist">
                     <li v-for="tab in tabs" :key="tab.key" class="nav-item">
                         <a href="javascript:void(0);" class="nav-link text-nowrap p-3 px-4 font-size-13"
@@ -155,515 +171,675 @@
                 </ul>
             </div>
 
-            <!-- Tab Contents -->
+            <!-- Google-Style Tab Contents (Full Width Below Top Header Tabs) -->
             <div class="row g-3">
-                <!-- Tab 1: Identity & Legal -->
-                <div v-show="activeTab === 'identity'" class="col-12">
-                    <div class="card border rounded-2 bg-white p-4">
-                        <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-                            <Icon icon="ri:building-2-line" class="fs-4 text-primary" />
-                            <div>
-                                <h5 class="fw-bold text-dark mb-0 font-size-15">Business Identity &amp; Legal Registration</h5>
-                                <p class="text-muted font-size-12 mb-0">Official business trade name, store handle, and tax identification.</p>
+                <div class="col-12">
+                    <div v-if="activeTab === 'identity'" class="card flat-card mb-0 google-info-card">
+                        <div class="google-info-hero">
+                            <div class="google-info-hero-icon" aria-hidden="true">
+                                <Icon icon="ri:building-2-line" />
                             </div>
+                            <h4 class="fw-bold text-black mb-1">Business identity &amp; legal</h4>
+                            <p class="google-info-hero-subtitle">
+                                Official trade name, logo, handle, and tax registration shown on receipts and invoices.
+                            </p>
                         </div>
 
-                        <div class="row g-3">
-                            <!-- Trade Name -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold font-size-12">
-                                    Business Trade Name <span class="text-danger">*</span>
-                                </label>
-                                <input type="text" v-model="form.name" class="form-control"
-                                    placeholder="e.g. Arsenal Sports Bar" maxlength="120" />
-                                <div class="text-muted font-size-11 mt-1">Appears on receipt headers, invoices, customer display, and notifications.</div>
+                        <div class="google-info-section">
+                            <div class="google-info-card-head">
+                                <h5 class="fw-semibold text-black mb-1 font-size-16">Identity &amp; registration</h5>
+                                <p class="text-muted font-size-13 mb-0">
+                                    Click any field to update how your business appears on receipts, invoices, and customer displays.
+                                </p>
                             </div>
 
-                            <!-- Short Name / Handle with live validation -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold font-size-12 d-flex align-items-center justify-content-between">
-                                    <span>Business Handle / Short Name <span class="text-danger">*</span></span>
-                                    <span v-if="checkingShortName" class="spinner-border spinner-border-sm text-primary" role="status"></span>
-                                    <span v-else-if="shortNameStatus.checked"
-                                        class="font-size-11 fw-medium"
-                                        :class="shortNameStatus.available ? 'text-success' : 'text-danger'">
-                                        <i :class="shortNameStatus.available ? 'bx bx-check-circle' : 'bx bx-x-circle'"></i>
-                                        {{ shortNameStatus.message }}
-                                    </span>
-                                </label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light border text-muted">@</span>
-                                    <input type="text" v-model="form.short_name" class="form-control"
-                                        @input="onShortNameInput"
-                                        placeholder="arsenal-sports-bar" maxlength="63" />
-                                </div>
-                                <div class="text-muted font-size-11 mt-1">
-                                    Used for your custom URL and customer payments:
-                                    <strong class="text-primary font-monospace">paysol.co.ke/s/{{ form.short_name || 'your-business' }}</strong>
-                                </div>
-                            </div>
-
-                            <!-- KRA PIN -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold font-size-12">
-                                    KRA Tax Identification PIN (Kenya)
-                                </label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light border text-muted"><Icon icon="ri:barcode-line" /></span>
-                                    <input type="text" v-model="form.kra_pin" class="form-control font-monospace text-uppercase"
-                                        placeholder="e.g. P051234567Z" maxlength="20" />
-                                </div>
-                                <div class="text-muted font-size-11 mt-1">
-                                    Required for electronic tax compliance and printed receipts.
-                                </div>
-                            </div>
-
-                            <!-- Human Code (Read-Only) -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold font-size-12">
-                                    PaySol Account Reference Code
-                                </label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light border text-muted"><Icon icon="ri:hashtag" /></span>
-                                    <input type="text" :value="business.human_code" readonly class="form-control bg-light font-monospace" />
-                                </div>
-                                <div class="text-muted font-size-11 mt-1">Unique immutable PaySol account identifier for billing and support inquiries.</div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tab 2: Contact & Headquarters -->
-                <div v-show="activeTab === 'contact'" class="col-12">
-                    <div class="row g-3">
-                        <!-- Left: Contact & Headquarters Form -->
-                        <div class="col-lg-7">
-                            <div class="card border rounded-2 bg-white p-4 h-100">
-                                <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-                                    <Icon icon="ri:map-pin-2-line" class="fs-4 text-primary" />
-                                    <div>
-                                        <h5 class="fw-bold text-dark mb-0 font-size-15">Contact &amp; Physical Headquarters</h5>
-                                        <p class="text-muted font-size-12 mb-0">Official contact channels and administrative location in Kenya.</p>
-                                    </div>
-                                </div>
-
-                                <div class="row g-3">
-                                    <!-- Phone -->
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold font-size-12">Business Phone Number</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text bg-light border text-muted"><Icon icon="ri:phone-line" /></span>
-                                            <input type="text" v-model="form.phone" class="form-control"
-                                                placeholder="e.g. +254 712 345 678" maxlength="30" />
-                                        </div>
-                                        <div class="text-muted font-size-11 mt-1">Customer support and receipt contact.</div>
-                                    </div>
-
-                                    <!-- Email -->
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold font-size-12">Business Email Address</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text bg-light border text-muted"><Icon icon="ri:mail-line" /></span>
-                                            <input type="email" v-model="form.email" class="form-control"
-                                                placeholder="e.g. contact@business.co.ke" maxlength="120" />
-                                        </div>
-                                        <div class="text-muted font-size-11 mt-1">Receives daily summaries and billing receipts.</div>
-                                    </div>
-
-                                    <!-- Website -->
-                                    <div class="col-12">
-                                        <label class="form-label fw-bold font-size-12">Website / Online Catalog</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text bg-light border text-muted"><Icon icon="ri:external-link-line" /></span>
-                                            <input type="text" v-model="form.website" class="form-control"
-                                                placeholder="e.g. https://mybusiness.co.ke" maxlength="255" />
-                                        </div>
-                                        <div class="text-muted font-size-11 mt-1">Printed on receipts and QR checkout links.</div>
-                                    </div>
-
-                                    <!-- Street Address -->
-                                    <div class="col-12">
-                                        <label class="form-label fw-bold font-size-12">Physical Street / Building Address</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text bg-light border text-muted"><Icon icon="ri:map-pin-line" /></span>
-                                            <input type="text" v-model="form.address_line" class="form-control"
-                                                placeholder="e.g. 3rd Floor, Sarit Centre, Karuna Road" maxlength="255" />
-                                        </div>
-                                    </div>
-
-                                    <!-- City & P.O. Box -->
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold font-size-12">City / Town</label>
-                                        <input type="text" v-model="form.city" class="form-control"
-                                            placeholder="e.g. Nairobi" maxlength="100" />
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label class="form-label fw-bold font-size-12">P.O. Box &amp; Postal Code</label>
-                                        <input type="text" v-model="form.po_box" class="form-control"
-                                            placeholder="e.g. P.O. Box 45678-00100" maxlength="100" />
-                                    </div>
-
-                                    <!-- Kenya Administrative Cascaders -->
-                                    <div class="col-12 mt-4 pt-3 border-top">
-                                        <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap mb-3">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <Icon icon="ri:compass-3-line" class="fs-5 text-primary" />
-                                                <h6 class="fw-bold text-dark mb-0 font-size-13">Kenyan Administrative Jurisdiction</h6>
-                                            </div>
-                                            <span
-                                                v-if="mainBranchRecord"
-                                                class="badge bg-primary-subtle text-primary border border-primary-subtle font-size-11 fw-semibold d-inline-flex align-items-center gap-1"
-                                            >
-                                                <Icon icon="ri:store-2-line" />
-                                                <span>Main Branch: {{ mainBranchRecord.name }}</span>
-                                            </span>
-                                        </div>
-
-                                        <div class="row g-3">
-                                            <!-- County -->
-                                            <div class="col-md-6">
-                                                <label class="form-label fw-bold font-size-12">County</label>
-                                                <SelectSearchBox
-                                                    :model-value="selectedCountyId"
-                                                    :options="countyOptions"
-                                                    :placeholder="loadingCounties ? 'Loading counties...' : 'Select County'"
-                                                    @update:model-value="onCountySelect"
-                                                />
-                                            </div>
-
-                                            <!-- Constituency -->
-                                            <div class="col-md-6">
-                                                <label class="form-label fw-bold font-size-12">Constituency</label>
-                                                <SelectSearchBox
-                                                    :model-value="selectedConstituencyId"
-                                                    :options="constituencyOptions"
-                                                    :placeholder="!selectedCountyId ? 'Select county first' : (loadingConstituencies ? 'Loading...' : 'Select Constituency')"
-                                                    :disabled="!selectedCountyId"
-                                                    @update:model-value="onConstituencySelect"
-                                                />
-                                            </div>
-
-                                            <!-- Ward -->
-                                            <div class="col-md-6">
-                                                <label class="form-label fw-bold font-size-12">Ward</label>
-                                                <SelectSearchBox
-                                                    :model-value="form.ward_id"
-                                                    :options="wardOptions"
-                                                    :placeholder="!selectedConstituencyId ? 'Select constituency first' : (loadingWards ? 'Loading...' : 'Select Ward')"
-                                                    :disabled="!selectedConstituencyId"
-                                                    @update:model-value="onWardSelect"
-                                                />
-                                            </div>
-
-                                            <!-- Area / Estate -->
-                                            <div class="col-md-6">
-                                                <label class="form-label fw-bold font-size-12">Area / Estate <span class="text-muted fw-normal">(Optional)</span></label>
-                                                <SelectSearchBox
-                                                    :model-value="form.area_id"
-                                                    :options="areaOptions"
-                                                    :placeholder="!form.ward_id ? 'Select ward first' : (areasList.length ? 'Select Area' : 'No areas listed for this ward')"
-                                                    :disabled="!form.ward_id || !areasList.length"
-                                                    @update:model-value="(val) => form.area_id = val"
-                                                />
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Right: Branch Physical Location Map Card -->
-                        <div class="col-lg-5">
-                            <div class="card border rounded-2 bg-white p-4 h-100 d-flex flex-column">
-                                <div class="d-flex align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
-                                    <div class="d-flex align-items-center gap-2 min-w-0">
-                                        <Icon icon="ri:map-2-line" class="fs-4 text-primary flex-shrink-0" />
-                                        <div class="min-w-0">
-                                            <h5 class="fw-bold text-dark mb-0 font-size-15 text-truncate">Branch Physical Location</h5>
-                                            <p class="text-muted font-size-12 mb-0 text-truncate">Map pin used for delivery distance &amp; ETA.</p>
-                                        </div>
-                                    </div>
-                                    <router-link
-                                        to="/branches"
-                                        class="btn btn-white btn-sm font-size-11 fw-semibold text-nowrap d-inline-flex align-items-center gap-1"
-                                    >
-                                        <span>Branches</span>
-                                        <Icon icon="ri:arrow-right-up-line" class="fs-6" />
-                                    </router-link>
-                                </div>
-
-                                <!-- Loading branches -->
-                                <div v-if="loadingBranches" class="py-2">
-                                    <SkeletonLoader variant="card" :count="1" />
-                                </div>
-
-                                <template v-else-if="activeMapBranch">
-                                    <!-- Branch selector (multi-branch) or branch pill (single-branch) -->
-                                    <div class="mb-3">
-                                        <div v-if="branchesList.length > 1">
-                                            <label class="form-label fw-bold font-size-12 mb-1">Viewing Branch</label>
-                                            <select
-                                                v-model="selectedMapBranchId"
-                                                class="form-select form-select-sm"
-                                                @change="onMapBranchChanged"
-                                            >
-                                                <option v-for="b in branchesList" :key="b.id" :value="b.id">
-                                                    {{ b.name }}{{ b.is_main ? ' (Main Branch)' : '' }}
-                                                </option>
-                                            </select>
-                                        </div>
-                                        <div
-                                            v-else
-                                            class="d-flex align-items-center justify-content-between gap-2 p-2 rounded border"
-                                            style="background-color: #f8fafc;"
-                                        >
-                                            <div class="d-flex align-items-center gap-2 min-w-0">
-                                                <Icon icon="ri:store-2-line" class="fs-5 text-primary flex-shrink-0" />
-                                                <span class="fw-bold font-size-13 text-dark text-truncate">{{ activeMapBranch.name }}</span>
-                                            </div>
-                                            <span v-if="activeMapBranch.is_main" class="badge bg-primary-subtle text-primary font-size-11">
-                                                Main Branch
-                                            </span>
-                                        </div>
-                                    </div>
-
-                                    <!-- Map Preview or Empty Pin State -->
-                                    <div v-if="mapPreviewCoords" class="mb-3">
-                                        <GoogleMapPreview
-                                            :latitude="mapPreviewCoords.latitude"
-                                            :longitude="mapPreviewCoords.longitude"
-                                            :label="mapPreviewLabel"
-                                            height="240"
-                                            :zoom="16"
-                                        />
-
-                                        <div class="d-flex align-items-center justify-content-between gap-2 mt-2 flex-wrap">
-                                            <span class="font-monospace font-size-11 text-muted">
-                                                {{ Number(mapPreviewCoords.latitude).toFixed(5) }}, {{ Number(mapPreviewCoords.longitude).toFixed(5) }}
-                                            </span>
-                                            <a
-                                                :href="`https://www.google.com/maps?q=${mapPreviewCoords.latitude},${mapPreviewCoords.longitude}`"
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                class="font-size-11 fw-semibold text-primary text-decoration-none d-inline-flex align-items-center gap-1"
-                                            >
-                                                <span>Open in Google Maps</span>
-                                                <Icon icon="ri:external-link-line" />
-                                            </a>
-                                        </div>
-                                    </div>
-
-                                    <div
-                                        v-else
-                                        class="rounded border d-flex flex-column align-items-center justify-content-center text-center p-4 mb-3"
-                                        style="background-color: #f8fafc; min-height: 200px;"
-                                    >
-                                        <Icon icon="ri:map-pin-off-line" class="fs-1 text-muted mb-2" />
-                                        <div class="fw-bold font-size-13 text-dark mb-1">No map pin set yet</div>
-                                        <p class="text-muted font-size-12 mb-0" style="max-width: 260px;">
-                                            Search for <strong>{{ activeMapBranch.name }}</strong> below to pin its physical GPS location on the map.
-                                        </p>
-                                    </div>
-
-                                    <!-- Quick Location Search & Pin Update -->
-                                    <div class="mt-auto pt-3 border-top">
-                                        <label class="form-label fw-bold font-size-12 mb-1">
-                                            {{ mapPreviewCoords ? 'Update Branch Map Pin' : 'Pin Branch Location' }}
-                                        </label>
-                                        <GoogleLocationInput
-                                            v-model="branchLocationQuery"
-                                            placeholder="Search building, street or landmark..."
-                                            @location-selected="onBranchMapPinSelected"
-                                            @location-cleared="onBranchMapPinCleared"
-                                        />
-
-                                        <div
-                                            v-if="pendingBranchPin"
-                                            class="d-flex align-items-center justify-content-between gap-2 mt-2 pt-1"
-                                        >
-                                            <button
-                                                type="button"
-                                                class="btn btn-white btn-sm font-size-12"
-                                                :disabled="savingBranchPin"
-                                                @click="onBranchMapPinCleared"
-                                            >
-                                                Cancel
-                                            </button>
-                                            <button
-                                                type="button"
-                                                class="btn btn-primary btn-sm font-size-12 fw-semibold d-inline-flex align-items-center gap-1"
-                                                :disabled="savingBranchPin"
-                                                @click="saveBranchLocationPin"
-                                            >
-                                                <span v-if="savingBranchPin" class="spinner-border spinner-border-sm" role="status"></span>
-                                                <Icon v-else icon="ri:map-pin-add-line" class="fs-6" />
-                                                <span>{{ savingBranchPin ? 'Saving Pin...' : 'Save Location Pin' }}</span>
-                                            </button>
-                                        </div>
-                                        <div v-else class="text-muted font-size-11 mt-1">
-                                            Used as the starting point for POS delivery distance and ETA estimates.
-                                        </div>
-                                    </div>
-                                </template>
-
+                            <div class="google-info-list">
+                                <!-- Business Logo Row -->
                                 <div
-                                    v-else
-                                    class="rounded border d-flex flex-column align-items-center justify-content-center text-center p-4 flex-grow-1"
-                                    style="background-color: #f8fafc;"
+                                    role="button"
+                                    :tabindex="uploadingLogo ? -1 : 0"
+                                    class="google-info-row is-clickable"
+                                    :class="{ 'is-disabled': uploadingLogo }"
+                                    :aria-disabled="uploadingLogo ? 'true' : undefined"
+                                    @click="!uploadingLogo && triggerLogoUpload()"
+                                    @keydown.enter.prevent="!uploadingLogo && triggerLogoUpload()"
+                                    @keydown.space.self.prevent="!uploadingLogo && triggerLogoUpload()"
                                 >
-                                    <Icon icon="ri:store-2-line" class="fs-1 text-muted mb-2" />
-                                    <div class="fw-bold font-size-13 text-dark mb-1">No branches found</div>
-                                    <p class="text-muted font-size-12 mb-3">Create a branch to set its physical location on the map.</p>
-                                    <router-link to="/branches" class="btn btn-primary btn-sm font-size-12">
-                                        Go to Branches
-                                    </router-link>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Tab 3: Branding & Colors -->
-                <div v-show="activeTab === 'branding'" class="col-12">
-                    <div class="row g-3">
-                        <!-- Left: Branding controls -->
-                        <div class="col-lg-7">
-                            <div class="card border rounded-2 bg-white p-4 h-100">
-                                <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-                                    <Icon icon="ri:palette-line" class="fs-4 text-primary" />
-                                    <div>
-                                        <h5 class="fw-bold text-dark mb-0 font-size-15">Brand Identity &amp; Colors</h5>
-                                        <p class="text-muted font-size-12 mb-0">Custom branding applied across POS tills, customer displays, and receipts.</p>
-                                    </div>
-                                </div>
-
-                                <!-- Logo Management with Cropper -->
-                                <div class="mb-4">
-                                    <label class="form-label fw-bold font-size-12">Business Logo</label>
-                                    <div class="d-flex align-items-center gap-3">
-                                        <div class="head-logo d-flex align-items-center justify-content-center bg-light overflow-hidden flex-shrink-0"
-                                            style="width: 76px; height: 76px;">
-                                            <img v-if="business.branding?.logo_url" :src="business.branding.logo_url"
-                                                alt="Logo" class="img-fluid object-fit-contain" style="max-height: 64px; max-width: 64px;" />
-                                            <Icon v-else icon="ri:image-line" class="fs-3 text-muted" />
+                                    <span class="google-info-label">
+                                        <span class="google-info-label-icon is-blue" aria-hidden="true">
+                                            <Icon icon="ri:image-edit-line" />
+                                        </span>
+                                        <span class="google-info-label-text">
+                                            <span>Business logo</span>
+                                            <FieldHelpTip
+                                                title="Business logo"
+                                                clue="Square 1:1"
+                                                text="Printed on top of thermal receipts, A4 invoices, and customer displays. Click this row to upload and crop a clean square logo."
+                                                example="Use a high-contrast mark or transparent PNG on white."
+                                            />
+                                        </span>
+                                    </span>
+                                    <div class="google-info-value-wrap">
+                                        <div class="google-info-value">
+                                            {{ business.branding?.logo_url ? 'Logo uploaded' : 'Add a business logo' }}
                                         </div>
-
-                                        <div>
-                                            <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
-                                                <label for="tenant-logo-cropper-upload"
-                                                    class="btn btn-light waves-effect btn-sm px-3 py-1 font-size-12 d-flex align-items-center gap-1 mb-0 cursor-pointer"
-                                                    :class="{ disabled: uploadingLogo }">
-                                                    <span v-if="uploadingLogo" class="spinner-border spinner-border-sm me-1" role="status"></span>
-                                                    <Icon v-else icon="ri:crop-line" />
-                                                    <span>{{ uploadingLogo ? 'Saving...' : (business.branding?.logo_url ? 'Change & Crop Logo' : 'Upload & Crop Logo') }}</span>
-                                                </label>
-
-                                                <button v-if="business.branding?.logo_url" type="button" @click="removeLogo" :disabled="uploadingLogo"
-                                                    class="btn btn-soft-danger waves-effect btn-sm px-3 py-1 font-size-12 d-flex align-items-center gap-1">
-                                                    <Icon icon="ri:delete-bin-line" />
-                                                    <span>Remove Logo</span>
-                                                </button>
-                                            </div>
-                                            <div class="text-muted font-size-11">
-                                                Accepted formats: PNG, JPG, or WebP. An interactive square crop dialog will let you scale and position your image perfectly.
-                                            </div>
+                                        <div class="google-info-hint">
+                                            Shown on receipts, A4 invoices, and customer displays.
                                         </div>
                                     </div>
+                                    <span class="google-info-action">
+                                        <img
+                                            v-if="business.branding?.logo_url"
+                                            :src="business.branding.logo_url"
+                                            :alt="business.name || 'Logo'"
+                                            class="google-info-avatar"
+                                        />
+                                        <span v-else class="google-info-avatar-fallback bg-primary bg-soft text-primary">
+                                            {{ (business.name || 'B').slice(0, 2).toUpperCase() }}
+                                        </span>
+                                        <span v-if="uploadingLogo" class="spinner-border spinner-border-sm text-primary"></span>
+                                        <Icon v-else icon="ri:camera-line" class="font-size-18" />
+                                    </span>
                                 </div>
 
-                                <!-- Brand Primary Color -->
-                                <div class="mb-3">
-                                    <label class="form-label fw-bold font-size-12">Primary Brand Color</label>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <input type="color" v-model="form.primary_color" class="form-control form-control-color border"
-                                            style="width: 48px; height: 38px; padding: 2px;" />
-                                        <input type="text" v-model="form.primary_color" class="form-control font-monospace"
-                                            placeholder="#2b59ff" style="max-width: 140px;" maxlength="7" />
-
-                                        <!-- Preset Swatches -->
-                                        <div class="d-flex align-items-center gap-1 ms-2">
-                                            <button v-for="color in ['#2b59ff', '#059669', '#d97706', '#dc2626', '#7c3aed', '#0f172a']"
-                                                :key="color" type="button" @click="form.primary_color = color"
-                                                class="color-swatch-btn rounded-circle border"
-                                                :style="{ backgroundColor: color }" :title="color">
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div class="text-muted font-size-11 mt-1">Main color for navigation headers, buttons, and customer displays.</div>
-                                </div>
-
-                                <!-- Accent Color -->
-                                <div class="mb-3">
-                                    <label class="form-label fw-bold font-size-12">Accent Brand Color</label>
-                                    <div class="d-flex align-items-center gap-2">
-                                        <input type="color" v-model="form.accent_color" class="form-control form-control-color border"
-                                            style="width: 48px; height: 38px; padding: 2px;" />
-                                        <input type="text" v-model="form.accent_color" class="form-control font-monospace"
-                                            placeholder="#10b981" style="max-width: 140px;" maxlength="7" />
-
-                                        <div class="d-flex align-items-center gap-1 ms-2">
-                                            <button v-for="color in ['#10b981', '#3b82f6', '#f59e0b', '#ec4899', '#6366f1']"
-                                                :key="color" type="button" @click="form.accent_color = color"
-                                                class="color-swatch-btn rounded-circle border"
-                                                :style="{ backgroundColor: color }" :title="color">
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div class="text-muted font-size-11 mt-1">Secondary highlight color for badges, success states, and quick action chips.</div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Right: Live Customer Display & Branding Preview -->
-                        <div class="col-lg-5">
-                            <div class="card border rounded-2 bg-white p-4 h-100">
-                                <h6 class="fw-bold text-dark font-size-13 mb-3 d-flex align-items-center gap-2">
-                                    <Icon icon="ri:eye-line" class="fs-5 text-primary" />
-                                    <span>Live Brand Preview</span>
-                                </h6>
-
-                                <!-- Mockup Customer Display Header -->
-                                <div class="rounded-2 border overflow-hidden p-3 mb-3"
-                                    :style="{ borderTop: `4px solid ${form.primary_color || '#2b59ff'}` }">
-                                    <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <div class="rounded-2 bg-light border p-1 d-flex align-items-center justify-content-center"
-                                                style="width: 32px; height: 32px;">
-                                                <img v-if="business.branding?.logo_url" :src="business.branding.logo_url"
-                                                    alt="Preview" class="img-fluid object-fit-contain" style="max-height: 24px;" />
-                                                <Icon v-else icon="ri:store-2-line" class="fs-5" :style="{ color: form.primary_color }" />
+                                <!-- Dynamic Identity Click-to-Edit Rows -->
+                                <template v-for="row in identityRows" :key="row.key">
+                                    <div
+                                        v-if="!row.locked"
+                                        role="button"
+                                        tabindex="0"
+                                        class="google-info-row is-clickable"
+                                        @click="openFieldEditor(row)"
+                                        @keydown.enter.prevent="openFieldEditor(row)"
+                                        @keydown.space.self.prevent="openFieldEditor(row)"
+                                    >
+                                        <span class="google-info-label">
+                                            <span class="google-info-label-icon" :class="row.iconTone || 'is-blue'" aria-hidden="true">
+                                                <Icon :icon="row.icon" />
+                                            </span>
+                                            <span class="google-info-label-text">
+                                                <span>{{ row.label }}</span>
+                                                <FieldHelpTip
+                                                    v-if="row.helpTip"
+                                                    :title="row.helpTip.title"
+                                                    :clue="row.helpTip.clue"
+                                                    :text="row.helpTip.text"
+                                                    :example="row.helpTip.example"
+                                                />
+                                            </span>
+                                        </span>
+                                        <div class="google-info-value-wrap">
+                                            <div class="google-info-value" :class="{ 'text-muted': !row.displayValue }">
+                                                {{ row.displayValue || row.emptyText || 'Not set' }}
                                             </div>
-                                            <div>
-                                                <div class="fw-bold font-size-13 text-dark lh-1">{{ form.name || 'Your Business Name' }}</div>
-                                                <small class="text-muted font-size-10">@{{ form.short_name || 'handle' }}</small>
-                                            </div>
+                                            <div v-if="row.hint" class="google-info-hint">{{ row.hint }}</div>
                                         </div>
-                                        <span class="badge font-size-10 px-2 py-1"
-                                            :style="{ backgroundColor: form.accent_color || '#10b981', color: '#fff' }">
-                                            Verified
+                                        <span class="google-info-action">
+                                            <Icon icon="ri:arrow-right-s-line" class="font-size-20" />
                                         </span>
                                     </div>
+                                    <div v-else class="google-info-row">
+                                        <span class="google-info-label">
+                                            <span class="google-info-label-icon" :class="row.iconTone || 'is-slate'" aria-hidden="true">
+                                                <Icon :icon="row.icon" />
+                                            </span>
+                                            <span class="google-info-label-text">
+                                                <span>{{ row.label }}</span>
+                                                <FieldHelpTip
+                                                    v-if="row.helpTip"
+                                                    :title="row.helpTip.title"
+                                                    :clue="row.helpTip.clue"
+                                                    :text="row.helpTip.text"
+                                                    :example="row.helpTip.example"
+                                                />
+                                            </span>
+                                        </span>
+                                        <div class="google-info-value-wrap">
+                                            <div class="google-info-value font-monospace">
+                                                {{ row.displayValue || '—' }}
+                                            </div>
+                                            <div v-if="row.hint" class="google-info-hint">{{ row.hint }}</div>
+                                        </div>
+                                        <span class="google-info-action">
+                                            <Icon icon="ri:lock-line" class="font-size-16 text-muted" />
+                                        </span>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
 
-                                    <div class="p-2 rounded bg-light font-size-11 text-muted mb-2">
-                                        <div class="d-flex justify-content-between">
-                                            <span>POS Register #1</span>
-                                            <span class="fw-bold text-dark">Total: KES 1,450.00</span>
+                    <!-- TAB 2: CONTACT & HEADQUARTERS -->
+                    <div v-else-if="activeTab === 'contact'" class="card flat-card mb-0 google-info-card">
+                        <div class="google-info-hero">
+                            <div class="google-info-hero-icon" aria-hidden="true">
+                                <Icon icon="ri:map-pin-2-line" />
+                            </div>
+                            <h4 class="fw-bold text-black mb-1">Contact &amp; headquarters</h4>
+                            <p class="google-info-hero-subtitle">
+                                Customer contact channels, Kenyan administrative address, and branch GPS map pins.
+                            </p>
+                        </div>
+
+                        <div class="google-info-section p-3 p-md-4">
+                            <div class="row g-3">
+                                <!-- Left: Google-Style Contact & Physical Address Rows -->
+                                <div class="col-lg-7">
+                                    <div class="card border rounded-2 bg-white h-100 google-info-card contact-split-google mb-0">
+                                        <!-- Group 1: Contact Channels -->
+                                        <div class="google-info-section">
+                                            <div class="google-info-card-head">
+                                                <h5 class="fw-semibold text-black mb-1 font-size-16">Contact &amp; channels</h5>
+                                                <p class="text-muted font-size-13 mb-0">
+                                                    Click any field to update official phone, email, or online links shown on receipts and invoices.
+                                                </p>
+                                            </div>
+
+                                            <div class="google-info-list">
+                                                <div
+                                                    v-for="row in contactChannelRows"
+                                                    :key="row.key"
+                                                    role="button"
+                                                    tabindex="0"
+                                                    class="google-info-row is-clickable"
+                                                    @click="openFieldEditor(row)"
+                                                    @keydown.enter.prevent="openFieldEditor(row)"
+                                                    @keydown.space.self.prevent="openFieldEditor(row)"
+                                                >
+                                                    <span class="google-info-label">
+                                                        <span class="google-info-label-icon" :class="row.iconTone || 'is-blue'" aria-hidden="true">
+                                                            <Icon :icon="row.icon" />
+                                                        </span>
+                                                        <span class="google-info-label-text">
+                                                            <span>{{ row.label }}</span>
+                                                            <FieldHelpTip
+                                                                v-if="row.helpTip"
+                                                                :title="row.helpTip.title"
+                                                                :clue="row.helpTip.clue"
+                                                                :text="row.helpTip.text"
+                                                                :example="row.helpTip.example"
+                                                            />
+                                                        </span>
+                                                    </span>
+                                                    <div class="google-info-value-wrap">
+                                                        <div class="google-info-value" :class="{ 'text-muted': !row.displayValue }">
+                                                            {{ row.displayValue || row.emptyText || 'Not set' }}
+                                                        </div>
+                                                        <div v-if="row.hint" class="google-info-hint">{{ row.hint }}</div>
+                                                    </div>
+                                                    <span class="google-info-action">
+                                                        <Icon icon="ri:arrow-right-s-line" class="font-size-20" />
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Group 2: Physical & Postal Address -->
+                                        <div class="google-info-section">
+                                            <div class="google-info-card-head d-flex flex-wrap align-items-center justify-content-between gap-2">
+                                                <div>
+                                                    <h5 class="fw-semibold text-black mb-1 font-size-16">Physical &amp; postal address</h5>
+                                                    <p class="text-muted font-size-13 mb-0">
+                                                        Street address, city, postal box, and Kenyan county/ward jurisdiction.
+                                                    </p>
+                                                </div>
+                                                <span
+                                                    v-if="mainBranchRecord"
+                                                    class="badge bg-primary-subtle text-primary border border-primary-subtle font-size-11 fw-semibold d-inline-flex align-items-center gap-1"
+                                                >
+                                                    <Icon icon="ri:store-2-line" />
+                                                    <span>Main Branch: {{ mainBranchRecord.name }}</span>
+                                                </span>
+                                            </div>
+
+                                            <div class="google-info-list">
+                                                <div
+                                                    v-for="row in addressRows"
+                                                    :key="row.key"
+                                                    role="button"
+                                                    tabindex="0"
+                                                    class="google-info-row is-clickable"
+                                                    @click="openFieldEditor(row)"
+                                                    @keydown.enter.prevent="openFieldEditor(row)"
+                                                    @keydown.space.self.prevent="openFieldEditor(row)"
+                                                >
+                                                    <span class="google-info-label">
+                                                        <span class="google-info-label-icon" :class="row.iconTone || 'is-amber'" aria-hidden="true">
+                                                            <Icon :icon="row.icon" />
+                                                        </span>
+                                                        <span class="google-info-label-text">
+                                                            <span>{{ row.label }}</span>
+                                                            <FieldHelpTip
+                                                                v-if="row.helpTip"
+                                                                :title="row.helpTip.title"
+                                                                :clue="row.helpTip.clue"
+                                                                :text="row.helpTip.text"
+                                                                :example="row.helpTip.example"
+                                                            />
+                                                        </span>
+                                                    </span>
+                                                    <div class="google-info-value-wrap">
+                                                        <div class="google-info-value" :class="{ 'text-muted': !row.displayValue }">
+                                                            {{ row.displayValue || row.emptyText || 'Not set' }}
+                                                        </div>
+                                                        <div v-if="row.hint" class="google-info-hint">{{ row.hint }}</div>
+                                                    </div>
+                                                    <span class="google-info-action">
+                                                        <Icon icon="ri:arrow-right-s-line" class="font-size-20" />
+                                                    </span>
+                                                </div>
+                                            </div>
                                         </div>
                                     </div>
+                                </div>
 
-                                    <button type="button" class="btn btn-sm w-100 text-white font-size-12 fw-semibold"
-                                        :style="{ backgroundColor: form.primary_color || '#2b59ff' }">
-                                        Sample Action Button
-                                    </button>
+                                <!-- Right: Branch Physical Location Map Card (Always Visible) -->
+                                <div class="col-lg-5">
+                                    <div class="card border rounded-2 bg-white p-4 h-100 d-flex flex-column mb-0">
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+                                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                                <Icon icon="ri:map-2-line" class="fs-4 text-primary flex-shrink-0" />
+                                                <div class="min-w-0">
+                                                    <h5 class="fw-bold text-dark mb-0 font-size-15 text-truncate">Branch Physical Location</h5>
+                                                    <p class="text-muted font-size-12 mb-0 text-truncate">Map pin used for delivery distance &amp; ETA.</p>
+                                                </div>
+                                            </div>
+                                            <router-link
+                                                to="/branches"
+                                                class="btn btn-white btn-sm font-size-11 fw-semibold text-nowrap d-inline-flex align-items-center gap-1"
+                                            >
+                                                <span>Branches</span>
+                                                <Icon icon="ri:arrow-right-up-line" class="fs-6" />
+                                            </router-link>
+                                        </div>
+
+                                        <!-- Loading branches -->
+                                        <div v-if="loadingBranches" class="py-2">
+                                            <SkeletonLoader variant="card" :count="1" />
+                                        </div>
+
+                                        <template v-else-if="activeMapBranch">
+                                            <!-- Branch selector (multi-branch) or branch pill (single-branch) -->
+                                            <div class="mb-3">
+                                                <div v-if="branchesList.length > 1">
+                                                    <label class="form-label fw-bold font-size-12 mb-1">Viewing Branch</label>
+                                                    <select
+                                                        v-model="selectedMapBranchId"
+                                                        class="form-select form-select-sm"
+                                                        @change="onMapBranchChanged"
+                                                    >
+                                                        <option v-for="b in branchesList" :key="b.id" :value="b.id">
+                                                            {{ b.name }}{{ b.is_main ? ' (Main Branch)' : '' }}
+                                                        </option>
+                                                    </select>
+                                                </div>
+                                                <div
+                                                    v-else
+                                                    class="d-flex align-items-center justify-content-between gap-2 p-2 rounded border"
+                                                    style="background-color: #f8fafc;"
+                                                >
+                                                    <div class="d-flex align-items-center gap-2 min-w-0">
+                                                        <Icon icon="ri:store-2-line" class="fs-5 text-primary flex-shrink-0" />
+                                                        <span class="fw-bold font-size-13 text-dark text-truncate">{{ activeMapBranch.name }}</span>
+                                                    </div>
+                                                    <span v-if="activeMapBranch.is_main" class="badge bg-primary-subtle text-primary font-size-11">
+                                                        Main Branch
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <!-- Map Preview or Empty Pin State -->
+                                            <div v-if="mapPreviewCoords" class="mb-3">
+                                                <GoogleMapPreview
+                                                    :latitude="mapPreviewCoords.latitude"
+                                                    :longitude="mapPreviewCoords.longitude"
+                                                    :label="mapPreviewLabel"
+                                                    height="240"
+                                                    :zoom="16"
+                                                />
+
+                                                <div class="d-flex align-items-center justify-content-between gap-2 mt-2 flex-wrap">
+                                                    <span class="font-monospace font-size-11 text-muted">
+                                                        {{ Number(mapPreviewCoords.latitude).toFixed(5) }}, {{ Number(mapPreviewCoords.longitude).toFixed(5) }}
+                                                    </span>
+                                                    <a
+                                                        :href="`https://www.google.com/maps?q=${mapPreviewCoords.latitude},${mapPreviewCoords.longitude}`"
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                        class="font-size-11 fw-semibold text-primary text-decoration-none d-inline-flex align-items-center gap-1"
+                                                    >
+                                                        <span>Open in Google Maps</span>
+                                                        <Icon icon="ri:external-link-line" />
+                                                    </a>
+                                                </div>
+                                            </div>
+
+                                            <div
+                                                v-else
+                                                class="rounded border d-flex flex-column align-items-center justify-content-center text-center p-4 mb-3"
+                                                style="background-color: #f8fafc; min-height: 200px;"
+                                            >
+                                                <Icon icon="ri:map-pin-off-line" class="fs-1 text-muted mb-2" />
+                                                <div class="fw-bold font-size-13 text-dark mb-1">No map pin set yet</div>
+                                                <p class="text-muted font-size-12 mb-0" style="max-width: 260px;">
+                                                    Search for <strong>{{ activeMapBranch.name }}</strong> below to pin its physical GPS location on the map.
+                                                </p>
+                                            </div>
+
+                                            <!-- Quick Location Search & Pin Update -->
+                                            <div class="mt-auto pt-3 border-top">
+                                                <label class="form-label fw-bold font-size-12 mb-1 d-inline-flex align-items-center">
+                                                    <span>{{ mapPreviewCoords ? 'Update Branch Map Pin' : 'Pin Branch Location' }}</span>
+                                                    <FieldHelpTip
+                                                        title="Branch GPS pin"
+                                                        clue="Delivery ETA"
+                                                        text="Sets the exact map pin for this branch so delivery riders get accurate coordinates and distance fees."
+                                                        example="Search a building or landmark, pick a result, then click <code>Save Location Pin</code>."
+                                                    />
+                                                </label>
+                                                <GoogleLocationInput
+                                                    v-model="branchLocationQuery"
+                                                    placeholder="Search building, street or landmark..."
+                                                    @location-selected="onBranchMapPinSelected"
+                                                    @location-cleared="onBranchMapPinCleared"
+                                                />
+
+                                                <div
+                                                    v-if="pendingBranchPin"
+                                                    class="d-flex align-items-center justify-content-between gap-2 mt-2 pt-1"
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-white btn-sm font-size-12"
+                                                        :disabled="savingBranchPin"
+                                                        @click="onBranchMapPinCleared"
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        class="btn btn-primary btn-sm font-size-12 fw-semibold d-inline-flex align-items-center gap-1"
+                                                        :disabled="savingBranchPin"
+                                                        @click="saveBranchLocationPin"
+                                                    >
+                                                        <span v-if="savingBranchPin" class="spinner-border spinner-border-sm" role="status"></span>
+                                                        <Icon v-else icon="ri:map-pin-add-line" class="fs-6" />
+                                                        <span>{{ savingBranchPin ? 'Saving Pin...' : 'Save Location Pin' }}</span>
+                                                    </button>
+                                                </div>
+                                                <div v-else class="text-muted font-size-11 mt-1">
+                                                    Used as the starting point for POS delivery distance and ETA estimates.
+                                                </div>
+                                            </div>
+                                        </template>
+
+                                        <div
+                                            v-else
+                                            class="rounded border d-flex flex-column align-items-center justify-content-center text-center p-4 flex-grow-1"
+                                            style="background-color: #f8fafc;"
+                                        >
+                                            <Icon icon="ri:store-2-line" class="fs-1 text-muted mb-2" />
+                                            <div class="fw-bold font-size-13 text-dark mb-1">No branches found</div>
+                                            <p class="text-muted font-size-12 mb-3">Create a branch to set its physical location on the map.</p>
+                                            <router-link to="/branches" class="btn btn-primary btn-sm font-size-12">
+                                                Go to Branches
+                                            </router-link>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Tab 4: Documents, Invoices & Printing (With Vertical Side Menu) -->
-                <div v-show="activeTab === 'documents'" class="col-12">
-                    <div class="row g-3">
+                    <!-- TAB 3: BRANDING & COLORS -->
+                    <div v-else-if="activeTab === 'branding'" class="card flat-card mb-0 google-info-card">
+                        <div class="google-info-hero">
+                            <!-- Centered Interactive Business Logo Uploader -->
+                            <div class="position-relative d-inline-block mb-3">
+                                <button
+                                    type="button"
+                                    class="rounded-circle border bg-white p-1 d-inline-flex align-items-center justify-content-center overflow-hidden"
+                                    style="width: 88px; height: 88px; border-color: #dbeafe !important;"
+                                    :disabled="uploadingLogo"
+                                    :title="business.branding?.logo_url ? 'Change & crop business logo' : 'Upload & crop business logo'"
+                                    @click="triggerLogoUpload"
+                                >
+                                    <img
+                                        v-if="business.branding?.logo_url"
+                                        :src="business.branding.logo_url"
+                                        :alt="business.name || 'Business logo'"
+                                        class="w-100 h-100 rounded-circle object-fit-contain"
+                                    />
+                                    <span
+                                        v-else
+                                        class="w-100 h-100 rounded-circle d-inline-flex align-items-center justify-content-center"
+                                        style="background-color: #eff6ff; color: #2b5aed; font-size: 32px;"
+                                    >
+                                        <Icon icon="ri:palette-line" />
+                                    </span>
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="btn btn-white border rounded-circle p-0 position-absolute bottom-0 end-0 d-flex align-items-center justify-content-center"
+                                    style="width: 28px; height: 28px; border-color: #cbd5e1 !important;"
+                                    :disabled="uploadingLogo"
+                                    title="Upload & crop logo"
+                                    @click="triggerLogoUpload"
+                                >
+                                    <span v-if="uploadingLogo" class="spinner-border spinner-border-sm text-primary" style="width: 12px; height: 12px;"></span>
+                                    <Icon v-else icon="ri:camera-line" class="font-size-13 text-dark" />
+                                </button>
+                            </div>
+
+                            <h4 class="fw-bold text-black mb-1 d-flex align-items-center justify-content-center gap-1">
+                                <span>Branding &amp; colors</span>
+                                <FieldHelpTip
+                                    title="Business logo"
+                                    clue="Square 1:1"
+                                    text="Accepts PNG, JPG, or WebP. Clicking the centered emblem opens an interactive square cropper for receipts, A4 headers, and customer displays."
+                                    example="Use a transparent PNG logo for crisp headers."
+                                />
+                            </h4>
+                            <p class="google-info-hero-subtitle mb-3">
+                                Business logo and brand color palette applied across POS tills, customer displays, and receipts.
+                            </p>
+
+                            <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+                                <button
+                                    type="button"
+                                    class="btn btn-white border btn-sm font-size-12 d-inline-flex align-items-center gap-1"
+                                    :disabled="uploadingLogo"
+                                    @click="triggerLogoUpload"
+                                >
+                                    <span v-if="uploadingLogo" class="spinner-border spinner-border-sm"></span>
+                                    <Icon v-else icon="ri:crop-line" />
+                                    <span>{{ uploadingLogo ? 'Saving...' : (business.branding?.logo_url ? 'Change & crop logo' : 'Upload & crop logo') }}</span>
+                                </button>
+
+                                <button
+                                    v-if="business.branding?.logo_url"
+                                    type="button"
+                                    class="btn btn-soft-danger border border-danger-subtle btn-sm font-size-12 d-inline-flex align-items-center gap-1"
+                                    :disabled="uploadingLogo"
+                                    @click="removeLogo"
+                                >
+                                    <Icon icon="ri:delete-bin-line" />
+                                    <span>Remove logo</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="google-info-section p-3 p-md-4">
+                            <div class="row g-3">
+                                <!-- Left: Google-Style Brand Colors -->
+                                <div class="col-lg-7">
+                                    <div class="card border rounded-2 bg-white h-100 google-info-card contact-split-google mb-0">
+                                        <!-- Brand Colors -->
+                                        <div class="google-info-section">
+                                            <div class="google-info-card-head">
+                                                <h5 class="fw-semibold text-black mb-1 font-size-16">Brand colors</h5>
+                                                <p class="text-muted font-size-13 mb-0">
+                                                    Click any color setting to customize primary buttons, badges, or pick a curated palette pair.
+                                                </p>
+                                            </div>
+
+                                            <div class="google-info-list">
+                                                <div
+                                                    v-for="row in brandingColorRows"
+                                                    :key="row.key"
+                                                    role="button"
+                                                    tabindex="0"
+                                                    class="google-info-row is-clickable"
+                                                    @click="openFieldEditor(row)"
+                                                    @keydown.enter.prevent="openFieldEditor(row)"
+                                                    @keydown.space.self.prevent="openFieldEditor(row)"
+                                                >
+                                                    <span class="google-info-label">
+                                                        <span class="google-info-label-icon" :class="row.iconTone || 'is-indigo'" aria-hidden="true">
+                                                            <Icon :icon="row.icon" />
+                                                        </span>
+                                                        <span class="google-info-label-text">
+                                                            <span>{{ row.label }}</span>
+                                                            <FieldHelpTip
+                                                                v-if="row.helpTip"
+                                                                :title="row.helpTip.title"
+                                                                :clue="row.helpTip.clue"
+                                                                :text="row.helpTip.text"
+                                                                :example="row.helpTip.example"
+                                                            />
+                                                        </span>
+                                                    </span>
+                                                    <div class="google-info-value-wrap">
+                                                        <div class="google-info-value d-flex align-items-center gap-2 flex-wrap">
+                                                            <span v-if="row.swatches?.length" class="d-inline-flex align-items-center gap-1">
+                                                                <span
+                                                                    v-for="(hex, sIdx) in row.swatches"
+                                                                    :key="`${row.key}-sw-${sIdx}`"
+                                                                    class="rounded-circle border d-inline-block"
+                                                                    :style="{ width: '16px', height: '16px', backgroundColor: hex }"
+                                                                ></span>
+                                                            </span>
+                                                            <span :class="{ 'font-monospace': row.control === 'color' }">{{ row.displayValue }}</span>
+                                                        </div>
+                                                        <div v-if="row.hint" class="google-info-hint">{{ row.hint }}</div>
+                                                    </div>
+                                                    <span class="google-info-action">
+                                                        <Icon icon="ri:arrow-right-s-line" class="font-size-20" />
+                                                    </span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Right: Live Document Header Preview (Always Visible) -->
+                                <div class="col-lg-5">
+                                    <div class="card border rounded-2 bg-white p-4 h-100 d-flex flex-column mb-0">
+                                        <div class="d-flex align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+                                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                                <Icon icon="ri:eye-line" class="fs-5 text-primary flex-shrink-0" />
+                                                <h6 class="fw-bold text-dark font-size-14 mb-0 text-truncate">Live Document Header Preview</h6>
+                                            </div>
+                                            <button
+                                                type="button"
+                                                class="btn btn-white border btn-sm font-size-11 py-1 px-2 text-nowrap d-inline-flex align-items-center gap-1"
+                                                @click="showReportPreviewModal = true"
+                                            >
+                                                <Icon icon="ri:layout-top-2-line" />
+                                                <span>Designer</span>
+                                            </button>
+                                        </div>
+
+                                        <!-- Live Scaled Document Letterhead & Accent Ribbon -->
+                                        <div
+                                            class="rounded-2 border bg-light p-2 mb-3 overflow-hidden d-flex justify-content-center align-items-start"
+                                            style="height: 225px; user-select: none;"
+                                        >
+                                            <div
+                                                class="border bg-white"
+                                                style="zoom: 0.44; width: 794px; pointer-events: none; transform-origin: top center;"
+                                            >
+                                                <ReportDocumentPreview
+                                                    :full-size="true"
+                                                    :header-style="form.report_header_style || 'angled_ribbon'"
+                                                    :font-pairing="form.report_font_pairing || 'corporate'"
+                                                    :font-scale="form.report_font_scale || 'standard'"
+                                                    palette-id="brand_primary"
+                                                    :logo-position="form.report_logo_position || 'left'"
+                                                    :show-branch="form.report_show_branch"
+                                                    :show-kra-pin="form.report_show_kra_pin"
+                                                    :show-tagline="form.report_show_tagline"
+                                                    :primary-color="form.primary_color || '#2b59ff'"
+                                                    :accent-color="form.accent_color || '#10b981'"
+                                                    :business-name="form.name || 'YOUR BUSINESS NAME'"
+                                                    :branch-name="business.main_branch?.name || ''"
+                                                    :logo-url="business.branding?.logo_url || ''"
+                                                    :address="form.address_line || ''"
+                                                    :phone="form.phone || ''"
+                                                    :email="form.email || ''"
+                                                    :kra-pin="form.kra_pin || ''"
+                                                    :footer-label="form.report_footer_label || 'Confidential · Internal Management Report'"
+                                                    :disclaimer="form.report_disclaimer || 'The amounts shown on this report reflect recorded POS transactions as at this report generation date.'"
+                                                    :prepared-by="authStore.user?.name || 'Business Owner'"
+                                                />
+                                            </div>
+                                        </div>
+
+                                        <!-- Active Palette Summary & Shortcut Bar -->
+                                        <div class="mt-auto pt-2 border-top d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                                            <div class="d-flex align-items-center gap-3">
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span
+                                                        class="rounded-2 border d-inline-block"
+                                                        :style="{ width: '20px', height: '20px', backgroundColor: form.primary_color || '#2b59ff' }"
+                                                    ></span>
+                                                    <div>
+                                                        <small class="text-muted d-block font-size-10 lh-1">Primary</small>
+                                                        <span class="font-monospace fw-semibold font-size-11 text-dark">{{ form.primary_color || '#2b59ff' }}</span>
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span
+                                                        class="rounded-2 border d-inline-block"
+                                                        :style="{ width: '20px', height: '20px', backgroundColor: form.accent_color || '#10b981' }"
+                                                    ></span>
+                                                    <div>
+                                                        <small class="text-muted d-block font-size-10 lh-1">Accent</small>
+                                                        <span class="font-monospace fw-semibold font-size-11 text-dark">{{ form.accent_color || '#10b981' }}</span>
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                class="btn btn-link btn-sm p-0 font-size-11 fw-semibold text-decoration-none d-inline-flex align-items-center gap-1"
+                                                @click="setTab('documents'); activeDocType = 'reports'"
+                                            >
+                                                <span>More layouts</span>
+                                                <Icon icon="ri:arrow-right-line" />
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: DOCUMENTS, INVOICES & PRINTING -->
+                    <div v-else-if="activeTab === 'documents'" class="card flat-card mb-0 google-info-card">
+                        <div class="google-info-hero">
+                            <div class="google-info-hero-icon" aria-hidden="true">
+                                <Icon icon="ri:file-list-3-line" />
+                            </div>
+                            <h4 class="fw-bold text-black mb-1">Documents &amp; printing</h4>
+                            <p class="google-info-hero-subtitle">
+                                POS thermal receipts, A4 commercial invoice templates, report headers, and bank remittance details.
+                            </p>
+                        </div>
+
+                        <div class="google-info-section p-3 p-md-4">
+                            <div class="row g-3">
                         <!-- Left: Vertical Sub-Navigation Menu -->
                         <div class="col-lg-3 col-md-4">
                             <div class="card border rounded-2 bg-white overflow-hidden mb-3">
@@ -715,7 +891,15 @@
 
                                         <!-- Default POS Printer Type (58mm / 80mm / A4) -->
                                         <div class="mb-3">
-                                            <label class="form-label fw-bold font-size-12">Default POS Printer &amp; Receipt Format</label>
+                                            <label class="form-label fw-bold font-size-12 d-inline-flex align-items-center">
+                                                <span>Default POS Printer &amp; Receipt Format</span>
+                                                <FieldHelpTip
+                                                    title="POS printer paper size"
+                                                    clue="Counter print"
+                                                    text="Choose the roll width matching your counter thermal printer so itemized columns wrap cleanly without clipping text."
+                                                    example="Small desk printers use <code>58mm</code>; wide restaurant printers use <code>80mm</code>."
+                                                />
+                                            </label>
                                             <div class="row g-2">
                                                 <div class="col-md-4">
                                                     <div class="paper-width-card p-3 rounded-2 border cursor-pointer h-100"
@@ -1375,13 +1559,29 @@
                                             </div>
 
                                             <div class="col-md-4">
-                                                <label class="form-label fw-bold font-size-12">M-Pesa Buy Goods Till No</label>
+                                                <label class="form-label fw-bold font-size-12 d-inline-flex align-items-center">
+                                                    <span>M-Pesa Buy Goods Till No</span>
+                                                    <FieldHelpTip
+                                                        title="M-Pesa Buy Goods Till"
+                                                        clue="Customer print"
+                                                        text="Printed in the payment instructions block of your A4 invoices &amp; quotes so corporate buyers pay straight into your Till."
+                                                        example="e.g. <code>543210</code>"
+                                                    />
+                                                </label>
                                                 <input type="text" v-model="form.bank_mpesa_till" class="form-control font-monospace"
                                                     placeholder="e.g. 543210" maxlength="30" />
                                             </div>
 
                                             <div class="col-md-4">
-                                                <label class="form-label fw-bold font-size-12">M-Pesa Paybill &amp; Account</label>
+                                                <label class="form-label fw-bold font-size-12 d-inline-flex align-items-center">
+                                                    <span>M-Pesa Paybill &amp; Account</span>
+                                                    <FieldHelpTip
+                                                        title="M-Pesa Paybill &amp; Account"
+                                                        clue="Remittance"
+                                                        text="Displayed alongside bank details on A4 invoices. Leave Account as an invoice hint or fixed company account reference."
+                                                        example="Paybill <code>400200</code> · Account <code>Invoice #</code>"
+                                                    />
+                                                </label>
                                                 <div class="input-group">
                                                     <input type="text" v-model="form.bank_mpesa_paybill" class="form-control font-monospace"
                                                         placeholder="Paybill No" style="max-width: 45%;" maxlength="30" />
@@ -1601,265 +1801,220 @@
                                 </div>
                             </div>
                         </div>
-                    </div>
-                </div>
+                            </div>
+                        </div>
 
-                <!-- Tab: Tab & Credit Security Rules -->
-                <div v-show="activeTab === 'tabs_rules'" class="col-12">
-                    <div class="card border rounded-2 bg-white p-4">
-                        <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom flex-wrap gap-2">
+                        <div class="google-info-section px-4 py-3 bg-light d-flex flex-wrap align-items-center justify-content-between gap-2">
+                            <span class="text-muted font-size-12">
+                                {{ isDirty ? 'Unsaved document & bank settings ready to apply.' : 'All document and printing templates are saved.' }}
+                            </span>
                             <div class="d-flex align-items-center gap-2">
-                                <Icon icon="ri:shield-check-line" class="fs-4 text-primary" />
-                                <div>
-                                    <h5 class="fw-bold text-dark mb-0 font-size-15">Tab &amp; Open Bill Security Rules</h5>
-                                    <p class="text-muted font-size-12 mb-0">Control running bar bills, unpaid exposure limits, cashier quotas, and sensible hospitality timing.</p>
-                                </div>
-                            </div>
-                            <div class="form-check form-switch form-switch-md">
-                                <input
-                                    class="form-check-input"
-                                    type="checkbox"
-                                    id="tabsEnabledSwitch"
-                                    v-model="form.tabs_enabled"
-                                />
-                                <label class="form-check-label fw-bold font-size-12 ms-1" for="tabsEnabledSwitch">
-                                    {{ form.tabs_enabled ? 'Open Tabs Enabled' : 'Open Tabs Disabled' }}
-                                </label>
+                                <button v-if="isDirty" type="button" class="btn btn-white border btn-sm" :disabled="saving" @click="resetForm">Discard</button>
+                                <button type="button" class="btn btn-primary btn-sm" :disabled="saving || loading || !isDirty" @click="saveChanges">
+                                    <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
+                                    {{ saving ? 'Saving…' : 'Save changes' }}
+                                </button>
                             </div>
                         </div>
+                    </div>
 
-                        <!-- Hospitality Context Banner -->
-                        <div class="alert alert-info border-0 rounded-2 p-3 mb-4 d-flex align-items-start gap-3" style="background-color: #f0f9ff; border-left: 4px solid #0284c7 !important;">
-                            <div class="flex-shrink-0 mt-0.5">
-                                <Icon icon="ri:beer-line" class="fs-4 text-primary" />
+                    <!-- TAB 5: TABS & CREDIT SECURITY RULES -->
+                    <div v-else-if="activeTab === 'tabs_rules'" class="card flat-card mb-0 google-info-card">
+                        <div class="google-info-hero">
+                            <div class="google-info-hero-icon" aria-hidden="true">
+                                <Icon icon="ri:shield-check-line" />
                             </div>
-                            <div class="flex-grow-1 font-size-12" style="color: #0369a1;">
-                                <strong class="d-block mb-1 font-size-13">Sensible Hospitality &amp; Bar Timing</strong>
-                                In bars, lounges, and restaurants, patrons often run up orders over an entire evening. The <strong>Settlement Window</strong> is configured in hours (e.g. 12 hours) so tabs stay smoothly open across night shifts without prematurely expiring or locking staff out.
-                            </div>
+                            <h4 class="fw-bold text-black mb-1">Tabs &amp; credit rules</h4>
+                            <p class="google-info-hero-subtitle">
+                                Running bar bills, unpaid exposure limits, cashier quotas, and hospitality settlement timing.
+                            </p>
                         </div>
 
-                        <div class="row g-4" :class="{ 'opacity-50 pe-none': !form.tabs_enabled }">
-                            <!-- Tab Payment Window (Settlement Window) -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold font-size-12">
-                                    Tab Settlement Window (Hours)
-                                    <span class="text-danger">*</span>
-                                </label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light"><Icon icon="ri:time-line" /></span>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        max="72"
-                                        v-model.number="form.tab_payment_window_hours"
-                                        class="form-control"
-                                        placeholder="12"
-                                    />
-                                    <span class="input-group-text bg-light font-size-12">Hours</span>
-                                </div>
-                                <div class="d-flex gap-2 mt-1.5 flex-wrap">
-                                    <button type="button" class="btn btn-xs btn-outline-secondary font-size-11 py-0 px-2" @click="form.tab_payment_window_hours = 6">6h (Short shift)</button>
-                                    <button type="button" class="btn btn-xs btn-outline-primary font-size-11 py-0 px-2 fw-semibold" @click="form.tab_payment_window_hours = 12">12h (Bar / Night shift)</button>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary font-size-11 py-0 px-2" @click="form.tab_payment_window_hours = 24">24h (Full day)</button>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary font-size-11 py-0 px-2" @click="form.tab_payment_window_hours = 48">48h (Weekend)</button>
-                                </div>
-                                <small class="text-muted font-size-11 d-block mt-1">
-                                    How long a tab remains active before it is flagged as overdue.
-                                </small>
+                        <div class="google-info-section">
+                            <div class="google-info-card-head">
+                                <h5 class="fw-semibold text-black mb-1 font-size-16">Open bill controls</h5>
+                                <p class="text-muted font-size-13 mb-0">
+                                    Click any rule below to update how cashiers manage unpaid customer tabs at the counter.
+                                </p>
                             </div>
 
-                            <!-- Maximum Tab Balance Limit -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold font-size-12">
-                                    Default Tab Balance Limit (KES)
-                                    <span class="text-danger">*</span>
-                                </label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light fw-bold font-size-12">KES</span>
-                                    <input
-                                        type="number"
-                                        min="0"
-                                        step="500"
-                                        v-model.number="form.tab_limit"
-                                        class="form-control"
-                                        placeholder="10000"
-                                    />
-                                </div>
-                                <div class="d-flex gap-2 mt-1.5 flex-wrap">
-                                    <button type="button" class="btn btn-xs btn-outline-secondary font-size-11 py-0 px-2" @click="form.tab_limit = 5000">5,000</button>
-                                    <button type="button" class="btn btn-xs btn-outline-primary font-size-11 py-0 px-2 fw-semibold" @click="form.tab_limit = 10000">10,000 (Default)</button>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary font-size-11 py-0 px-2" @click="form.tab_limit = 25000">25,000</button>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary font-size-11 py-0 px-2" @click="form.tab_limit = 50000">50,000</button>
-                                </div>
-                                <small class="text-muted font-size-11 d-block mt-1">
-                                    Highest unpaid total allowed on a tab before requiring partial or full settlement. Individual customers can have customized credit limits.
-                                </small>
-                            </div>
-
-                            <!-- Max Open Tabs per Customer -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold font-size-12">
-                                    Max Open Tabs per Customer
-                                    <span class="text-danger">*</span>
-                                </label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light"><Icon icon="ri:user-shared-line" /></span>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        max="20"
-                                        v-model.number="form.max_open_tabs_per_customer"
-                                        class="form-control"
-                                        placeholder="2"
-                                    />
-                                    <span class="input-group-text bg-light font-size-12">Tabs</span>
-                                </div>
-                                <small class="text-muted font-size-11 d-block mt-1">
-                                    Allows a patron to run a personal tab and a group/table tab without opening endless unpaid bills.
-                                </small>
-                            </div>
-
-                            <!-- Max Unpaid Tabs per Cashier -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold font-size-12">
-                                    Max Open Tabs per Cashier / Shift
-                                    <span class="text-danger">*</span>
-                                </label>
-                                <div class="input-group">
-                                    <span class="input-group-text bg-light"><Icon icon="ri:user-star-line" /></span>
-                                    <input
-                                        type="number"
-                                        min="1"
-                                        max="100"
-                                        v-model.number="form.max_unpaid_tabs_per_cashier"
-                                        class="form-control"
-                                        placeholder="15"
-                                    />
-                                    <span class="input-group-text bg-light font-size-12">Tabs</span>
-                                </div>
-                                <small class="text-muted font-size-11 d-block mt-1">
-                                    Prevents a cashier or bartender from leaving dozens of abandoned open tabs across a single shift.
-                                </small>
-                            </div>
-
-                            <!-- Enforcement Policy Action -->
-                            <div class="col-12">
-                                <label class="form-label fw-bold font-size-12 mb-2">Limit Enforcement Action</label>
-                                <div class="row g-3">
-                                    <div class="col-md-4">
-                                        <div
-                                            class="card border p-3 rounded-2 cursor-pointer h-100 transition-all"
-                                            :class="form.tab_limit_action === 'warn' ? 'border-primary bg-primary-subtle' : 'bg-light'"
-                                            @click="form.tab_limit_action = 'warn'"
-                                        >
-                                            <div class="form-check mb-1">
-                                                <input class="form-check-input" type="radio" value="warn" v-model="form.tab_limit_action" id="actionWarn">
-                                                <label class="form-check-label fw-bold font-size-13 text-dark" for="actionWarn">
-                                                    Warn Cashier Only (Default)
-                                                </label>
-                                            </div>
-                                            <p class="text-muted font-size-11 mb-0 ps-3">
-                                                Shows a soft warning on the POS counter but allows the cashier to proceed during busy rush hours.
-                                            </p>
-                                        </div>
+                            <div class="px-4 pb-3">
+                                <div class="alert alert-info border-0 rounded-2 p-3 mb-0 d-flex align-items-start gap-3" style="background-color: #f0f9ff; border-left: 4px solid #0284c7 !important;">
+                                    <div class="flex-shrink-0 mt-0.5">
+                                        <Icon icon="ri:beer-line" class="fs-4 text-primary" />
                                     </div>
-                                    <div class="col-md-4">
-                                        <div
-                                            class="card border p-3 rounded-2 cursor-pointer h-100 transition-all"
-                                            :class="form.tab_limit_action === 'require_manager_pin' ? 'border-primary bg-primary-subtle' : 'bg-light'"
-                                            @click="form.tab_limit_action = 'require_manager_pin'"
-                                        >
-                                            <div class="form-check mb-1">
-                                                <input class="form-check-input" type="radio" value="require_manager_pin" v-model="form.tab_limit_action" id="actionPin">
-                                                <label class="form-check-label fw-bold font-size-13 text-dark" for="actionPin">
-                                                    Require Manager PIN
-                                                </label>
-                                            </div>
-                                            <p class="text-muted font-size-11 mb-0 ps-3">
-                                                Cashier cannot exceed tab balance or open extra tabs unless an active manager or owner enters their PIN.
-                                            </p>
-                                        </div>
+                                    <div class="flex-grow-1 font-size-12" style="color: #0369a1;">
+                                        <strong class="d-block mb-1 font-size-13">Sensible Hospitality &amp; Bar Timing</strong>
+                                        In bars, lounges, and restaurants, patrons often run up orders over an entire evening. The <strong>Settlement Window</strong> (e.g. 12 hours) keeps tabs open smoothly across night shifts.
                                     </div>
-                                    <div class="col-md-4">
-                                        <div
-                                            class="card border p-3 rounded-2 cursor-pointer h-100 transition-all"
-                                            :class="form.tab_limit_action === 'block' ? 'border-danger bg-danger-subtle' : 'bg-light'"
-                                            @click="form.tab_limit_action = 'block'"
-                                        >
-                                            <div class="form-check mb-1">
-                                                <input class="form-check-input" type="radio" value="block" v-model="form.tab_limit_action" id="actionBlock">
-                                                <label class="form-check-label fw-bold font-size-13 text-dark" for="actionBlock">
-                                                    Strict Block
-                                                </label>
-                                            </div>
-                                            <p class="text-muted font-size-11 mb-0 ps-3">
-                                                Completely stops further tab opening or item additions until prior open bills are settled.
-                                            </p>
-                                        </div>
+                                </div>
+                            </div>
+
+                            <div class="google-info-list">
+                                <div
+                                    v-for="row in tabRuleRows"
+                                    :key="row.key"
+                                    role="button"
+                                    tabindex="0"
+                                    class="google-info-row is-clickable"
+                                    :class="{ 'opacity-50': row.disabledWhenOff && !form.tabs_enabled }"
+                                    @click="openFieldEditor(row)"
+                                    @keydown.enter.prevent="openFieldEditor(row)"
+                                    @keydown.space.self.prevent="openFieldEditor(row)"
+                                >
+                                    <span class="google-info-label">
+                                        <span class="google-info-label-icon" :class="row.iconTone || 'is-blue'" aria-hidden="true">
+                                            <Icon :icon="row.icon" />
+                                        </span>
+                                        <span class="google-info-label-text">
+                                            <span>{{ row.label }}</span>
+                                            <FieldHelpTip
+                                                v-if="row.helpTip"
+                                                :title="row.helpTip.title"
+                                                :clue="row.helpTip.clue"
+                                                :text="row.helpTip.text"
+                                                :example="row.helpTip.example"
+                                            />
+                                        </span>
+                                    </span>
+                                    <div class="google-info-value-wrap">
+                                        <div class="google-info-value">{{ row.displayValue }}</div>
+                                        <div v-if="row.hint" class="google-info-hint">{{ row.hint }}</div>
                                     </div>
+                                    <span class="google-info-action">
+                                        <Icon icon="ri:arrow-right-s-line" class="font-size-20" />
+                                    </span>
                                 </div>
                             </div>
                         </div>
                     </div>
-                </div>
 
-                <!-- Tab 5: Localization & Regional -->
-                <div v-show="activeTab === 'locale'" class="col-12">
-                    <div class="card border rounded-2 bg-white p-4">
-                        <div class="d-flex align-items-center gap-2 mb-3 pb-2 border-bottom">
-                            <Icon icon="ri:global-line" class="fs-4 text-primary" />
-                            <div>
-                                <h5 class="fw-bold text-dark mb-0 font-size-15">Localization, Currency &amp; Regional Formatting</h5>
-                                <p class="text-muted font-size-12 mb-0">Currency symbols, timezones, and display formatting for timestamps.</p>
+                    <!-- TAB 6: WORK WEEK & REGIONAL -->
+                    <div v-else-if="activeTab === 'locale'" class="card flat-card mb-0 google-info-card">
+                        <div class="google-info-hero">
+                            <div class="google-info-hero-icon" aria-hidden="true">
+                                <Icon icon="ri:global-line" />
+                            </div>
+                            <h4 class="fw-bold text-black mb-1">Work week &amp; regional</h4>
+                            <p class="google-info-hero-subtitle">
+                                Currency, timezone, date display formatting, and commission payout schedule used across PaySol.
+                            </p>
+                        </div>
+
+                        <!-- Regional Formatting Group -->
+                        <div class="google-info-section">
+                            <div class="google-info-card-head">
+                                <h5 class="fw-semibold text-black mb-1 font-size-16">Currency &amp; regional formatting</h5>
+                                <p class="text-muted font-size-13 mb-0">
+                                    Click any setting to update billing currency, cutoff timezone, or timestamp display.
+                                </p>
+                            </div>
+
+                            <div class="google-info-list">
+                                <div
+                                    v-for="row in regionalRows"
+                                    :key="row.key"
+                                    role="button"
+                                    tabindex="0"
+                                    class="google-info-row is-clickable"
+                                    @click="openFieldEditor(row)"
+                                    @keydown.enter.prevent="openFieldEditor(row)"
+                                    @keydown.space.self.prevent="openFieldEditor(row)"
+                                >
+                                    <span class="google-info-label">
+                                        <span class="google-info-label-icon" :class="row.iconTone || 'is-blue'" aria-hidden="true">
+                                            <Icon :icon="row.icon" />
+                                        </span>
+                                        <span class="google-info-label-text">
+                                            <span>{{ row.label }}</span>
+                                            <FieldHelpTip
+                                                v-if="row.helpTip"
+                                                :title="row.helpTip.title"
+                                                :clue="row.helpTip.clue"
+                                                :text="row.helpTip.text"
+                                                :example="row.helpTip.example"
+                                            />
+                                        </span>
+                                    </span>
+                                    <div class="google-info-value-wrap">
+                                        <div class="google-info-value">{{ row.displayValue }}</div>
+                                        <div v-if="row.hint" class="google-info-hint">{{ row.hint }}</div>
+                                    </div>
+                                    <span class="google-info-action">
+                                        <Icon icon="ri:arrow-right-s-line" class="font-size-20" />
+                                    </span>
+                                </div>
                             </div>
                         </div>
 
-                        <div class="row g-3">
-                            <!-- Currency -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold font-size-12">Base Operating Currency</label>
-                                <select v-model="form.currency" class="form-select">
-                                    <option value="KES">KES - Kenyan Shilling (Ksh)</option>
-                                    <option value="USD">USD - US Dollar ($)</option>
-                                    <option value="EUR">EUR - Euro (€)</option>
-                                    <option value="GBP">GBP - British Pound (£)</option>
-                                    <option value="UGX">UGX - Ugandan Shilling</option>
-                                    <option value="TZS">TZS - Tanzanian Shilling</option>
-                                </select>
-                                <div class="text-muted font-size-11 mt-1">Default billing and pricing currency used across products, reports, and tills.</div>
+                        <!-- Work Week & Commission Pay Schedule Group -->
+                        <div id="pay-cycle" class="google-info-section">
+                            <div class="google-info-card-head">
+                                <h5 class="fw-semibold text-black mb-1 font-size-16">Work week &amp; commission pay schedule</h5>
+                                <p class="text-muted font-size-13 mb-0">
+                                    Click any option to define what "This week", "Last week", and default commission payout periods mean across PaySol.
+                                </p>
                             </div>
 
-                            <!-- Timezone -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold font-size-12">Business Timezone</label>
-                                <select v-model="form.timezone" class="form-select">
-                                    <option value="Africa/Nairobi">Africa/Nairobi (EAT, UTC+03:00)</option>
-                                    <option value="Africa/Kampala">Africa/Kampala (EAT, UTC+03:00)</option>
-                                    <option value="Africa/Dar_es_Salaam">Africa/Dar_es_Salaam (EAT, UTC+03:00)</option>
-                                    <option value="UTC">UTC (Coordinated Universal Time)</option>
-                                </select>
-                                <div class="text-muted font-size-11 mt-1">Calculates midnight end-of-day sales cutoffs and audit log timestamps.</div>
-                            </div>
-
-                            <!-- Date Format -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold font-size-12">Date Display Format</label>
-                                <select v-model="form.date_format" class="form-select">
-                                    <option value="d M Y">20 Nov 2026 (d M Y)</option>
-                                    <option value="d/m/Y">20/11/2026 (d/m/Y)</option>
-                                    <option value="Y-m-d">2026-11-20 (ISO standard)</option>
-                                    <option value="M d, Y">Nov 20, 2026 (M d, Y)</option>
-                                </select>
-                            </div>
-
-                            <!-- Time Format -->
-                            <div class="col-md-6">
-                                <label class="form-label fw-bold font-size-12">Time Display Format</label>
-                                <select v-model="form.time_format" class="form-select">
-                                    <option value="12h">12-hour clock (e.g. 02:30 PM)</option>
-                                    <option value="24h">24-hour clock (e.g. 14:30)</option>
-                                </select>
+                            <div class="google-info-list">
+                                <template v-for="row in scheduleRows" :key="row.key">
+                                    <div
+                                        v-if="!row.locked"
+                                        role="button"
+                                        tabindex="0"
+                                        class="google-info-row is-clickable"
+                                        @click="openFieldEditor(row)"
+                                        @keydown.enter.prevent="openFieldEditor(row)"
+                                        @keydown.space.self.prevent="openFieldEditor(row)"
+                                    >
+                                        <span class="google-info-label">
+                                            <span class="google-info-label-icon" :class="row.iconTone || 'is-blue'" aria-hidden="true">
+                                                <Icon :icon="row.icon" />
+                                            </span>
+                                            <span class="google-info-label-text">
+                                                <span>{{ row.label }}</span>
+                                                <FieldHelpTip
+                                                    v-if="row.helpTip"
+                                                    :title="row.helpTip.title"
+                                                    :clue="row.helpTip.clue"
+                                                    :text="row.helpTip.text"
+                                                    :example="row.helpTip.example"
+                                                />
+                                            </span>
+                                        </span>
+                                        <div class="google-info-value-wrap">
+                                            <div class="google-info-value">{{ row.displayValue }}</div>
+                                            <div v-if="row.hint" class="google-info-hint">{{ row.hint }}</div>
+                                        </div>
+                                        <span class="google-info-action">
+                                            <Icon icon="ri:arrow-right-s-line" class="font-size-20" />
+                                        </span>
+                                    </div>
+                                    <div v-else class="google-info-row">
+                                        <span class="google-info-label">
+                                            <span class="google-info-label-icon" :class="row.iconTone || 'is-emerald'" aria-hidden="true">
+                                                <Icon :icon="row.icon" />
+                                            </span>
+                                            <span class="google-info-label-text">
+                                                <span>{{ row.label }}</span>
+                                                <FieldHelpTip
+                                                    v-if="row.helpTip"
+                                                    :title="row.helpTip.title"
+                                                    :clue="row.helpTip.clue"
+                                                    :text="row.helpTip.text"
+                                                    :example="row.helpTip.example"
+                                                />
+                                            </span>
+                                        </span>
+                                        <div class="google-info-value-wrap">
+                                            <div class="google-info-value">{{ row.displayValue }}</div>
+                                            <div v-if="row.hint" class="google-info-hint">{{ row.hint }}</div>
+                                        </div>
+                                        <span class="google-info-action">
+                                            <Icon icon="ri:lock-line" class="font-size-16 text-muted" />
+                                        </span>
+                                    </div>
+                                </template>
                             </div>
                         </div>
                     </div>
@@ -1868,14 +2023,14 @@
         </div>
 
         <!-- Fallback if business data is not yet loaded or request failed -->
-        <div v-else class="card border rounded-2 p-5 text-center bg-white my-4 shadow-none">
+        <div v-else class="card flat-card p-5 text-center my-4">
             <div class="mb-3">
                 <Icon icon="ri:building-2-line" class="fs-1 text-primary opacity-50" />
             </div>
             <h5 class="fw-bold text-dark">Business Profile Unavailable</h5>
             <p class="text-muted font-size-13 mb-3">We couldn't retrieve your business details. Please ensure you are logged into an active business session.</p>
             <div>
-                <button type="button" class="btn btn-primary btn-sm px-3 shadow-none" @click="fetchBusinessDetails" :disabled="loading">
+                <button type="button" class="btn btn-primary btn-sm px-3" @click="fetchBusinessDetails" :disabled="loading">
                     <Icon icon="ri:refresh-line" class="me-1" :class="{ 'bx-spin': loading }" /> Reload Details
                 </button>
             </div>
@@ -1971,7 +2126,7 @@
         <DocumentDesignerModal
             :open="showReportPreviewModal"
             :branding="liveReportBranding"
-            :entitlements="business.document_entitlements || null"
+            :entitlements="business?.document_entitlements || null"
             report-title="POS RECEIPTS REPORT"
             report-subtitle="For The Period 1st Nov 2026 To 26th Nov 2026"
             :prepared-by="authStore.user?.name || 'Business Owner'"
@@ -1980,6 +2135,283 @@
             @style-change="onReportDesignerStyleChange"
             @preferences-saved="onReportDesignerSaved"
         />
+
+        <!-- Focused Single-Field Edit Modal (Google Personal Info Style) -->
+        <Teleport to="body">
+            <div
+                ref="bizFieldModalEl"
+                class="modal fade"
+                tabindex="-1"
+                aria-labelledby="bizFieldModalTitle"
+                aria-hidden="true"
+            >
+                <div class="modal-dialog modal-dialog-centered" :class="{ 'modal-lg': activeField?.control === 'jurisdiction' }">
+                    <form class="modal-content" @submit.prevent="saveActiveField" novalidate>
+                        <div class="modal-header">
+                            <div class="d-flex align-items-center gap-2 min-w-0">
+                                <span
+                                    v-if="activeField?.icon"
+                                    class="google-info-label-icon"
+                                    :class="activeField.iconTone || 'is-blue'"
+                                    aria-hidden="true"
+                                >
+                                    <Icon :icon="activeField.icon" />
+                                </span>
+                                <h5 id="bizFieldModalTitle" class="modal-title fw-semibold text-black mb-0 text-truncate">
+                                    {{ activeField?.modalTitle || 'Edit setting' }}
+                                </h5>
+                            </div>
+                            <button
+                                type="button"
+                                class="btn-close"
+                                :disabled="savingField"
+                                data-bs-dismiss="modal"
+                                aria-label="Close"
+                            ></button>
+                        </div>
+
+                        <div v-if="activeField" class="modal-body">
+                            <p v-if="activeField.modalHelp" class="text-muted font-size-13 mb-3">
+                                {{ activeField.modalHelp }}
+                            </p>
+
+                            <label
+                                v-if="activeField.control !== 'jurisdiction' && activeField.control !== 'theme_pair'"
+                                for="bizFieldInput"
+                                class="form-label d-inline-flex align-items-center gap-1"
+                            >
+                                <span>{{ activeField.label }}</span>
+                                <FieldHelpTip
+                                    v-if="activeField.helpTip"
+                                    :title="activeField.helpTip.title"
+                                    :clue="activeField.helpTip.clue"
+                                    :text="activeField.helpTip.text"
+                                    :example="activeField.helpTip.example"
+                                />
+                            </label>
+
+                            <!-- Kenya Administrative Jurisdiction cascader control (each on its own row) -->
+                            <div v-if="activeField.control === 'jurisdiction'" class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold font-size-12">County</label>
+                                    <SelectSearchBox
+                                        :model-value="selectedCountyId"
+                                        :options="countyOptions"
+                                        :placeholder="loadingCounties ? 'Loading counties...' : 'Select County'"
+                                        @update:model-value="onCountySelect"
+                                    />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold font-size-12">Constituency</label>
+                                    <SelectSearchBox
+                                        :model-value="selectedConstituencyId"
+                                        :options="constituencyOptions"
+                                        :placeholder="!selectedCountyId ? 'Select county first' : (loadingConstituencies ? 'Loading...' : 'Select Constituency')"
+                                        :disabled="!selectedCountyId"
+                                        @update:model-value="onConstituencySelect"
+                                    />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold font-size-12">Ward</label>
+                                    <SelectSearchBox
+                                        :model-value="form.ward_id"
+                                        :options="wardOptions"
+                                        :placeholder="!selectedConstituencyId ? 'Select constituency first' : (loadingWards ? 'Loading...' : 'Select Ward')"
+                                        :disabled="!selectedConstituencyId"
+                                        @update:model-value="onWardSelect"
+                                    />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-semibold font-size-12">Area / Estate <span class="text-muted fw-normal">(Optional)</span></label>
+                                    <SelectSearchBox
+                                        :model-value="form.area_id"
+                                        :options="areaOptions"
+                                        :placeholder="!form.ward_id ? 'Select ward first' : (areasList.length ? 'Select Area' : 'No areas listed for this ward')"
+                                        :disabled="!form.ward_id || !areasList.length"
+                                        @update:model-value="(val) => form.area_id = val"
+                                    />
+                                </div>
+                            </div>
+
+                            <!-- Brand Color Picker & Hex control -->
+                            <div v-else-if="activeField.control === 'color'">
+                                <div class="input-group">
+                                    <input
+                                        type="color"
+                                        v-model="draftFieldValue"
+                                        class="form-control form-control-color border flex-grow-0"
+                                        style="width: 48px; height: 40px; padding: 3px;"
+                                        :disabled="savingField"
+                                    />
+                                    <input
+                                        id="bizFieldInput"
+                                        ref="bizFieldInputEl"
+                                        v-model="draftFieldValue"
+                                        type="text"
+                                        maxlength="7"
+                                        class="form-control font-monospace"
+                                        :class="{ 'is-invalid': !!bizFieldError }"
+                                        style="height: 40px;"
+                                        placeholder="#2b59ff"
+                                        :disabled="savingField"
+                                    />
+                                </div>
+                                <div v-if="activeField.presets?.length" class="d-flex align-items-center justify-content-between gap-2 mt-3 flex-wrap">
+                                    <span class="text-muted font-size-12 fw-medium">Quick presets</span>
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <button
+                                            v-for="p in activeField.presets"
+                                            :key="String(p.value)"
+                                            type="button"
+                                            class="rounded-circle border p-0"
+                                            :class="{ 'border-dark border-2': String(draftFieldValue).toLowerCase() === String(p.value).toLowerCase() }"
+                                            :style="{ width: '28px', height: '28px', backgroundColor: p.value, cursor: 'pointer' }"
+                                            :title="`${p.label} (${p.value})`"
+                                            @click="draftFieldValue = p.value"
+                                        ></button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Dual Brand Theme Preset cards -->
+                            <div v-else-if="activeField.control === 'theme_pair'" class="d-flex flex-column gap-2">
+                                <div
+                                    v-for="preset in BRAND_THEME_PRESETS"
+                                    :key="preset.id"
+                                    class="border rounded-2 p-3 cursor-pointer d-flex align-items-center justify-content-between gap-3"
+                                    :class="draftFieldValue === preset.id ? 'border-primary bg-primary-subtle' : 'bg-light'"
+                                    @click="draftFieldValue = preset.id"
+                                >
+                                    <div class="d-flex align-items-center gap-3 min-w-0">
+                                        <div class="d-inline-flex align-items-center gap-1 flex-shrink-0">
+                                            <span
+                                                class="rounded-circle border d-inline-block"
+                                                :style="{ width: '22px', height: '22px', backgroundColor: preset.primary }"
+                                            ></span>
+                                            <span
+                                                class="rounded-circle border d-inline-block"
+                                                :style="{ width: '22px', height: '22px', backgroundColor: preset.accent }"
+                                            ></span>
+                                        </div>
+                                        <div class="min-w-0">
+                                            <div class="fw-semibold text-dark font-size-13">{{ preset.name }}</div>
+                                            <div class="text-muted font-size-12 text-truncate">{{ preset.desc }}</div>
+                                        </div>
+                                    </div>
+                                    <span class="font-monospace font-size-11 text-muted flex-shrink-0">
+                                        {{ preset.primary }} · {{ preset.accent }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Select control -->
+                            <select
+                                v-else-if="activeField.control === 'select'"
+                                id="bizFieldInput"
+                                ref="bizFieldInputEl"
+                                v-model="draftFieldValue"
+                                class="form-select"
+                                :class="{ 'is-invalid': !!bizFieldError }"
+                                :disabled="savingField"
+                            >
+                                <option v-for="opt in activeField.options" :key="String(opt.value)" :value="opt.value">
+                                    {{ opt.label }}
+                                </option>
+                            </select>
+
+                            <!-- Radio / Toggle card choices -->
+                            <div v-else-if="activeField.control === 'radio'" class="d-flex flex-column gap-2">
+                                <div
+                                    v-for="opt in activeField.options"
+                                    :key="String(opt.value)"
+                                    class="border rounded-2 p-3 cursor-pointer"
+                                    :class="draftFieldValue === opt.value ? 'border-primary bg-primary-subtle' : 'bg-light'"
+                                    @click="draftFieldValue = opt.value"
+                                >
+                                    <div class="form-check mb-0">
+                                        <input
+                                            :id="`biz-opt-${String(opt.value)}`"
+                                            v-model="draftFieldValue"
+                                            class="form-check-input"
+                                            type="radio"
+                                            :value="opt.value"
+                                            :disabled="savingField"
+                                        >
+                                        <label :for="`biz-opt-${String(opt.value)}`" class="form-check-label fw-semibold text-dark font-size-13 cursor-pointer">
+                                            {{ opt.label }}
+                                        </label>
+                                    </div>
+                                    <p v-if="opt.desc" class="text-muted font-size-12 mb-0 ps-4 mt-1">
+                                        {{ opt.desc }}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Input control (text, number, date) -->
+                            <template v-else>
+                                <div class="input-group">
+                                    <span v-if="activeField.prefix" class="input-group-text bg-light text-muted">
+                                        {{ activeField.prefix }}
+                                    </span>
+                                    <input
+                                        id="bizFieldInput"
+                                        ref="bizFieldInputEl"
+                                        v-model="draftFieldValue"
+                                        :type="activeField.inputType || 'text'"
+                                        :min="activeField.min"
+                                        :max="activeField.max"
+                                        :step="activeField.step"
+                                        :maxlength="activeField.maxLength || 120"
+                                        :placeholder="activeField.placeholder || ''"
+                                        class="form-control"
+                                        :class="[activeField.inputClass, { 'is-invalid': !!bizFieldError }]"
+                                        :disabled="savingField"
+                                    />
+                                    <span v-if="activeField.suffix" class="input-group-text bg-light font-size-12">
+                                        {{ activeField.suffix }}
+                                    </span>
+                                </div>
+
+                                <div v-if="activeField.presets?.length" class="d-flex gap-2 mt-2 flex-wrap">
+                                    <button
+                                        v-for="p in activeField.presets"
+                                        :key="String(p.value)"
+                                        type="button"
+                                        class="btn btn-white border btn-sm py-0 px-2 font-size-12"
+                                        @click="draftFieldValue = p.value"
+                                    >
+                                        {{ p.label }}
+                                    </button>
+                                </div>
+                            </template>
+
+                            <div v-if="bizFieldError" class="text-danger font-size-12 mt-2">
+                                {{ bizFieldError }}
+                            </div>
+                        </div>
+
+                        <div class="modal-footer">
+                            <button
+                                type="button"
+                                class="btn btn-white border"
+                                :disabled="savingField"
+                                data-bs-dismiss="modal"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="submit"
+                                class="btn btn-primary"
+                                :disabled="savingField"
+                            >
+                                <span v-if="savingField" class="spinner-border spinner-border-sm me-1"></span>
+                                <span>Save</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </Teleport>
     </div>
 </template>
 
@@ -1995,7 +2427,7 @@
 //   - Bank & Remittance Accounts
 // ---------------------------------------------------------------
 import { Icon } from "@iconify/vue";
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, computed, nextTick, onMounted, onBeforeUnmount } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
 import { useShiftStore } from "@/stores/shift";
@@ -2010,6 +2442,8 @@ import ImageUploader from "@/components/ImageUploader.vue";
 import ImageToast from "@/components/ImageToast.vue";
 import ReportDocumentPreview from "@/components/Reports/ReportDocumentPreview.vue";
 import DocumentDesignerModal from "@/components/Documents/DocumentDesignerModal.vue";
+import FieldHelpTip from "@/components/Guidance/FieldHelpTip.vue";
+import { WEEK_START_OPTIONS, PAY_CYCLE_OPTIONS, describeSchedule, getPayCycleRanges } from "@/utils/payCycles";
 import successImage from "@/assets/images/icons/check.png";
 import errorImage from "@/assets/images/icons/error.png";
 import paysolLogoUrl from "@/assets/images/color-log0.svg";
@@ -2149,14 +2583,14 @@ async function saveBranchLocationPin() {
     }
 }
 
-// Top Tabs
+// Top Horizontal Tabs
 const tabs = [
     { key: "identity", label: "Identity & Legal", icon: "ri:building-2-line" },
     { key: "contact", label: "Contact & Headquarters", icon: "ri:map-pin-2-line" },
     { key: "branding", label: "Branding & Colors", icon: "ri:palette-line" },
     { key: "documents", label: "Documents & Printing", icon: "ri:file-list-3-line" },
     { key: "tabs_rules", label: "Tabs & Credit Rules", icon: "ri:shield-check-line" },
-    { key: "locale", label: "Localization & Regional", icon: "ri:global-line" },
+    { key: "locale", label: "Work Week & Regional", icon: "ri:global-line" },
 ];
 
 const VALID_TABS = tabs.map((t) => t.key);
@@ -2413,11 +2847,15 @@ const form = reactive({
     bank_mpesa_account: "",
     bank_mpesa_till: "",
 
-    // Locale
+    // Locale & Pay Schedule
     currency: "KES",
     timezone: "Africa/Nairobi",
     date_format: "d M Y",
     time_format: "12h",
+    week_starts_on: "monday",
+    commission_pay_cycle: "weekly",
+    commission_cutoff_day: "last",
+    commission_biweekly_anchor: "",
 
     // Tab & Credit Security Rules
     tabs_enabled: true,
@@ -2427,6 +2865,16 @@ const form = reactive({
     max_unpaid_tabs_per_cashier: 15,
     tab_limit_action: "warn",
 });
+
+// Dirty checking
+const scheduleInput = computed(() => ({
+    week_starts_on: form.week_starts_on,
+    pay_cycle: form.commission_pay_cycle,
+    cutoff_day: form.commission_cutoff_day,
+    biweekly_anchor: form.commission_biweekly_anchor || null,
+}));
+const scheduleSummary = computed(() => describeSchedule(scheduleInput.value));
+const schedulePreview = computed(() => getPayCycleRanges(scheduleInput.value));
 
 // Snapshot for dirty checking
 const originalFormSnapshot = ref("");
@@ -2542,11 +2990,18 @@ async function fetchBusinessDetails() {
         form.bank_mpesa_account = data.bank?.mpesa_account || "";
         form.bank_mpesa_till = data.bank?.mpesa_till || "";
 
-        // Locale
+        // Locale & Pay Schedule
         form.currency = data.locale?.currency || "KES";
         form.timezone = data.locale?.timezone || "Africa/Nairobi";
         form.date_format = data.locale?.date_format || "d M Y";
         form.time_format = data.locale?.time_format || "12h";
+        form.week_starts_on = data.locale?.week_starts_on || data.schedule?.week_starts_on || "monday";
+        form.commission_pay_cycle = data.schedule?.pay_cycle || "weekly";
+        form.commission_cutoff_day = data.schedule?.cutoff_day || "last";
+        form.commission_biweekly_anchor = data.schedule?.biweekly_anchor || "";
+        if (data.schedule) {
+            authStore.setSchedule(data.schedule);
+        }
 
         // Tab & Credit Security Rules
         form.tabs_enabled = data.tab_settings?.tabs_enabled ?? true;
@@ -2579,11 +3034,15 @@ function resetForm() {
 async function saveChanges() {
     saving.value = true;
     try {
-        const payload = { ...form };
+        const payload = {
+            ...form,
+            commission_biweekly_anchor: form.commission_biweekly_anchor || null,
+        };
         const response = await businessApi.update(payload);
         const updated = response.data?.data || {};
 
         business.value = updated;
+        authStore.setSchedule(updated.schedule || scheduleInput.value);
         originalFormSnapshot.value = JSON.stringify(form);
         fetchBranchesForMap();
         showToast("Details Saved", "Business details, document settings, and bank accounts updated successfully.");
@@ -2803,6 +3262,866 @@ function showErrorToast(title, message) {
     toastMessage.value = message;
     toastImage.value = errorImage;
 }
+
+// ---- Google-Style Click-to-Edit Rows & Focused Single-Field Modal ----
+const CURRENCY_OPTIONS = [
+    { value: "KES", label: "KES - Kenyan Shilling (Ksh)" },
+    { value: "USD", label: "USD - US Dollar ($)" },
+    { value: "EUR", label: "EUR - Euro (€)" },
+    { value: "GBP", label: "GBP - British Pound (£)" },
+    { value: "UGX", label: "UGX - Ugandan Shilling" },
+    { value: "TZS", label: "TZS - Tanzanian Shilling" },
+];
+
+const TIMEZONE_OPTIONS = [
+    { value: "Africa/Nairobi", label: "Africa/Nairobi (EAT, UTC+03:00)" },
+    { value: "Africa/Kampala", label: "Africa/Kampala (EAT, UTC+03:00)" },
+    { value: "Africa/Dar_es_Salaam", label: "Africa/Dar_es_Salaam (EAT, UTC+03:00)" },
+    { value: "UTC", label: "UTC (Coordinated Universal Time)" },
+];
+
+const DATE_FORMAT_OPTIONS = [
+    { value: "d M Y", label: "20 Nov 2026 (d M Y)" },
+    { value: "d/m/Y", label: "20/11/2026 (d/m/Y)" },
+    { value: "Y-m-d", label: "2026-11-20 (ISO standard)" },
+    { value: "M d, Y", label: "Nov 20, 2026 (M d, Y)" },
+];
+
+const TIME_FORMAT_OPTIONS = [
+    { value: "12h", label: "12-hour clock (e.g. 02:30 PM)" },
+    { value: "24h", label: "24-hour clock (e.g. 14:30)" },
+];
+
+const CUTOFF_DAY_OPTIONS = [
+    { value: "last", label: "Calendar month (1st – End of month)" },
+    ...Array.from({ length: 28 }, (_, i) => ({
+        value: String(i + 1),
+        label: `Day ${i + 1} cutoff (from the ${i + 1}th)`,
+    })),
+];
+
+const identityRows = computed(() => [
+    {
+        key: "name",
+        label: "Trade name",
+        icon: "ri:store-3-line",
+        iconTone: "is-indigo",
+        displayValue: form.name,
+        hint: "Appears on receipt headers, invoices, customer displays, and notifications.",
+        helpTip: {
+            title: "Trade name",
+            clue: "Public name",
+            text: "The trading name your customers see on printed receipts, quotations, M-Pesa prompts, and exported reports.",
+            example: "<code>Kileleshwa Barber &amp; Spa</code> or <code>Savannah Bistro</code>",
+        },
+        control: "text",
+        inputType: "text",
+        maxLength: 120,
+        modalTitle: "Edit business trade name",
+        modalHelp: "Used across printed receipts, invoices, and customer-facing screens.",
+        placeholder: "e.g. Arsenal Sports Bar",
+    },
+    {
+        key: "short_name",
+        label: "Handle / Short name",
+        icon: "ri:at-line",
+        iconTone: "is-teal",
+        displayValue: form.short_name ? `@${form.short_name}` : "",
+        rawValue: form.short_name,
+        hint: `paysol.co.ke/s/${form.short_name || "your-business"}`,
+        helpTip: {
+            title: "Store handle",
+            clue: "URL slug",
+            text: "Short web handle for your public storefront link and QR menus. Use lowercase letters, numbers, and hyphens only.",
+            example: "Handle <code>savannah-bistro</code> creates <code>paysol.co.ke/s/savannah-bistro</code>",
+        },
+        control: "text",
+        inputType: "text",
+        prefix: "@",
+        maxLength: 63,
+        modalTitle: "Edit store handle",
+        modalHelp: "Lowercase letters, numbers, and hyphens used for your custom URL.",
+        placeholder: "e.g. arsenal-sports-bar",
+    },
+    {
+        key: "kra_pin",
+        label: "KRA Tax PIN",
+        icon: "ri:government-line",
+        iconTone: "is-amber",
+        displayValue: form.kra_pin,
+        emptyText: "Optional · Not provided",
+        hint: "Printed on receipts and tax invoices for KRA compliance.",
+        helpTip: {
+            title: "KRA Tax PIN",
+            clue: "Compliance",
+            text: "Your business KRA PIN printed automatically on customer tax receipts and A4 invoices so corporate buyers can claim VAT.",
+            example: "Leave blank if unregistered, or enter e.g. <code>P051234567Z</code>",
+        },
+        control: "text",
+        inputType: "text",
+        inputClass: "font-monospace text-uppercase",
+        maxLength: 20,
+        modalTitle: "Edit KRA Tax PIN",
+        modalHelp: "Optional tax identification PIN displayed on customer receipts and A4 invoices.",
+        placeholder: "e.g. P051234567Z",
+    },
+    {
+        key: "human_code",
+        label: "PaySol reference code",
+        icon: "ri:barcode-box-line",
+        iconTone: "is-slate",
+        displayValue: business.value?.human_code || "",
+        locked: true,
+        hint: "Unique immutable PaySol account identifier for billing and support.",
+        helpTip: {
+            title: "PaySol reference code",
+            clue: "Read-only",
+            text: "Permanent tenant ID assigned when your account was created. Quote this code when contacting PaySol support or reconciling billing.",
+            example: "Immutable code — e.g. <code>PAY-1042</code>",
+        },
+    },
+]);
+
+const tabRuleRows = computed(() => {
+    const actionLabels = {
+        warn: "Warn Cashier Only",
+        require_manager_pin: "Require Manager PIN",
+        block: "Strict Block",
+    };
+    return [
+        {
+            key: "tabs_enabled",
+            label: "Open tabs",
+            icon: "ri:cup-line",
+            iconTone: "is-amber",
+            displayValue: form.tabs_enabled ? "Enabled · Cashiers can keep unpaid bills open" : "Disabled · All bills settle immediately",
+            hint: "Turn open customer bills on or off for bars, salons, and lounges.",
+            helpTip: {
+                title: "Open customer tabs",
+                clue: "Pay later",
+                text: "Lets waiters or bartenders keep an unpaid running bill open while a guest orders across the evening, then settle once at the end.",
+                example: "Keep <code>Enabled</code> for bars &amp; lounges; switch to <code>Disabled</code> for fast-checkout retail counters.",
+            },
+            control: "radio",
+            modalTitle: "Open customer tabs",
+            modalHelp: "Choose whether counter staff may open running tabs before taking payment.",
+            options: [
+                { value: true, label: "Open tabs enabled", desc: "Staff can keep bills open and settle later in the shift." },
+                { value: false, label: "Open tabs disabled", desc: "Every sale must be paid at checkout immediately." },
+            ],
+        },
+        {
+            key: "tab_payment_window_hours",
+            label: "Settlement window",
+            icon: "ri:hourglass-2-line",
+            iconTone: "is-blue",
+            displayValue: `${form.tab_payment_window_hours || 12} hours`,
+            hint: "How long a tab remains active before being flagged overdue.",
+            helpTip: {
+                title: "Settlement window",
+                clue: "Overdue timer",
+                text: "How many hours a tab can stay open before PaySol flags it overdue for supervisors. It alerts your team without deleting the bill.",
+                example: "Set <code>12 hours</code> so an evening shift starting at 5 PM stays normal until 5 AM.",
+            },
+            disabledWhenOff: true,
+            control: "number",
+            inputType: "number",
+            min: 1,
+            max: 72,
+            suffix: "Hours",
+            modalTitle: "Edit settlement window",
+            modalHelp: "In bars and lounges, 12 hours covers a full evening or night shift smoothly.",
+            presets: [
+                { value: 6, label: "6h (Short)" },
+                { value: 12, label: "12h (Night shift)" },
+                { value: 24, label: "24h (Full day)" },
+                { value: 48, label: "48h (Weekend)" },
+            ],
+        },
+        {
+            key: "tab_limit",
+            label: "Default tab limit",
+            icon: "ri:wallet-3-line",
+            iconTone: "is-emerald",
+            displayValue: `KES ${Number(form.tab_limit || 0).toLocaleString()}`,
+            hint: "Maximum unpaid balance per open tab before enforcement triggers.",
+            helpTip: {
+                title: "Default tab limit",
+                clue: "Credit cap",
+                text: "Maximum unpaid bill total allowed per open tab before your Limit rule triggers. Individual VIP customers can override this limit.",
+                example: "At <code>KES 10,000</code>, adding items above 10,000 shows a warning or asks for a Manager PIN.",
+            },
+            disabledWhenOff: true,
+            control: "number",
+            inputType: "number",
+            min: 0,
+            step: 500,
+            prefix: "KES",
+            modalTitle: "Edit default tab balance limit",
+            modalHelp: "Individual customers can still have custom credit limits if needed.",
+            presets: [
+                { value: 5000, label: "5,000" },
+                { value: 10000, label: "10,000" },
+                { value: 25000, label: "25,000" },
+                { value: 50000, label: "50,000" },
+            ],
+        },
+        {
+            key: "max_open_tabs_per_customer",
+            label: "Max tabs per customer",
+            icon: "ri:user-follow-line",
+            iconTone: "is-indigo",
+            displayValue: `${form.max_open_tabs_per_customer || 2} tabs`,
+            hint: "Prevents opening endless simultaneous unpaid tabs for one patron.",
+            helpTip: {
+                title: "Max tabs per customer",
+                clue: "Per patron",
+                text: "Caps how many separate unpaid tabs one patron profile can hold open at once so prior bills are cleared first.",
+                example: "Set <code>2 tabs</code> so a guest can hold e.g. Bar + Pool Table without leaving five unpaid bills.",
+            },
+            disabledWhenOff: true,
+            control: "number",
+            inputType: "number",
+            min: 1,
+            max: 20,
+            suffix: "Tabs",
+            modalTitle: "Edit max open tabs per customer",
+        },
+        {
+            key: "max_unpaid_tabs_per_cashier",
+            label: "Max tabs per cashier",
+            icon: "ri:computer-line",
+            iconTone: "is-teal",
+            displayValue: `${form.max_unpaid_tabs_per_cashier || 15} tabs`,
+            hint: "Keeps abandoned unpaid tabs under control during busy shifts.",
+            helpTip: {
+                title: "Max tabs per cashier",
+                clue: "Shift hygiene",
+                text: "Limits how many open unpaid bills one waiter or cashier can carry simultaneously so idle bills don't go forgotten.",
+                example: "<code>15 tabs</code> lets one server manage 15 active tables comfortably.",
+            },
+            disabledWhenOff: true,
+            control: "number",
+            inputType: "number",
+            min: 1,
+            max: 100,
+            suffix: "Tabs",
+            modalTitle: "Edit max open tabs per cashier",
+        },
+        {
+            key: "tab_limit_action",
+            label: "Limit enforcement",
+            icon: "ri:lock-password-line",
+            iconTone: "is-violet",
+            displayValue: actionLabels[form.tab_limit_action] || "Warn Cashier Only",
+            hint: "What happens at the till when tab balance or quota limits are reached.",
+            helpTip: {
+                title: "Limit enforcement",
+                clue: "PIN or Block",
+                text: "Controls how the POS till responds once a customer hits their balance cap or max open tab quota.",
+                example: "<code>Warn Cashier Only</code> alerts quietly; <code>Require Manager PIN</code> requests supervisor approval.",
+            },
+            disabledWhenOff: true,
+            control: "radio",
+            modalTitle: "Limit enforcement action",
+            options: [
+                { value: "warn", label: "Warn Cashier Only (Default)", desc: "Shows a soft warning at the counter while allowing checkout." },
+                { value: "require_manager_pin", label: "Require Manager PIN", desc: "Requires a manager or owner PIN to exceed tab limits." },
+                { value: "block", label: "Strict Block", desc: "Stops additions until prior open bills are settled." },
+            ],
+        },
+    ];
+});
+
+const regionalRows = computed(() => [
+    {
+        key: "currency",
+        label: "Base currency",
+        icon: "ri:coins-line",
+        iconTone: "is-emerald",
+        displayValue: CURRENCY_OPTIONS.find((o) => o.value === form.currency)?.label || form.currency,
+        hint: "Default billing and pricing currency used across products, reports, and tills.",
+        helpTip: {
+            title: "Base currency",
+            clue: "Pricing",
+            text: "Primary currency code displayed alongside product prices, till checkouts, commission payouts, and financial exports.",
+            example: "Keep <code>KES</code> for Kenya Shillings or switch to <code>UGX</code> / <code>TZS</code> / <code>USD</code>.",
+        },
+        control: "select",
+        options: CURRENCY_OPTIONS,
+        modalTitle: "Change base currency",
+        modalHelp: "Used for pricing, checkout totals, and financial reports.",
+    },
+    {
+        key: "timezone",
+        label: "Business timezone",
+        icon: "ri:earth-line",
+        iconTone: "is-blue",
+        displayValue: TIMEZONE_OPTIONS.find((o) => o.value === form.timezone)?.label || form.timezone,
+        hint: "Calculates midnight end-of-day sales cutoffs and audit log timestamps.",
+        helpTip: {
+            title: "Business timezone",
+            clue: "Daily cutoff",
+            text: "Sets when 'Today' resets at midnight and keeps receipts, shift summaries, and audit logs aligned with local wall clock time.",
+            example: "Kenyan businesses should keep <code>Africa/Nairobi (UTC+3)</code>.",
+        },
+        control: "select",
+        options: TIMEZONE_OPTIONS,
+        modalTitle: "Change business timezone",
+    },
+    {
+        key: "date_format",
+        label: "Date format",
+        icon: "ri:calendar-event-line",
+        iconTone: "is-indigo",
+        displayValue: DATE_FORMAT_OPTIONS.find((o) => o.value === form.date_format)?.label || form.date_format,
+        hint: "Controls how dates appear across receipts, ledgers, and activity logs.",
+        helpTip: {
+            title: "Date format",
+            clue: "Display",
+            text: "Changes how dates render across tables, receipts, reports, and staff ledgers so owners & cashiers avoid day/month confusion.",
+            example: "<code>d M Y</code> renders today cleanly as <code>06 Dec 2026</code>.",
+        },
+        control: "select",
+        options: DATE_FORMAT_OPTIONS,
+        modalTitle: "Change date display format",
+    },
+    {
+        key: "time_format",
+        label: "Time format",
+        icon: "ri:time-line",
+        iconTone: "is-teal",
+        displayValue: TIME_FORMAT_OPTIONS.find((o) => o.value === form.time_format)?.label || form.time_format,
+        hint: "Applies to receipt and dashboard timestamps.",
+        helpTip: {
+            title: "Time format",
+            clue: "Clock",
+            text: "Switch between familiar 12-hour AM/PM clocks or compact 24-hour clocks on printed receipts and shift logs.",
+            example: "<code>12h</code> shows <code>2:30 PM</code>; <code>24h</code> shows <code>14:30</code>.",
+        },
+        control: "select",
+        options: TIME_FORMAT_OPTIONS,
+        modalTitle: "Change time display format",
+    },
+]);
+
+const scheduleRows = computed(() => {
+    const rows = [
+        {
+            key: "week_starts_on",
+            label: "Work week starts on",
+            icon: "ri:calendar-2-line",
+            iconTone: "is-blue",
+            displayValue: WEEK_START_OPTIONS.find((w) => w.value === form.week_starts_on)?.label || "Monday (Mon – Sun)",
+            hint: 'Updates "This week" and "Last week" date presets globally across PaySol.',
+            helpTip: {
+                title: "Work week start day",
+                clue: "Global presets",
+                text: "Defines the first day of 'This week' and 'Last week' across every date picker in Sales, Shifts, and Commissions.",
+                example: "Pay staff Sunday evening? Set <code>Sunday</code> so Sunday–Saturday commissions group together cleanly.",
+            },
+            control: "select",
+            options: WEEK_START_OPTIONS.map((w) => ({ value: w.value, label: w.label })),
+            modalTitle: "Work week start day",
+            modalHelp: "Choose the day your business week starts (e.g. Sunday if you pay staff Saturday evening or Sunday).",
+        },
+        {
+            key: "commission_pay_cycle",
+            label: "Commission pay cycle",
+            icon: "ri:repeat-2-line",
+            iconTone: "is-violet",
+            displayValue: PAY_CYCLE_OPTIONS.find((c) => c.value === form.commission_pay_cycle)?.label || "Weekly",
+            hint: PAY_CYCLE_OPTIONS.find((c) => c.value === form.commission_pay_cycle)?.desc || "",
+            helpTip: {
+                title: "Commission pay cycle",
+                clue: "Smart defaults",
+                text: "Sets the default payout window loaded automatically when opening Reports → Commissions or a staff member's Completed jobs ledger.",
+                example: "Switch between <code>Current cycle</code> and <code>Last completed cycle</code> in one click on any commission screen.",
+            },
+            control: "select",
+            options: PAY_CYCLE_OPTIONS.map((c) => ({ value: c.value, label: c.label })),
+            modalTitle: "Commission pay cycle",
+            modalHelp: "Sets the default cycle shown on Reports > Commissions and Completed jobs ledgers.",
+        },
+    ];
+
+    if (form.commission_pay_cycle === "monthly") {
+        rows.push({
+            key: "commission_cutoff_day",
+            label: "Monthly cycle cutoff",
+            icon: "ri:scissors-cut-line",
+            iconTone: "is-amber",
+            displayValue: CUTOFF_DAY_OPTIONS.find((c) => c.value === String(form.commission_cutoff_day))?.label || "Calendar month (1st – End of month)",
+            hint: "Pick calendar month or a fixed monthly closing day (e.g. 25th).",
+            helpTip: {
+                title: "Monthly cycle cutoff",
+                clue: "Closing day",
+                text: "Chooses which day closes each monthly commission period if your payroll cuts off mid-month instead of the 1st–31st.",
+                example: "<code>Day 25 cutoff</code> computes each cycle from the <code>26th</code> of last month through the <code>25th</code>.",
+            },
+            control: "select",
+            options: CUTOFF_DAY_OPTIONS,
+            modalTitle: "Monthly cycle cutoff day",
+        });
+    } else if (form.commission_pay_cycle === "biweekly") {
+        rows.push({
+            key: "commission_biweekly_anchor",
+            label: "Cycle anchor date",
+            icon: "ri:anchor-line",
+            iconTone: "is-indigo",
+            displayValue: form.commission_biweekly_anchor || "Auto-aligned to work week",
+            hint: "Optional start date inside an active 2-week commission cycle.",
+            helpTip: {
+                title: "Bi-weekly anchor date",
+                clue: "Every 14 days",
+                text: "Tells PaySol which two-week pair is your active fortnight when paying staff every two weeks.",
+                example: "Pick any date inside a known pay fortnight, or clear to auto-align to your Work week.",
+            },
+            control: "input",
+            inputType: "date",
+            modalTitle: "Bi-weekly cycle anchor date",
+            modalHelp: "Leave blank to auto-align every 14 days, or pick a date inside a known pay fortnight.",
+            presets: [{ value: "", label: "Reset to auto-align" }],
+        });
+    }
+
+    rows.push({
+        key: "schedule_preview",
+        label: "Active schedule",
+        icon: "ri:calendar-check-line",
+        iconTone: "is-emerald",
+        displayValue: scheduleSummary.value,
+        locked: true,
+        hint: `Current window: ${schedulePreview.value.current.shortRange} · Last closed: ${schedulePreview.value.previous.shortRange}`,
+        helpTip: {
+            title: "Active pay schedule",
+            clue: "Live preview",
+            text: "Shows the exact dates currently computed for Current cycle and Last completed cycle based on your Work week, Cycle, and Cutoff above.",
+            example: `Current: <code>${schedulePreview.value.current.shortRange}</code>`,
+        },
+    });
+
+    return rows;
+});
+
+const jurisdictionDisplay = computed(() => {
+    const countyName =
+        countiesList.value.find((c) => Number(c.id) === Number(selectedCountyId.value))?.name ||
+        business.value?.ward?.county ||
+        "";
+    const constName =
+        constituenciesList.value.find((c) => Number(c.id) === Number(selectedConstituencyId.value))?.name ||
+        business.value?.ward?.constituency ||
+        "";
+    const wardName =
+        wardsList.value.find((w) => Number(w.id) === Number(form.ward_id))?.name ||
+        business.value?.ward?.name ||
+        "";
+    const areaName =
+        areasList.value.find((a) => Number(a.id) === Number(form.area_id))?.name ||
+        business.value?.area?.name ||
+        "";
+    return [countyName, constName, wardName, areaName].filter(Boolean).join(" › ");
+});
+
+const contactChannelRows = computed(() => [
+    {
+        key: "phone",
+        label: "Business phone",
+        icon: "ri:phone-line",
+        iconTone: "is-teal",
+        displayValue: form.phone,
+        emptyText: "Optional · Not set",
+        hint: "Customer support line printed on receipts, quotes, and invoices.",
+        helpTip: {
+            title: "Business phone",
+            clue: "Customer care",
+            text: "Printed at the top or footer of printed receipts and A4 invoices so customers can call your front desk directly.",
+            example: "<code>+254 712 345 678</code>",
+        },
+        control: "input",
+        inputType: "tel",
+        maxLength: 30,
+        modalTitle: "Edit business phone number",
+        modalHelp: "Used for customer support on printed receipts and statements.",
+        placeholder: "e.g. +254 712 345 678",
+    },
+    {
+        key: "email",
+        label: "Business email",
+        icon: "ri:mail-line",
+        iconTone: "is-blue",
+        displayValue: form.email,
+        emptyText: "Optional · Not set",
+        hint: "Receives daily summaries, corporate invoice replies, and billing notices.",
+        helpTip: {
+            title: "Business email",
+            clue: "Inbox & prints",
+            text: "Displayed on formal PDF invoices & quotations and receives business-level billing & report notifications.",
+            example: "<code>contact@mybusiness.co.ke</code>",
+        },
+        control: "input",
+        inputType: "email",
+        maxLength: 120,
+        modalTitle: "Edit business email address",
+        modalHelp: "Official inbox printed on A4 invoices and billing receipts.",
+        placeholder: "e.g. contact@business.co.ke",
+    },
+    {
+        key: "website",
+        label: "Website / catalog",
+        icon: "ri:links-line",
+        iconTone: "is-indigo",
+        displayValue: form.website,
+        emptyText: "Optional · Not set",
+        hint: "Printed on receipts, social headers, and QR menu / checkout links.",
+        helpTip: {
+            title: "Website / online catalog",
+            clue: "QR & receipts",
+            text: "Shown on customer receipts and A4 invoices to link buyers to your site, Instagram catalog, or online ordering page.",
+            example: "<code>https://mybusiness.co.ke</code>",
+        },
+        control: "input",
+        inputType: "url",
+        maxLength: 255,
+        modalTitle: "Edit website or catalog link",
+        modalHelp: "Optional web address displayed on receipts and invoices.",
+        placeholder: "e.g. https://mybusiness.co.ke",
+    },
+]);
+
+const addressRows = computed(() => [
+    {
+        key: "address_line",
+        label: "Street / building address",
+        icon: "ri:signpost-line",
+        iconTone: "is-amber",
+        displayValue: form.address_line,
+        emptyText: "Optional · Not set",
+        hint: "Headquarters floor, building name, and street shown on invoices & statements.",
+        helpTip: {
+            title: "Physical street address",
+            clue: "Receipts & A4",
+            text: "Printed directly under your business name on receipts, quotations, delivery notes, and tax invoices.",
+            example: "<code>3rd Floor, Sarit Centre, Karuna Road</code>",
+        },
+        control: "input",
+        inputType: "text",
+        maxLength: 255,
+        modalTitle: "Edit physical street address",
+        modalHelp: "Include building name, floor, and road so walk-ins and couriers find you fast.",
+        placeholder: "e.g. 3rd Floor, Sarit Centre, Karuna Road",
+    },
+    {
+        key: "city",
+        label: "City / Town",
+        icon: "ri:community-line",
+        iconTone: "is-emerald",
+        displayValue: form.city,
+        emptyText: "Optional · Not set",
+        hint: "Town or city paired with your street address in document headers.",
+        helpTip: {
+            title: "City / Town",
+            clue: "Location header",
+            text: "Appended to your headquarters address on A4 headers and shown in your Business Details summary banner.",
+            example: "<code>Nairobi</code>, <code>Mombasa</code>, or <code>Nakuru</code>",
+        },
+        control: "input",
+        inputType: "text",
+        maxLength: 100,
+        modalTitle: "Edit city or town",
+        placeholder: "e.g. Nairobi",
+    },
+    {
+        key: "po_box",
+        label: "P.O. Box & postal code",
+        icon: "ri:inbox-archive-line",
+        iconTone: "is-slate",
+        displayValue: form.po_box,
+        emptyText: "Optional · Not set",
+        hint: "Formal postal address printed on A4 invoices, LPOs, and supplier statements.",
+        helpTip: {
+            title: "P.O. Box & postal code",
+            clue: "Formal mail",
+            text: "Appears on corporate A4 invoices, credit notes, and Purchase Orders for official Kenya postal correspondence.",
+            example: "<code>P.O. Box 45678-00100</code>",
+        },
+        control: "input",
+        inputType: "text",
+        maxLength: 100,
+        modalTitle: "Edit P.O. Box & postal code",
+        placeholder: "e.g. P.O. Box 45678-00100",
+    },
+    {
+        key: "jurisdiction",
+        label: "Kenyan jurisdiction",
+        icon: "ri:compass-3-line",
+        iconTone: "is-violet",
+        displayValue: jurisdictionDisplay.value,
+        emptyText: "Not set · Pick county, constituency & ward",
+        hint: "County, constituency, ward, and local estate/area for regional reporting.",
+        helpTip: {
+            title: "Kenyan administrative area",
+            clue: "County → Ward",
+            text: "Links your business headquarters to Kenya's official County, Constituency, Ward, and Area directory.",
+            example: "<code>Nairobi › Westlands › Parklands/Highridge</code>",
+        },
+        control: "jurisdiction",
+        modalTitle: "Edit Kenyan administrative jurisdiction",
+        modalHelp: "Select County, Constituency, Ward, and optional Area / Estate.",
+    },
+]);
+
+const BRAND_THEME_PRESETS = [
+    { id: "paysol_royal", name: "PaySol Royal Blue", desc: "Crisp fintech blue paired with fresh mint highlights.", primary: "#2b59ff", accent: "#10b981" },
+    { id: "savannah_emerald", name: "Savannah Emerald", desc: "Organic emerald & warm amber for salons, spas, and grocers.", primary: "#059669", accent: "#f59e0b" },
+    { id: "warm_gold", name: "Amber Reserve", desc: "Bold hospitality gold paired with slate blue controls.", primary: "#d97706", accent: "#3b82f6" },
+    { id: "midnight_lounge", name: "Midnight Lounge", desc: "Deep charcoal contrast for bars, lounges, and boutiques.", primary: "#0f172a", accent: "#10b981" },
+    { id: "ruby_bistro", name: "Ruby Bistro", desc: "Warm crimson paired with sunny gold accents.", primary: "#dc2626", accent: "#f59e0b" },
+    { id: "plum_studio", name: "Plum Studio", desc: "Modern violet with coral highlights for creative studios.", primary: "#7c3aed", accent: "#ec4899" },
+];
+
+const activeBrandPreset = computed(() => {
+    const p = String(form.primary_color || "").toLowerCase();
+    const a = String(form.accent_color || "").toLowerCase();
+    return BRAND_THEME_PRESETS.find((t) => t.primary.toLowerCase() === p && t.accent.toLowerCase() === a) || null;
+});
+
+const brandingColorRows = computed(() => [
+    {
+        key: "primary_color",
+        label: "Primary brand color",
+        icon: "ri:paint-fill",
+        iconTone: "is-indigo",
+        displayValue: form.primary_color || "#2b59ff",
+        swatches: [form.primary_color || "#2b59ff"],
+        hint: "Main color for page headers, top brand strips, buttons, and A4 headers.",
+        helpTip: {
+            title: "Primary brand color",
+            clue: "Theme & prints",
+            text: "Applied to your business strip, action buttons, and default PDF/A4 invoice banners across PaySol.",
+            example: "Pick a preset dot or enter a 6-digit hex like <code>#2b59ff</code>.",
+        },
+        control: "color",
+        modalTitle: "Edit primary brand color",
+        modalHelp: "Used on action buttons, headers, customer displays, and A4 document accents.",
+        presets: [
+            { value: "#2b59ff", label: "PaySol Blue" },
+            { value: "#059669", label: "Emerald" },
+            { value: "#d97706", label: "Amber Gold" },
+            { value: "#dc2626", label: "Crimson" },
+            { value: "#7c3aed", label: "Violet" },
+            { value: "#0f172a", label: "Midnight" },
+        ],
+    },
+    {
+        key: "accent_color",
+        label: "Accent brand color",
+        icon: "ri:contrast-drop-2-line",
+        iconTone: "is-emerald",
+        displayValue: form.accent_color || "#10b981",
+        swatches: [form.accent_color || "#10b981"],
+        hint: "Secondary highlight color for status badges, verified tags, and chips.",
+        helpTip: {
+            title: "Accent brand color",
+            clue: "Badges & states",
+            text: "Pairs with your Primary color for Verified pills, customer display tags, and positive highlights.",
+            example: "Mint <code>#10b981</code> or Gold <code>#f59e0b</code>",
+        },
+        control: "color",
+        modalTitle: "Edit accent brand color",
+        modalHelp: "Secondary color for badges, verified pills, and quick action highlights.",
+        presets: [
+            { value: "#10b981", label: "Mint" },
+            { value: "#3b82f6", label: "Sky Blue" },
+            { value: "#f59e0b", label: "Amber" },
+            { value: "#ec4899", label: "Rose" },
+            { value: "#6366f1", label: "Indigo" },
+        ],
+    },
+    {
+        key: "brand_theme_preset",
+        label: "Curated theme pair",
+        icon: "ri:brush-3-line",
+        iconTone: "is-amber",
+        displayValue: activeBrandPreset.value ? activeBrandPreset.value.name : "Custom palette pair",
+        swatches: [form.primary_color || "#2b59ff", form.accent_color || "#10b981"],
+        hint: "One-click matched Primary + Accent color pairs tailored for storefronts.",
+        helpTip: {
+            title: "Curated theme pair",
+            clue: "Matched pair",
+            text: "Updates both Primary and Accent colors together with tested high-contrast combinations.",
+            example: "<code>PaySol Royal Blue</code> or <code>Midnight Lounge</code>",
+        },
+        control: "theme_pair",
+        modalTitle: "Choose a curated color theme",
+        modalHelp: "Pick any matched palette pair to update both Primary and Accent colors together.",
+    },
+]);
+
+const bizFieldModalEl = ref(null);
+const bizFieldInputEl = ref(null);
+const activeField = ref(null);
+const draftFieldValue = ref("");
+const bizFieldError = ref("");
+const savingField = ref(false);
+let bizBsModal = null;
+let geoSnapshot = null;
+let geoSavedInModal = false;
+
+function triggerLogoUpload() {
+    document.getElementById("tenant-logo-cropper-upload")?.click();
+}
+
+function attachFieldModalHiddenHook() {
+    if (!bizFieldModalEl.value || bizFieldModalEl.value.dataset.geoHooked) return;
+    bizFieldModalEl.value.dataset.geoHooked = "1";
+    bizFieldModalEl.value.addEventListener("hidden.bs.modal", () => {
+        if (geoSnapshot && !geoSavedInModal) {
+            selectedCountyId.value = geoSnapshot.countyId;
+            selectedConstituencyId.value = geoSnapshot.constituencyId;
+            form.ward_id = geoSnapshot.wardId;
+            form.area_id = geoSnapshot.areaId;
+            if (geoSnapshot.wardId) {
+                initJurisdictionFromWard(geoSnapshot.wardId);
+            }
+        }
+        geoSnapshot = null;
+        geoSavedInModal = false;
+    });
+}
+
+async function openFieldEditor(row) {
+    if (!row || row.locked) return;
+    activeField.value = row;
+    bizFieldError.value = "";
+    if (row.control === "jurisdiction") {
+        geoSnapshot = {
+            countyId: selectedCountyId.value,
+            constituencyId: selectedConstituencyId.value,
+            wardId: form.ward_id,
+            areaId: form.area_id,
+        };
+        geoSavedInModal = false;
+    } else if (row.control === "theme_pair") {
+        draftFieldValue.value = activeBrandPreset.value?.id || BRAND_THEME_PRESETS[0].id;
+    } else {
+        draftFieldValue.value = row.rawValue !== undefined ? row.rawValue : form[row.key];
+    }
+    await nextTick();
+    if (bizFieldModalEl.value && window.bootstrap?.Modal) {
+        attachFieldModalHiddenHook();
+        bizBsModal = window.bootstrap.Modal.getOrCreateInstance(bizFieldModalEl.value);
+        bizBsModal.show();
+        setTimeout(() => bizFieldInputEl.value?.focus?.(), 150);
+    }
+}
+
+async function saveActiveField() {
+    if (!activeField.value) return;
+
+    if (activeField.value.control === "jurisdiction") {
+        savingField.value = true;
+        bizFieldError.value = "";
+        try {
+            const response = await businessApi.update({
+                ward_id: form.ward_id || null,
+                area_id: form.area_id || null,
+            });
+            business.value = response.data?.data || business.value;
+            originalFormSnapshot.value = JSON.stringify(form);
+            geoSavedInModal = true;
+            bizBsModal?.hide();
+            showToast("Saved", "Kenyan administrative jurisdiction updated.");
+        } catch (err) {
+            bizFieldError.value = err.response?.data?.message || "Could not save jurisdiction.";
+        } finally {
+            savingField.value = false;
+        }
+        return;
+    }
+
+    if (activeField.value.control === "theme_pair") {
+        const preset = BRAND_THEME_PRESETS.find((t) => t.id === draftFieldValue.value);
+        if (!preset) {
+            bizFieldError.value = "Please select a theme palette.";
+            return;
+        }
+        savingField.value = true;
+        bizFieldError.value = "";
+        try {
+            const response = await businessApi.update({
+                primary_color: preset.primary,
+                accent_color: preset.accent,
+            });
+            business.value = response.data?.data || business.value;
+            form.primary_color = preset.primary;
+            form.accent_color = preset.accent;
+            originalFormSnapshot.value = JSON.stringify(form);
+            bizBsModal?.hide();
+            showToast("Saved", `Applied ${preset.name} palette.`);
+        } catch (err) {
+            bizFieldError.value = err.response?.data?.message || "Could not apply palette.";
+        } finally {
+            savingField.value = false;
+        }
+        return;
+    }
+
+    const key = activeField.value.key;
+    let val = draftFieldValue.value;
+
+    if (typeof val === "string" && activeField.value.control !== "radio") {
+        val = val.trim();
+    }
+    if (activeField.value.control === "color" && !/^#[0-9A-Fa-f]{6}$/.test(String(val || ""))) {
+        bizFieldError.value = "Enter a valid 6-digit hex color like #2b59ff.";
+        return;
+    }
+    if (key === "name" && !val) {
+        bizFieldError.value = "Please enter the business trade name.";
+        return;
+    }
+    if (key === "short_name" && !val) {
+        bizFieldError.value = "Please enter a handle / short name.";
+        return;
+    }
+    if (key === "email" && val && !/^\S+@\S+\.\S+$/.test(val)) {
+        bizFieldError.value = "Please enter a valid email address.";
+        return;
+    }
+    if (key === "kra_pin" && typeof val === "string") {
+        val = val.toUpperCase();
+    }
+    if (["commission_biweekly_anchor", "kra_pin", "phone", "email", "website", "address_line", "city", "po_box"].includes(key)) {
+        val = val || null;
+    }
+
+    savingField.value = true;
+    bizFieldError.value = "";
+    try {
+        const response = await businessApi.update({ [key]: val });
+        const updated = response.data?.data || {};
+        business.value = updated;
+        form[key] = val === null ? "" : val;
+        originalFormSnapshot.value = JSON.stringify(form);
+        if (updated.schedule) {
+            authStore.setSchedule(updated.schedule);
+        } else {
+            authStore.setSchedule(scheduleInput.value);
+        }
+        bizBsModal?.hide();
+        showToast("Saved", `${activeField.value.label} updated.`);
+    } catch (err) {
+        bizFieldError.value = err.response?.data?.message || "Could not save change.";
+    } finally {
+        savingField.value = false;
+    }
+}
+
+onBeforeUnmount(() => {
+    bizBsModal?.dispose?.();
+});
 
 onMounted(() => {
     fetchBusinessDetails();

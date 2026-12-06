@@ -9,11 +9,21 @@
                 <SkeletonLoader width="215px" height="12px" custom-radius="4px" />
             </div>
 
-            <!-- 2. 5-Stat Horizontal Pill Strip -->
-            <div class="metric-pill-strip mx-auto mb-4">
-                <div v-for="n in 5" :key="`mps-${n}`" class="metric-pill-item d-flex flex-column align-items-center">
-                    <SkeletonLoader width="68px" height="14px" custom-radius="4px" class="mb-2" />
-                    <SkeletonLoader width="60px" height="10px" custom-radius="4px" />
+            <!-- 2. 5-Stat Interactive Strip + Line Graph Skeleton -->
+            <div class="metric-pill-card mx-auto mb-4">
+                <div class="metric-pill-strip">
+                    <div v-for="n in 5" :key="`mps-${n}`" class="metric-pill-item d-flex flex-column align-items-center">
+                        <SkeletonLoader width="20px" height="20px" custom-radius="6px" class="mb-2" />
+                        <SkeletonLoader width="68px" height="14px" custom-radius="4px" class="mb-2" />
+                        <SkeletonLoader width="60px" height="10px" custom-radius="4px" />
+                    </div>
+                </div>
+                <div class="metric-trend-panel">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <SkeletonLoader width="175px" height="13px" custom-radius="4px" />
+                        <SkeletonLoader width="128px" height="11px" custom-radius="4px" />
+                    </div>
+                    <SkeletonLoader width="100%" height="180px" custom-radius="8px" />
                 </div>
             </div>
 
@@ -126,27 +136,63 @@
                 </p>
             </div>
 
-            <!-- 2. Pill Summary Metric Strip -->
-            <div class="metric-pill-strip mx-auto mb-4">
-                <div class="metric-pill-item">
-                    <div class="metric-pill-value">{{ formatKES(metrics?.total_commission_kes || 0, { decimals: 0 }) }}</div>
-                    <div class="metric-pill-label">Total commission</div>
+            <!-- 2. Clickable Stats Strip + Meta-Style Smooth Line Graph (centered solid-black icons) -->
+            <div class="metric-pill-card mx-auto mb-4" :class="{ 'is-refreshing': loading }">
+                <div class="metric-pill-strip" role="tablist" aria-label="Commission performance metrics">
+                    <template v-for="tile in statTiles" :key="tile.key">
+                        <button
+                            v-if="tile.chartable"
+                            type="button"
+                            role="tab"
+                            class="metric-pill-item is-clickable"
+                            :class="{ 'is-active': selectedMetric === tile.key }"
+                            :style="{ '--metric-accent': tile.color }"
+                            :aria-selected="selectedMetric === tile.key"
+                            :title="tile.tooltip || `Show ${tile.label.toLowerCase()} trend`"
+                            @click="selectedMetric = tile.key"
+                        >
+                            <span class="metric-pill-icon" aria-hidden="true"><Icon :icon="tile.icon" /></span>
+                            <span class="metric-pill-value">{{ tile.value }}</span>
+                            <span class="metric-pill-label">{{ tile.label }}</span>
+                        </button>
+                        <div
+                            v-else
+                            class="metric-pill-item"
+                            :title="tile.tooltip || tile.label"
+                        >
+                            <span class="metric-pill-icon" aria-hidden="true"><Icon :icon="tile.icon" /></span>
+                            <div class="metric-pill-value">{{ tile.value }}</div>
+                            <div class="metric-pill-label">{{ tile.label }}</div>
+                        </div>
+                    </template>
                 </div>
-                <div class="metric-pill-item">
-                    <div class="metric-pill-value">{{ formatKES(metrics?.peak_day_kes || 0, { decimals: 0 }) }}</div>
-                    <div class="metric-pill-label">Peak day</div>
-                </div>
-                <div class="metric-pill-item">
-                    <div class="metric-pill-value">{{ metrics?.services_count ?? 0 }}</div>
-                    <div class="metric-pill-label">Services done</div>
-                </div>
-                <div class="metric-pill-item">
-                    <div class="metric-pill-value">{{ metrics?.longest_streak_days ?? 0 }} {{ (metrics?.longest_streak_days ?? 0) === 1 ? 'day' : 'days' }}</div>
-                    <div class="metric-pill-label">Longest streak</div>
-                </div>
-                <div class="metric-pill-item">
-                    <div class="metric-pill-value">{{ metrics?.current_streak_days ?? 0 }} {{ (metrics?.current_streak_days ?? 0) === 1 ? 'day' : 'days' }}</div>
-                    <div class="metric-pill-label">Current streak</div>
+
+                <div class="metric-trend-panel">
+                    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2 mb-2">
+                        <div class="d-flex align-items-baseline gap-2 flex-wrap">
+                            <span class="fw-semibold text-dark font-size-13">{{ activeChartMeta.title }}</span>
+                            <span class="text-muted font-size-12">
+                                · {{ trendBucketLabel }}<template v-if="rangeSubtitle"> · {{ rangeSubtitle }}</template>
+                            </span>
+                        </div>
+                        <span v-if="activeChartMeta.summaryNote" class="text-muted font-size-12">
+                            {{ activeChartMeta.summaryNote }}
+                        </span>
+                    </div>
+
+                    <div v-if="!hasAnyTrendActivity" class="text-center py-4 text-muted font-size-13">
+                        No {{ activeChartMeta.label.toLowerCase() }} recorded in this date window yet.
+                    </div>
+                    <TrendCompareChart
+                        v-else
+                        :points="trendPoints"
+                        :name="activeChartMeta.label"
+                        :compare="false"
+                        :color="activeChartMeta.color"
+                        :height="195"
+                        :format="activeChartMeta.format"
+                        :axis-format="activeChartMeta.axisFormat"
+                    />
                 </div>
             </div>
 
@@ -366,8 +412,10 @@ import { ref, reactive, computed } from 'vue'
 import { Icon } from '@iconify/vue'
 import { subDays, format, addDays, startOfWeek } from 'date-fns'
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
+import TrendCompareChart from '@/components/Charts/Trend.Compare.chart.vue'
 import DistributionBarChart from '@/components/Charts/Distribution.Bar.chart.vue'
 import { formatKES } from '@/utils/currency'
+import { buildTrendSeries, formatShortKesAxis } from '@/utils/trendSeries'
 import { initialsOf } from '../helpers/staffMeta'
 import { formatRuleLabel } from '../helpers/commissionMeta'
 import { PRODUCT_TAG_TONES, productTagStyle } from '@/pages/Products/helpers/productMeta'
@@ -388,6 +436,7 @@ const props = defineProps({
 const emit = defineEmits(['edit-rate', 'assign-service'])
 
 const activityMode = ref(['daily', 'weekly', 'cumulative'].includes(props.defaultMode) ? props.defaultMode : 'weekly')
+const selectedMetric = ref('commission')
 const hoveredNote = ref('')
 const activityPanelRef = ref(null)
 const hoveredColIdx = ref(null)
@@ -436,6 +485,146 @@ const dailyMap = computed(() => {
     const m = new Map()
     for (const d of props.daily || []) m.set(d.date, d)
     return m
+})
+
+const CHART_METRIC_CONFIG = {
+    commission: {
+        label: 'Total commission',
+        title: 'Total commission over time',
+        field: 'commission_kes',
+        color: '#1976f3',
+        format: (n) => formatKES(n || 0),
+        axisFormat: formatShortKesAxis,
+    },
+    customers: {
+        label: 'Customers served',
+        title: 'Customers served over time',
+        field: 'customers_count',
+        color: '#0d9488',
+        format: (n) => `${Math.round(n || 0).toLocaleString('en-KE')} ${Math.round(n || 0) === 1 ? 'customer' : 'customers'}`,
+        axisFormat: (n) => Math.round(n || 0).toLocaleString('en-KE'),
+    },
+    services: {
+        label: 'Services done',
+        title: 'Services completed over time',
+        field: 'jobs_count',
+        color: '#4f46e5',
+        format: (n) => `${Math.round(n || 0).toLocaleString('en-KE')} ${Math.round(n || 0) === 1 ? 'service' : 'services'}`,
+        axisFormat: (n) => Math.round(n || 0).toLocaleString('en-KE'),
+    },
+    sales: {
+        label: 'Service sales',
+        title: 'Service sales value over time',
+        field: 'sales_value_kes',
+        color: '#0284c7',
+        format: (n) => formatKES(n || 0),
+        axisFormat: formatShortKesAxis,
+    },
+}
+
+const statTiles = computed(() => {
+    const m = props.metrics || {}
+    const curStreak = Number(m.current_streak_days ?? 0)
+    const bestStreak = Number(m.longest_streak_days ?? 0)
+    const custCount = Number(m.customers_count ?? 0)
+    const srvCount = Number(m.services_count ?? 0)
+    const peakDate = m.peak_day_date || ''
+
+    return [
+        {
+            key: 'commission',
+            chartable: true,
+            label: 'Total commission',
+            icon: 'ri:wallet-3-line',
+            color: CHART_METRIC_CONFIG.commission.color,
+            value: formatKES(m.total_commission_kes || 0, { decimals: 0 }),
+            tooltip: peakDate
+                ? `Click to view commission trend (Peak ${formatKES(m.peak_day_kes || 0, { decimals: 0 })} on ${peakDate})`
+                : 'Click to view commission trend',
+        },
+        {
+            key: 'customers',
+            chartable: true,
+            label: 'Customers served',
+            icon: 'ri:group-line',
+            color: CHART_METRIC_CONFIG.customers.color,
+            value: custCount.toLocaleString('en-KE'),
+            tooltip: 'Click to view distinct customer orders served over time',
+        },
+        {
+            key: 'services',
+            chartable: true,
+            label: 'Services done',
+            icon: 'ri:scissors-2-line',
+            color: CHART_METRIC_CONFIG.services.color,
+            value: srvCount.toLocaleString('en-KE'),
+            tooltip: 'Click to view completed service count over time',
+        },
+        {
+            key: 'sales',
+            chartable: true,
+            label: 'Service sales',
+            icon: 'ri:bar-chart-2-line',
+            color: CHART_METRIC_CONFIG.sales.color,
+            value: formatKES(m.total_sales_value_kes || 0, { decimals: 0 }),
+            tooltip: 'Click to view attributed service sales value over time',
+        },
+        {
+            key: 'streak',
+            chartable: false,
+            label: bestStreak > 0 ? `Active streak (best ${bestStreak}d)` : 'Active streak',
+            icon: 'ri:fire-line',
+            value: `${curStreak} ${curStreak === 1 ? 'day' : 'days'}`,
+            tooltip: `Current streak: ${curStreak} ${curStreak === 1 ? 'day' : 'days'} · Longest streak: ${bestStreak} ${bestStreak === 1 ? 'day' : 'days'}`,
+        },
+    ]
+})
+
+const trendResult = computed(() => {
+    const cfg = CHART_METRIC_CONFIG[selectedMetric.value] || CHART_METRIC_CONFIG.commission
+    return buildTrendSeries({
+        daily: props.daily || [],
+        from: props.metrics?.from,
+        to: props.metrics?.to,
+        field: cfg.field,
+    })
+})
+
+const trendBucketLabel = computed(() => trendResult.value.bucketLabel)
+const rangeSubtitle = computed(() => trendResult.value.rangeLabel)
+const trendPoints = computed(() => trendResult.value.points)
+
+const hasAnyTrendActivity = computed(() =>
+    (props.daily || []).some((d) => Number(d?.jobs_count || 0) > 0 || Number(d?.commission_kes || 0) > 0),
+)
+
+const activeChartMeta = computed(() => {
+    const cfg = CHART_METRIC_CONFIG[selectedMetric.value] || CHART_METRIC_CONFIG.commission
+    const m = props.metrics || {}
+    let summaryNote = ''
+
+    if (selectedMetric.value === 'commission') {
+        const peak = Number(m.peak_day_kes || 0)
+        summaryNote = peak > 0
+            ? `Peak day: ${formatKES(peak, { decimals: 0 })}${m.peak_day_date ? ` (${m.peak_day_date})` : ''}`
+            : ''
+    } else if (selectedMetric.value === 'customers') {
+        const daysCount = Number(m.active_days_count ?? (props.daily || []).length)
+        summaryNote = daysCount > 0 ? `Across ${daysCount} active ${daysCount === 1 ? 'day' : 'days'}` : ''
+    } else if (selectedMetric.value === 'services') {
+        const avg = Number(m.avg_commission_kes || 0)
+        summaryNote = avg > 0 ? `Avg ${formatKES(avg)} commission / service` : ''
+    } else if (selectedMetric.value === 'sales') {
+        const totalSales = Number(m.total_sales_value_kes || 0)
+        const totalComm = Number(m.total_commission_kes || 0)
+        const ratePct = totalSales > 0 ? Math.round((totalComm / totalSales) * 1000) / 10 : 0
+        summaryNote = ratePct > 0 ? `${ratePct}% effective payout` : ''
+    }
+
+    return {
+        ...cfg,
+        summaryNote,
+    }
 })
 
 const maxDailyComm = computed(() => {

@@ -149,8 +149,8 @@
                         <!-- Worker shortcut to grant POS login or view linked staff account -->
                         <template v-else-if="mode === 'worker' && canManage">
                             <router-link
-                                v-if="overview.subject?.membership_id"
-                                :to="`/staff/${overview.subject.membership_id}`"
+                                v-if="overview.subject?.membership_encrypted_id || overview.subject?.membership_id"
+                                :to="`/staff/${overview.subject.membership_encrypted_id || overview.subject.membership_id}`"
                                 class="btn btn-white border"
                             >
                                 <Icon icon="ri:user-settings-line" class="me-1" /> POS account
@@ -505,8 +505,110 @@
                     <p class="text-muted font-size-13 mb-0">No cash variances, flagged payments, voids, or recent exceptions found.</p>
                 </div>
 
-                <div v-else class="border rounded-3 overflow-hidden">
-                    <div class="table-responsive">
+                <template v-else>
+                    <!-- Table Search & Filters Bar (outside overflow-hidden so dropdowns never clip) -->
+                    <div class="mb-2 d-flex flex-wrap align-items-stretch gap-2 staff-dash-toolbar">
+                        <div class="search-box mb-0 me-0 flex-grow-1" style="min-width: 210px;">
+                            <div class="position-relative">
+                                <input
+                                    v-model="eventQuery"
+                                    type="text"
+                                    class="form-control bg-light rounded"
+                                    style="padding-right: 34px;"
+                                    placeholder="Search events or details..."
+                                    spellcheck="false"
+                                    aria-label="Search notable events"
+                                />
+                                <i class="bx bx-search-alt search-icon fs-4"></i>
+                                <i
+                                    v-if="eventQuery"
+                                    title="Clear search"
+                                    style="right: 12px; left: unset;"
+                                    class="mdi mdi-close search-icon cursor-pointer fs-4"
+                                    @click="eventQuery = ''"
+                                ></i>
+                            </div>
+                        </div>
+
+                        <div v-if="eventTypeOptions.length" class="position-relative d-flex flex-shrink-0">
+                            <button
+                                type="button"
+                                class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                            >
+                                <Icon icon="ri:price-tag-3-line" class="fs-5" :class="{ 'text-primary': !!eventTypeFilter }" />
+                                <span :class="{ 'text-primary': !!eventTypeFilter }">{{ eventTypeFilter || 'Type' }}</span>
+                                <i class="mdi mdi-chevron-down fs-5"></i>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 190px; max-height: 260px; overflow-y: auto;">
+                                <h6 class="dropdown-header">Event Type</h6>
+                                <a
+                                    href="javascript:void(0);"
+                                    class="dropdown-item"
+                                    :class="{ active: !eventTypeFilter }"
+                                    @click="eventTypeFilter = ''"
+                                >
+                                    All types
+                                </a>
+                                <a
+                                    v-for="tp in eventTypeOptions"
+                                    :key="`evtp-${tp}`"
+                                    href="javascript:void(0);"
+                                    class="dropdown-item"
+                                    :class="{ active: eventTypeFilter === tp }"
+                                    @click="eventTypeFilter = tp"
+                                >
+                                    {{ tp }}
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="position-relative d-flex flex-shrink-0">
+                            <button
+                                type="button"
+                                class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                            >
+                                <Icon icon="ri:alert-line" class="fs-5" :class="{ 'text-primary': !!eventSeverityFilter }" />
+                                <span :class="{ 'text-primary': !!eventSeverityFilter }">{{ eventSeverityLabel }}</span>
+                                <i class="mdi mdi-chevron-down fs-5"></i>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 175px;">
+                                <h6 class="dropdown-header">Severity</h6>
+                                <a
+                                    v-for="opt in EVENT_SEVERITY_OPTIONS"
+                                    :key="`evs-${opt.value || 'all'}`"
+                                    href="javascript:void(0);"
+                                    class="dropdown-item"
+                                    :class="{ active: eventSeverityFilter === opt.value }"
+                                    @click="eventSeverityFilter = opt.value"
+                                >
+                                    {{ opt.label }}
+                                </a>
+                            </div>
+                        </div>
+
+                        <button
+                            v-if="hasActiveEventFilters"
+                            type="button"
+                            class="btn btn-white border text-muted"
+                            @click="clearEventFilters"
+                        >
+                            Clear
+                        </button>
+                    </div>
+
+                    <div class="border rounded-3 overflow-hidden">
+                        <div v-if="!filteredEvents.length" class="p-4 text-center bg-light bg-opacity-50">
+                            <Icon icon="ri:search-line" class="fs-2 text-muted opacity-50 mb-2" />
+                            <div class="fw-semibold text-dark font-size-14 mb-1">No matching events</div>
+                            <p class="text-muted font-size-13 mb-3">Adjust your search or filters to inspect other events.</p>
+                            <button type="button" class="btn btn-sm btn-white border" @click="clearEventFilters">Clear filters</button>
+                        </div>
+
+                        <div v-else class="table-responsive">
                         <table class="table table-hover verticle-middle mb-0 simple-log-table">
                             <thead class="table-light text-nowrap">
                                 <tr>
@@ -519,7 +621,7 @@
                             </thead>
                             <tbody>
                                 <tr
-                                    v-for="ev in overview.events"
+                                    v-for="ev in filteredEvents"
                                     :key="ev.id"
                                     class="cursor-pointer"
                                     @click="goToSection(ev.section)"
@@ -562,6 +664,7 @@
                         </table>
                     </div>
                 </div>
+                </template>
             </div>
         </template>
     </div>
@@ -609,6 +712,49 @@ const overview = ref(null)
 // Hybrid interactive toggles
 const trendMetric = ref('sales')
 const mixTab = ref('services')
+const eventQuery = ref('')
+const eventTypeFilter = ref('')
+const eventSeverityFilter = ref('')
+
+const EVENT_SEVERITY_OPTIONS = [
+    { value: '', label: 'All severities' },
+    { value: 'danger', label: 'High' },
+    { value: 'warning', label: 'Attention' },
+    { value: 'info', label: 'Info' },
+]
+
+const eventTypeOptions = computed(() =>
+    [...new Set((overview.value?.events || []).map((ev) => ev.badge).filter(Boolean))].sort(),
+)
+
+const hasActiveEventFilters = computed(() =>
+    !!(eventQuery.value.trim() || eventTypeFilter.value || eventSeverityFilter.value),
+)
+
+const eventSeverityLabel = computed(() =>
+    eventSeverityFilter.value
+        ? (EVENT_SEVERITY_OPTIONS.find((o) => o.value === eventSeverityFilter.value)?.label || 'Severity')
+        : 'Severity',
+)
+
+function clearEventFilters() {
+    eventQuery.value = ''
+    eventTypeFilter.value = ''
+    eventSeverityFilter.value = ''
+}
+
+const filteredEvents = computed(() => {
+    const list = overview.value?.events || []
+    const q = eventQuery.value.trim().toLowerCase()
+    return list.filter((ev) => {
+        if (eventTypeFilter.value && ev.badge !== eventTypeFilter.value) return false
+        if (eventSeverityFilter.value && ev.severity !== eventSeverityFilter.value) return false
+        if (!q) return true
+        return [ev.badge, ev.title, ev.detail, ev.section]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q))
+    })
+})
 
 const windowDays = computed(() => Math.max(1, Number(overview.value?.window?.days || 30)))
 

@@ -125,6 +125,14 @@ const PHOTO_MIME_EXT = {
     'image/webp': 'webp',
 }
 
+export function staffRef(record) {
+    return record?.encrypted_id || record?.membership_encrypted_id || record?.id || ''
+}
+
+export function workerRef(record) {
+    return record?.encrypted_id || record?.worker_encrypted_id || record?.linked_worker_encrypted_id || record?.worker_id || record?.id || ''
+}
+
 export function dataUrlToFile(dataUrl, baseName = 'staff-photo') {
     const [header, base64] = String(dataUrl).split(',')
     const mime = header?.match(/:(.*?);/)?.[1] || 'image/jpeg'

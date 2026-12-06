@@ -9,7 +9,10 @@
                 </p>
             </div>
             <div class="d-flex flex-wrap align-items-stretch gap-2 staff-dash-toolbar">
-                <DateRangePicker v-model:dateFrom="dateFrom" v-model:dateTo="dateTo" />
+                <PayCycleQuickBar
+                    v-model:date-from="dateFrom"
+                    v-model:date-to="dateTo"
+                />
                 <button
                     type="button"
                     class="btn btn-white border d-inline-flex align-items-center gap-1"
@@ -55,37 +58,144 @@
             </div>
         </div>
 
-        <!-- 3. LEDGER TABLE BAND (SIMPLE LOGS TABLE, FILLS REMAINING HEIGHT) -->
+        <!-- 3. TABLE SEARCH & FILTERS + LEDGER TABLE (AFTER STATS) -->
         <div class="border-top flex-grow-1 d-flex flex-column">
-            <div v-if="loading" class="table-responsive flex-grow-1">
-                <table class="table verticle-middle mb-0 simple-log-table">
-                    <thead class="table-light text-nowrap">
-                        <tr>
-                            <th>Date &amp; Order</th>
-                            <th>Service</th>
-                            <th>Branch</th>
-                            <th class="text-end">Share</th>
-                            <th class="text-end">Sales value</th>
-                            <th class="text-end">Commission</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="n in 4" :key="`clsk-${n}`">
-                            <td>
-                                <SkeletonLoader width="118px" height="13px" custom-radius="4px" class="mb-1" />
-                                <SkeletonLoader width="84px" height="11px" custom-radius="4px" />
-                            </td>
-                            <td>
-                                <SkeletonLoader width="110px" height="13px" custom-radius="4px" class="mb-1" />
-                                <SkeletonLoader width="42px" height="11px" custom-radius="4px" />
-                            </td>
-                            <td><SkeletonLoader width="54px" height="12px" custom-radius="4px" /></td>
-                            <td class="text-end"><SkeletonLoader width="44px" height="16px" custom-radius="4px" class="ms-auto" /></td>
-                            <td class="text-end"><SkeletonLoader width="74px" height="12px" custom-radius="4px" class="ms-auto" /></td>
-                            <td class="text-end"><SkeletonLoader width="74px" height="13px" custom-radius="4px" class="ms-auto" /></td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="px-3 px-md-4 py-3 border-bottom bg-white d-flex flex-wrap align-items-stretch gap-2 staff-dash-toolbar">
+                <div class="search-box mb-0 me-0 flex-grow-1" style="min-width: 210px;">
+                    <div class="position-relative">
+                        <input
+                            v-model="searchQuery"
+                            type="text"
+                            class="form-control bg-light rounded"
+                            style="padding-right: 34px;"
+                            placeholder="Search order #, service, branch..."
+                            spellcheck="false"
+                            aria-label="Search completed jobs ledger"
+                        />
+                        <i class="bx bx-search-alt search-icon fs-4"></i>
+                        <i
+                            v-if="searchQuery"
+                            title="Clear search"
+                            style="right: 12px; left: unset;"
+                            class="mdi mdi-close search-icon cursor-pointer fs-4"
+                            @click="searchQuery = ''"
+                        ></i>
+                    </div>
+                </div>
+
+                <div class="position-relative d-flex flex-shrink-0">
+                    <button
+                        type="button"
+                        class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                    >
+                        <Icon icon="ri:scissors-2-line" class="fs-5" :class="{ 'text-primary': !!serviceFilter }" />
+                        <span :class="{ 'text-primary': !!serviceFilter }">{{ serviceFilter || 'Service' }}</span>
+                        <i class="mdi mdi-chevron-down fs-5"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 210px; max-height: 280px; overflow-y: auto;">
+                        <h6 class="dropdown-header">Service</h6>
+                        <a
+                            href="javascript:void(0);"
+                            class="dropdown-item"
+                            :class="{ active: !serviceFilter }"
+                            @click="serviceFilter = ''"
+                        >
+                            All services
+                        </a>
+                        <a
+                            v-for="srv in serviceOptions"
+                            :key="`lsrv-${srv}`"
+                            href="javascript:void(0);"
+                            class="dropdown-item"
+                            :class="{ active: serviceFilter === srv }"
+                            @click="serviceFilter = srv"
+                        >
+                            {{ srv }}
+                        </a>
+                    </div>
+                </div>
+
+                <div v-if="branchOptions.length" class="position-relative d-flex flex-shrink-0">
+                    <button
+                        type="button"
+                        class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                    >
+                        <Icon icon="ri:store-2-line" class="fs-5" :class="{ 'text-primary': !!branchFilter }" />
+                        <span :class="{ 'text-primary': !!branchFilter }">{{ branchFilter || 'Branch' }}</span>
+                        <i class="mdi mdi-chevron-down fs-5"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 190px; max-height: 260px; overflow-y: auto;">
+                        <h6 class="dropdown-header">Branch</h6>
+                        <a
+                            href="javascript:void(0);"
+                            class="dropdown-item"
+                            :class="{ active: !branchFilter }"
+                            @click="branchFilter = ''"
+                        >
+                            All branches
+                        </a>
+                        <a
+                            v-for="br in branchOptions"
+                            :key="`lbr-${br}`"
+                            href="javascript:void(0);"
+                            class="dropdown-item"
+                            :class="{ active: branchFilter === br }"
+                            @click="branchFilter = br"
+                        >
+                            {{ br }}
+                        </a>
+                    </div>
+                </div>
+
+                <div class="position-relative d-flex flex-shrink-0">
+                    <button
+                        type="button"
+                        class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                    >
+                        <Icon icon="ri:pie-chart-2-line" class="fs-5" :class="{ 'text-primary': shareFilter !== 'all' }" />
+                        <span :class="{ 'text-primary': shareFilter !== 'all' }">{{ shareFilterLabel }}</span>
+                        <i class="mdi mdi-chevron-down fs-5"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 180px;">
+                        <h6 class="dropdown-header">Split Share</h6>
+                        <a
+                            v-for="opt in SHARE_FILTERS"
+                            :key="opt.key"
+                            href="javascript:void(0);"
+                            class="dropdown-item"
+                            :class="{ active: shareFilter === opt.key }"
+                            @click="shareFilter = opt.key"
+                        >
+                            {{ opt.label }}
+                        </a>
+                    </div>
+                </div>
+
+                <LedgerViewDropdown v-model="ledgerViewMode" />
+
+                <button
+                    v-if="hasActiveTableFilters"
+                    type="button"
+                    class="btn btn-white border text-muted"
+                    @click="clearTableFilters"
+                >
+                    Clear
+                </button>
+            </div>
+            <div v-if="loading" class="px-3 px-md-4 py-3 flex-grow-1">
+                <CompletedJobLedgerDays
+                    :lines="[]"
+                    :loading="true"
+                    :view-mode="ledgerViewMode"
+                    :week-starts-on="weekStartsOn"
+                    :reference-date="dateTo"
+                />
             </div>
 
             <div v-else-if="loadError" class="card-body p-4 text-center flex-grow-1 d-flex flex-column align-items-center justify-content-center">
@@ -99,48 +209,40 @@
                 <p class="small mb-0">Adjust the date range to inspect past service payouts.</p>
             </div>
 
+            <div v-else-if="!filteredLines.length" class="card-body p-5 text-center text-muted flex-grow-1 d-flex flex-column align-items-center justify-content-center">
+                <Icon icon="ri:search-line" class="fs-1 opacity-25 d-block mx-auto mb-2" />
+                <div class="fw-semibold text-dark mb-1">No matching jobs</div>
+                <p class="font-size-13 mb-3">Adjust your search or filters to inspect other completed jobs.</p>
+                <button type="button" class="btn btn-sm btn-white border" @click="clearTableFilters">Clear filters</button>
+            </div>
+
             <template v-else>
-                <div class="table-responsive flex-grow-1">
-                    <table class="table table-hover verticle-middle mb-0 simple-log-table">
-                        <thead class="table-light text-nowrap">
-                            <tr>
-                                <th>Date &amp; Order</th>
-                                <th>Service</th>
-                                <th>Branch</th>
-                                <th class="text-end">Share</th>
-                                <th class="text-end">Sales value</th>
-                                <th class="text-end">Commission</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr v-for="line in ledgerLines" :key="line.id">
-                                <td class="text-nowrap">
-                                    <span class="d-block fw-semibold text-dark">{{ line.order_number }}</span>
-                                    <small class="text-muted">{{ line.at ? formatDateTime(line.at) : '—' }}</small>
-                                </td>
-                                <td>
-                                    <span class="d-block fw-semibold text-dark">{{ line.product_name }}</span>
-                                    <small class="text-muted">Qty {{ line.quantity }}</small>
-                                </td>
-                                <td class="text-muted">{{ line.branch || '—' }}</td>
-                                <td class="text-end">
-                                    <span v-if="Number(line.share) < 1" class="badge bg-info-subtle text-info rounded-1 font-size-12">
-                                        {{ Math.round(Number(line.share) * 100) }}% split
-                                    </span>
-                                    <span v-else class="text-muted small">100%</span>
-                                </td>
-                                <td class="text-end text-nowrap">{{ formatKES(line.sales_value_kes) }}</td>
-                                <td class="text-end text-nowrap fw-semibold text-success">{{ formatKES(line.commission_kes) }}</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div class="px-3 px-md-4 py-3 flex-grow-1">
+                    <CompletedJobLedgerDays
+                        :lines="filteredLines"
+                        :view-mode="ledgerViewMode"
+                        :week-starts-on="weekStartsOn"
+                        :reference-date="dateTo"
+                    />
+                </div>
+                <div class="px-3 px-md-4 py-2 bg-light border-top d-flex flex-wrap align-items-center justify-content-between gap-2 font-size-13">
+                    <span class="fw-semibold text-dark">
+                        Totals ({{ filteredLines.length }} {{ filteredLines.length === 1 ? 'job' : 'jobs' }}
+                        across {{ filteredDaysCount }} {{ filteredDaysCount === 1 ? 'day' : 'days' }}
+                        · {{ filteredTotalQty }} qty<template v-if="filteredSplitCount > 0"> · {{ filteredSplitCount }} split</template>)
+                    </span>
+                    <span class="d-inline-flex flex-wrap align-items-center gap-3 ledger-day-num">
+                        <span class="text-dark">Sales: <strong class="fw-semibold">{{ formatKES(filteredTotalSales) }}</strong></span>
+                        <span class="text-success">Commission: <strong class="fw-bold">{{ formatKES(filteredTotalCommission) }}</strong></span>
+                    </span>
                 </div>
                 <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <small class="text-muted">
-                        Showing {{ ledgerLines.length }} {{ ledgerLines.length === 1 ? 'service job' : 'service jobs' }}
+                        Showing {{ filteredLines.length }}<template v-if="hasActiveTableFilters"> of {{ ledgerLines.length }}</template>
+                        {{ (hasActiveTableFilters ? ledgerLines.length : filteredLines.length) === 1 ? 'service job' : 'service jobs' }}
                     </small>
                     <small class="fw-semibold text-dark">
-                        Period total: {{ formatKES(ledgerTotalCommission) }}
+                        {{ hasActiveTableFilters ? 'Filtered total' : 'Period total' }}: {{ formatKES(filteredTotalCommission) }}
                     </small>
                 </div>
             </template>
@@ -164,31 +266,88 @@
 // ---------------------------------------------------------------
 import { ref, computed, watch, onMounted } from 'vue'
 import { Icon } from '@iconify/vue'
-import { format, subDays } from 'date-fns'
+import { format } from 'date-fns'
 
 // API
 import CommissionsAPI from '@/api/commissions'
 
 // Components
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
-import DateRangePicker from '@/components/DatePickers/datePicker.facebookstyle.vue'
+import PayCycleQuickBar from '@/components/DatePickers/PayCycleQuickBar.vue'
+import CompletedJobLedgerDays from './CompletedJobLedgerDays.vue'
+import LedgerViewDropdown from './LedgerViewDropdown.vue'
 import StaffLedgerExportModal from './StaffLedgerExportModal.vue'
 
 // Utils
+import { useAuthStore } from '@/stores/auth'
+import { getPayCycleRanges, resolveWeekStartsOn } from '@/utils/payCycles'
 import { formatKES } from '@/utils/currency'
-import { formatDateTime } from '@/utils/dates'
+import { dayKey } from '@/pages/ActivityLog/helpers/activityMeta'
 
 const props = defineProps({
     workerId: { type: String, required: true },
     workerName: { type: String, default: '' },
 })
 
-const dateFrom = ref(subDays(new Date(), 29))
-const dateTo = ref(new Date())
+const authStore = useAuthStore()
+const SHARE_FILTERS = [
+    { key: 'all', label: 'All shares' },
+    { key: 'full', label: 'Full (100%)' },
+    { key: 'split', label: 'Shared split' },
+]
+
+const initialCycle = getPayCycleRanges(authStore.workSchedule).current
+const weekStartsOn = computed(() => resolveWeekStartsOn(authStore.workSchedule))
+const dateFrom = ref(initialCycle.from)
+const dateTo = ref(initialCycle.to)
 const loading = ref(true)
 const loadError = ref('')
 const ledgerLines = ref([])
+const searchQuery = ref('')
+const serviceFilter = ref('')
+const branchFilter = ref('')
+const shareFilter = ref('all')
+const ledgerViewMode = ref('detailed')
 const showExportModal = ref(false)
+
+const shareFilterLabel = computed(() =>
+    shareFilter.value === 'all'
+        ? 'Share'
+        : (SHARE_FILTERS.find((o) => o.key === shareFilter.value)?.label || 'Share'),
+)
+
+const serviceOptions = computed(() =>
+    [...new Set(ledgerLines.value.map((l) => l.product_name).filter(Boolean))].sort(),
+)
+
+const branchOptions = computed(() =>
+    [...new Set(ledgerLines.value.map((l) => l.branch).filter(Boolean))].sort(),
+)
+
+const hasActiveTableFilters = computed(() =>
+    !!(searchQuery.value.trim() || serviceFilter.value || branchFilter.value || shareFilter.value !== 'all'),
+)
+
+function clearTableFilters() {
+    searchQuery.value = ''
+    serviceFilter.value = ''
+    branchFilter.value = ''
+    shareFilter.value = 'all'
+}
+
+const filteredLines = computed(() => {
+    const q = searchQuery.value.trim().toLowerCase()
+    return ledgerLines.value.filter((line) => {
+        if (serviceFilter.value && line.product_name !== serviceFilter.value) return false
+        if (branchFilter.value && line.branch !== branchFilter.value) return false
+        if (shareFilter.value === 'full' && Number(line.share ?? 1) < 1) return false
+        if (shareFilter.value === 'split' && Number(line.share ?? 1) >= 1) return false
+        if (!q) return true
+        return [line.order_number, line.product_name, line.branch]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q))
+    })
+})
 
 const ledgerTotalCommission = computed(() =>
     ledgerLines.value.reduce((sum, l) => sum + Number(l.commission_kes || 0), 0),
@@ -196,6 +355,30 @@ const ledgerTotalCommission = computed(() =>
 
 const ledgerTotalSales = computed(() =>
     ledgerLines.value.reduce((sum, l) => sum + Number(l.sales_value_kes || 0), 0),
+)
+
+const filteredTotalCommission = computed(() =>
+    filteredLines.value.reduce((sum, l) => sum + Number(l.commission_kes || 0), 0),
+)
+
+const filteredTotalSales = computed(() =>
+    filteredLines.value.reduce((sum, l) => sum + Number(l.sales_value_kes || 0), 0),
+)
+
+const filteredTotalQty = computed(() =>
+    Math.round(filteredLines.value.reduce((sum, l) => sum + Number(l.quantity || 1), 0) * 100) / 100,
+)
+
+const filteredSplitCount = computed(() =>
+    filteredLines.value.filter((l) => Number(l.share ?? 1) < 1).length,
+)
+
+const filteredDaysCount = computed(() =>
+    new Set(
+        filteredLines.value.map((l) =>
+            l?.at && Number.isFinite(Date.parse(l.at)) ? dayKey(l.at) : 'undated',
+        ),
+    ).size,
 )
 
 const statCards = computed(() => {

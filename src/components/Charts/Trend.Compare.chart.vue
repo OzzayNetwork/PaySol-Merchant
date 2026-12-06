@@ -102,7 +102,7 @@ function create() {
             },
         },
         plotOptions: {
-            series: { animation: { duration: 600 }, marker: { enabled: false, states: { hover: { enabled: true, radius: 4 } } }, connectNulls: false, states: { inactive: { opacity: 1 } } },
+            series: { animation: { duration: 600 }, marker: { enabled: cur.length === 1, radius: 4, states: { hover: { enabled: true, radius: 4 } } }, connectNulls: false, states: { inactive: { opacity: 1 } } },
         },
         series: [
             {
@@ -123,6 +123,7 @@ function update() {
     const { cur, prev, labels } = seriesData()
     chart.xAxis[0].setCategories(labels, false)
     chart.series[0].update({ name: props.name, color: props.color, step: props.step ? 'left' : undefined,
+        marker: { enabled: cur.length === 1, radius: 4 },
         fillColor: { linearGradient: { x1: 0, y1: 0, x2: 0, y2: 1 }, stops: [[0, hexToRgba(props.color, 0.22)], [1, hexToRgba(props.color, 0.01)]] } }, false)
     chart.series[1].update({ name: props.previousName, step: props.step ? 'left' : undefined, visible: props.compare, showInLegend: props.compare }, false)
     // Same number of points: values glide; a different count: Highcharts re-lays the line

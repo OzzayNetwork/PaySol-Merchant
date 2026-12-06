@@ -103,6 +103,52 @@
                 </button>
             </nav>
 
+            <!-- KPI stat cards (dynamic per active navigation tab & toolbar filters) -->
+            <div
+                v-if="canManageCommissions && tab !== 'commissions'"
+                class="row g-3 row-cols-1 row-cols-sm-2 mb-3"
+                :class="triageTiles.length === 5 ? 'row-cols-lg-3 row-cols-xl-5' : 'row-cols-xl-4'"
+            >
+                <div
+                    v-for="tile in triageTiles"
+                    :key="tile.key"
+                    class="col"
+                >
+                    <div
+                        class="card mini-stats-wid flat-card mb-0 h-100 product-stat"
+                        :class="{ 'is-active': activeFocusKey === tile.key }"
+                        role="button"
+                        tabindex="0"
+                        :aria-pressed="activeFocusKey === tile.key"
+                        :title="tile.sub"
+                        @click="toggleFocusFilter(tile.key)"
+                        @keydown.enter.prevent="toggleFocusFilter(tile.key)"
+                        @keydown.space.prevent="toggleFocusFilter(tile.key)"
+                    >
+                        <div class="card-body">
+                            <div class="d-flex align-items-center">
+                                <div class="flex-grow-1 min-w-0">
+                                    <p class="text-muted fw-medium mb-1 text-truncate">{{ tile.label }}</p>
+                                    <template v-if="kpiLoading">
+                                        <SkeletonLoader type="text" width="65%" height="22px" class="my-1" />
+                                        <SkeletonLoader type="text" width="45%" height="11px" />
+                                    </template>
+                                    <template v-else>
+                                        <h4 class="mb-0 text-truncate font-size-20">{{ tile.value }}</h4>
+                                        <p class="font-size-12 mb-0 mt-1 text-muted text-truncate">{{ tile.sub }}</p>
+                                    </template>
+                                </div>
+                                <span class="avatar-sm flex-shrink-0 ms-2">
+                                    <span class="avatar-title rounded-circle tone-chip font-size-22" :style="{ '--tone': tile.toneHex }">
+                                        <Icon :icon="activeFocusKey === tile.key ? tile.activeIcon : tile.icon" />
+                                    </span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Seat cap prompt banner when at plan login cap -->
             <div v-if="seatUsage?.at_limit && tab !== 'workers'" class="alert alert-warning d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 py-2 px-3">
                 <div class="d-flex align-items-center gap-2 font-size-13">
@@ -123,7 +169,8 @@
             </div>
 
             <!-- ================= TAB 1: Unified All Team (Users + Service Providers) ================= -->
-            <div v-if="tab === 'all'" class="card flat-card">
+            <template v-if="tab === 'all'">
+                <div class="card flat-card">
                 <div class="card-body border-bottom">
                     <div class="d-flex gap-2 gap-md-3 align-items-center">
                         <button
@@ -176,9 +223,21 @@
                                 aria-expanded="false"
                             >
                                 <span class="avatar-title bg-transparent text-reset"><i class="mdi mdi-filter-variant fs-4"></i></span>
-                                <span v-if="allTypeFilter || allRoleFilter || allStatusFilter" class="filter-dot"></span>
+                                <span v-if="allFocusFilter || allTypeFilter || allRoleFilter || allStatusFilter" class="filter-dot"></span>
                             </button>
                             <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 265px; max-height: 70vh; overflow-y: auto;">
+                                <template v-if="canManageCommissions">
+                                    <h6 class="dropdown-header">Focus</h6>
+                                    <a
+                                        v-for="f in allFocusOptions"
+                                        :key="`m-af-${f.key}`"
+                                        href="javascript:void(0);"
+                                        class="dropdown-item"
+                                        :class="{ active: allFocusFilter === f.key }"
+                                        @click="allFocusFilter = f.key"
+                                    >{{ f.label }} ({{ f.count }})</a>
+                                    <div class="dropdown-divider"></div>
+                                </template>
                                 <h6 class="dropdown-header">Account type</h6>
                                 <a
                                     v-for="t in allTypeOptions"
@@ -226,6 +285,35 @@
                                     :class="{ active: allStatusFilter === s.key }"
                                     @click="allStatusFilter = s.key"
                                 >{{ s.label }} ({{ s.count }})</a>
+                            </div>
+                        </div>
+
+                        <!-- Focus filter (Needs attention / On shift / Setup / Active cycle) -->
+                        <div v-if="canManageCommissions" class="dropdown position-relative d-none d-lg-flex">
+                            <button
+                                type="button"
+                                class="d-flex align-items-center fw-bold btn waves-effect gap-2 text-nowrap"
+                                :class="allFocusFilter ? 'btn-soft-primary' : 'btn-light'"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                            >
+                                <Icon :icon="allFocusOptions.find((f) => f.key === allFocusFilter)?.icon || 'ri:focus-3-line'" class="fs-5" />
+                                <span>{{ allFocusOptions.find((f) => f.key === allFocusFilter)?.shortLabel || 'Focus' }}</span>
+                                <i class="mdi mdi-chevron-down fs-4"></i>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 235px;">
+                                <a
+                                    v-for="f in allFocusOptions"
+                                    :key="f.key"
+                                    href="javascript:void(0);"
+                                    class="dropdown-item d-flex align-items-center gap-2 rounded py-2"
+                                    :class="{ active: allFocusFilter === f.key }"
+                                    @click="pickAllFilter('focus', f.key, $event)"
+                                >
+                                    <Icon :icon="f.icon" class="fs-5 flex-shrink-0" />
+                                    <span>{{ f.label }}</span>
+                                    <span class="ms-auto small opacity-75">{{ f.count }}</span>
+                                </a>
                             </div>
                         </div>
 
@@ -375,6 +463,14 @@
                         </span>
                         <a v-if="allChips.length > 1" href="javascript:void(0);" class="ms-1 font-size-12" @click="clearAllFilters">Clear all</a>
                     </template>
+
+                    <span
+                        v-if="canManageCommissions && rosterCycle?.label"
+                        class="ms-auto font-size-12 text-muted d-none d-md-inline-flex align-items-center gap-1"
+                    >
+                        <Icon icon="ri:calendar-schedule-line" class="font-size-13" />
+                        <span>Pay cycle: <strong class="text-dark fw-medium">{{ rosterCycle.label }}</strong></span>
+                    </span>
                 </div>
 
                 <div class="card-body p-0" style="min-height: 55vh;">
@@ -389,7 +485,7 @@
                     </div>
 
                     <template v-else>
-                        <!-- Desktop table -->
+                        <!-- Desktop table (6 un-cramped triage columns) -->
                         <div class="table-responsive d-none d-md-block">
                             <table class="table verticle-middle table-hover mb-0">
                                 <thead class="table-light text-nowrap">
@@ -397,14 +493,16 @@
                                         <th class="sortable" @click="toggleAllSort('name')">
                                             Person <i v-if="allSortBy === 'name'" class="mdi ms-1" :class="allSortIcon"></i>
                                         </th>
-                                        <th class="sortable" @click="toggleAllSort('type')">
-                                            Access &amp; Type <i v-if="allSortBy === 'type'" class="mdi ms-1" :class="allSortIcon"></i>
-                                        </th>
                                         <th class="sortable" @click="toggleAllSort('role')">
-                                            Role / Specialty <i v-if="allSortBy === 'role'" class="mdi ms-1" :class="allSortIcon"></i>
+                                            Role &amp; Access <i v-if="allSortBy === 'role'" class="mdi ms-1" :class="allSortIcon"></i>
                                         </th>
-                                        <th>Works at</th>
-                                        <th>Phone</th>
+                                        <th v-if="canManageCommissions" class="sortable" @click="toggleAllSort('priority')">
+                                            Needs attention <i v-if="allSortBy === 'priority'" class="mdi ms-1" :class="allSortIcon"></i>
+                                        </th>
+                                        <th v-if="canManageCommissions" class="sortable" @click="toggleAllSort('duty')">
+                                            Duty &amp; Cycle <i v-if="allSortBy === 'duty'" class="mdi ms-1" :class="allSortIcon"></i>
+                                        </th>
+                                        <th v-else>Works at</th>
                                         <th class="sortable" @click="toggleAllSort('status')">
                                             Status <i v-if="allSortBy === 'status'" class="mdi ms-1" :class="allSortIcon"></i>
                                         </th>
@@ -418,11 +516,11 @@
                                                 <SkeletonLoader width="32px" height="32px" custom-radius="50%" />
                                                 <div class="d-flex flex-column gap-1">
                                                     <SkeletonLoader type="text" :lines="1" height="10px" width="120px" />
-                                                    <SkeletonLoader type="text" :lines="1" height="10px" width="85px" />
+                                                    <SkeletonLoader type="text" :lines="1" height="10px" width="145px" />
                                                 </div>
                                             </div>
                                         </td>
-                                        <td v-for="c in 6" :key="c"><SkeletonLoader type="text" :lines="1" height="10px" width="75px" /></td>
+                                        <td v-for="c in (canManageCommissions ? 5 : 4)" :key="c"><SkeletonLoader type="text" :lines="1" height="10px" width="85px" /></td>
                                     </tr>
                                 </tbody>
                                 <tbody v-else>
@@ -432,9 +530,10 @@
                                         class="staff-row"
                                         @click="openRosterRow(r)"
                                     >
+                                        <!-- 1. Person + Works at · Phone -->
                                         <td>
                                             <div class="d-flex gap-2 align-items-center">
-                                                <div class="avatar-xs flex-shrink-0">
+                                                <div class="avatar-xs flex-shrink-0 position-relative">
                                                     <img
                                                         v-if="r.photoUrl"
                                                         :src="r.photoUrl"
@@ -446,50 +545,45 @@
                                                         class="avatar-title rounded-circle fw-semibold font-size-11"
                                                         :class="r.role && ROLE_META[r.role] ? ROLE_META[r.role].tint : 'bg-secondary bg-soft text-dark'"
                                                     >{{ initialsOf(r.name) }}</span>
+                                                    <span
+                                                        v-if="r.summary?.on_shift"
+                                                        class="roster-live-dot"
+                                                        :title="`On shift now${r.summary.open_shift_branch ? ` at ${r.summary.open_shift_branch}` : ''}`"
+                                                    ></span>
                                                 </div>
                                                 <div class="min-w-0">
-                                                    <span class="d-block fw-bold text-dark text-truncate" style="max-width: 220px;">
-                                                        {{ r.name }}
-                                                        <small v-if="r.isMe" class="text-muted fw-normal">(you)</small>
-                                                    </span>
-                                                    <span class="text-muted font-size-12 text-truncate d-block" style="max-width: 220px;">
-                                                        {{ r.subtitle || '—' }}
+                                                    <div class="d-flex align-items-center gap-1 flex-wrap">
+                                                        <span class="fw-bold text-dark text-truncate" style="max-width: 195px;">
+                                                            {{ r.name }}
+                                                            <small v-if="r.isMe" class="text-muted fw-normal">(you)</small>
+                                                        </span>
+                                                        <span
+                                                            v-if="r.hasLogin && r.isProvider"
+                                                            class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-1 py-0 rounded-1"
+                                                            :style="productTagStyle(r.providerActive ? PRODUCT_TAG_TONES.emerald : PRODUCT_TAG_TONES.amber)"
+                                                            title="Also serves customers for commissions"
+                                                        >
+                                                            <Icon icon="ri:tools-line" class="font-size-10" />
+                                                            <span>Provider</span>
+                                                        </span>
+                                                        <span
+                                                            v-else-if="!r.hasLogin"
+                                                            class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-1 py-0 rounded-1"
+                                                            :style="productTagStyle(PRODUCT_TAG_TONES.slate)"
+                                                        >No login</span>
+                                                    </div>
+                                                    <span
+                                                        class="text-muted font-size-12 text-truncate d-block"
+                                                        style="max-width: 245px;"
+                                                        :title="`${r.branchText}${r.phone ? ` · ${r.phone}` : ''}`"
+                                                    >
+                                                        {{ r.branchText }}<template v-if="r.phone"> · {{ r.phone }}</template>
                                                     </span>
                                                 </div>
                                             </div>
                                         </td>
 
-                                        <!-- Proper distinction badges: User login vs Service provider vs Both -->
-                                        <td>
-                                            <div class="d-flex flex-wrap gap-1 align-items-center">
-                                                <span
-                                                    v-if="r.hasLogin"
-                                                    class="badge font-size-11 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1"
-                                                    :style="productTagStyle(PRODUCT_TAG_TONES.blue)"
-                                                >
-                                                    <Icon icon="ri:shield-user-line" class="font-size-12" />
-                                                    <span>User · Has login</span>
-                                                </span>
-                                                <span
-                                                    v-if="r.isProvider"
-                                                    class="badge font-size-11 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1"
-                                                    :style="productTagStyle(r.providerActive ? PRODUCT_TAG_TONES.emerald : PRODUCT_TAG_TONES.amber)"
-                                                >
-                                                    <Icon icon="ri:tools-line" class="font-size-12" />
-                                                    <span>{{ r.providerActive ? 'Service provider' : 'Provider deactivated' }}</span>
-                                                </span>
-                                                <span
-                                                    v-if="!r.hasLogin"
-                                                    class="badge font-size-11 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1"
-                                                    :style="productTagStyle(PRODUCT_TAG_TONES.slate)"
-                                                >
-                                                    <Icon icon="ri:lock-unlock-line" class="font-size-12" />
-                                                    <span>No login</span>
-                                                </span>
-                                            </div>
-                                        </td>
-
-                                        <!-- Role / Sign-in or Provider Specialty -->
+                                        <!-- 2. Role & Access -->
                                         <td class="text-nowrap">
                                             <template v-if="r.hasLogin">
                                                 <div class="fw-medium text-dark">
@@ -504,17 +598,88 @@
                                                 </small>
                                             </template>
                                             <template v-else>
-                                                <div class="fw-medium text-dark">{{ r.worker?.job_title || 'Service staff' }}</div>
+                                                <div class="fw-medium text-dark">
+                                                    <Icon icon="ri:tools-line" class="me-1 align-middle text-muted" />
+                                                    <span>{{ r.worker?.job_title || 'Service staff' }}</span>
+                                                </div>
                                                 <small class="text-muted">
                                                     {{ r.worker?.services?.length ? `${r.worker.services.length} assigned ${r.worker.services.length === 1 ? 'service' : 'services'}` : 'Standard services' }}
                                                 </small>
                                             </template>
                                         </td>
 
-                                        <td class="text-truncate" style="max-width: 170px;" :title="r.branchText">{{ r.branchText }}</td>
-                                        <td class="text-nowrap">{{ r.phone || '—' }}</td>
+                                        <!-- 3. Needs attention (interactive deep-link pills) -->
+                                        <td v-if="canManageCommissions">
+                                            <div v-if="r.summary?.flags?.length" class="d-flex flex-wrap gap-1 align-items-center" style="max-width: 270px;">
+                                                <button
+                                                    v-for="f in r.summary.flags.slice(0, 2)"
+                                                    :key="f.key"
+                                                    type="button"
+                                                    class="btn btn-link p-0 border-0 text-decoration-none roster-flag-btn"
+                                                    :title="`${f.detail} — click to open`"
+                                                    @click.stop="openRosterSection(r, f.section)"
+                                                >
+                                                    <span
+                                                        class="badge font-size-11 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1"
+                                                        :style="productTagStyle(flagTone(f.severity))"
+                                                    >
+                                                        <Icon :icon="flagIcon(f.severity)" class="font-size-12" />
+                                                        <span>{{ f.label }}</span>
+                                                    </span>
+                                                </button>
+                                                <button
+                                                    v-if="r.summary.flags.length > 2"
+                                                    type="button"
+                                                    class="btn btn-link p-0 border-0 text-decoration-none roster-flag-btn"
+                                                    :title="r.summary.flags.slice(2).map((x) => `${x.label}: ${x.detail}`).join(' | ')"
+                                                    @click.stop="openRosterSection(r, r.summary.flags[2].section)"
+                                                >
+                                                    <span
+                                                        class="badge font-size-11 fw-semibold px-2 py-1 rounded-1"
+                                                        :style="productTagStyle(PRODUCT_TAG_TONES.slate)"
+                                                    >+{{ r.summary.flags.length - 2 }} more</span>
+                                                </button>
+                                            </div>
+                                            <span
+                                                v-else-if="r.summary && r.isActive"
+                                                class="badge font-size-11 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1"
+                                                :style="productTagStyle(PRODUCT_TAG_TONES.emerald)"
+                                            >
+                                                <Icon icon="ri:checkbox-circle-line" class="font-size-12" />
+                                                <span>All clear</span>
+                                            </span>
+                                            <span v-else class="text-muted font-size-12">—</span>
+                                        </td>
 
-                                        <!-- Account / Staff deactivation status -->
+                                        <!-- 4. Duty & Cycle -->
+                                        <td v-if="canManageCommissions" class="text-nowrap">
+                                            <div v-if="r.summary?.on_shift" class="d-flex align-items-center gap-1 fw-semibold text-success font-size-12">
+                                                <span class="live-inline-dot"></span>
+                                                <span>On shift</span>
+                                                <span v-if="r.summary.open_shift_branch" class="text-muted fw-normal">· {{ r.summary.open_shift_branch }}</span>
+                                            </div>
+                                            <div v-else-if="r.summary?.last_activity_at || r.membership?.last_seen_at" class="text-dark font-size-12">
+                                                Active {{ smartDate(r.summary?.last_activity_at || r.membership?.last_seen_at) }}
+                                            </div>
+                                            <div v-else class="text-muted font-size-12">No activity yet</div>
+
+                                            <small class="text-muted d-block mt-0">
+                                                <template v-if="(r.summary?.sales_total_kes || 0) > 0 && (r.summary?.cycle_commission_kes || 0) > 0">
+                                                    Sales {{ formatKES(r.summary.sales_total_kes, { showDecimals: false }) }} · Comm {{ formatKES(r.summary.cycle_commission_kes, { showDecimals: false }) }}
+                                                </template>
+                                                <template v-else-if="(r.summary?.sales_total_kes || 0) > 0 || (r.summary?.receipts_count || 0) > 0">
+                                                    Sales {{ formatKES(r.summary?.sales_total_kes || 0, { showDecimals: false }) }} ({{ r.summary?.receipts_count || 0 }})
+                                                </template>
+                                                <template v-else-if="(r.summary?.cycle_jobs_count || 0) > 0 || (r.summary?.cycle_commission_kes || 0) > 0">
+                                                    {{ r.summary?.cycle_jobs_count || 0 }} {{ r.summary?.cycle_jobs_count === 1 ? 'job' : 'jobs' }} · {{ formatKES(r.summary?.cycle_commission_kes || 0, { showDecimals: false }) }} comm
+                                                </template>
+                                                <template v-else-if="r.hasLogin">No sales (30d)</template>
+                                                <template v-else>No jobs this cycle</template>
+                                            </small>
+                                        </td>
+                                        <td v-else class="text-truncate" style="max-width: 170px;" :title="r.branchText">{{ r.branchText }}</td>
+
+                                        <!-- 5. Status -->
                                         <td>
                                             <span
                                                 class="badge font-size-11 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1"
@@ -528,6 +693,7 @@
                                             </small>
                                         </td>
 
+                                        <!-- 6. Actions -->
                                         <td class="text-end" @click.stop>
                                             <RowActionsMenu
                                                 :sections="allMenuSections(r)"
@@ -551,7 +717,7 @@
                                 class="staff-card"
                                 @click="openRosterRow(r)"
                             >
-                                <div class="avatar-sm flex-shrink-0">
+                                <div class="avatar-sm flex-shrink-0 position-relative">
                                     <img
                                         v-if="r.photoUrl"
                                         :src="r.photoUrl"
@@ -563,6 +729,7 @@
                                         class="avatar-title rounded-circle fw-semibold"
                                         :class="r.role && ROLE_META[r.role] ? ROLE_META[r.role].tint : 'bg-secondary bg-soft text-dark'"
                                     >{{ initialsOf(r.name) }}</span>
+                                    <span v-if="r.summary?.on_shift" class="roster-live-dot" title="On shift now"></span>
                                 </div>
                                 <div class="flex-grow-1 min-w-0">
                                     <div class="d-flex align-items-center gap-2">
@@ -577,19 +744,35 @@
                                             v-if="r.hasLogin"
                                             class="badge font-size-10 fw-semibold px-1 py-0 rounded-1"
                                             :style="productTagStyle(PRODUCT_TAG_TONES.blue)"
-                                        >User · {{ r.roleLabel }}<template v-if="r.job_title"> ({{ r.job_title }})</template></span>
-                                        <span
-                                            v-if="r.isProvider"
-                                            class="badge font-size-10 fw-semibold px-1 py-0 rounded-1"
-                                            :style="productTagStyle(r.providerActive ? PRODUCT_TAG_TONES.emerald : PRODUCT_TAG_TONES.amber)"
-                                        >{{ r.providerActive ? 'Service provider' : 'Provider off' }}</span>
+                                        >{{ r.roleLabel }}<template v-if="r.job_title"> ({{ r.job_title }})</template></span>
                                         <span
                                             v-if="!r.hasLogin"
                                             class="badge font-size-10 fw-semibold px-1 py-0 rounded-1"
                                             :style="productTagStyle(PRODUCT_TAG_TONES.slate)"
-                                        >No login</span>
+                                        >{{ r.worker?.job_title || 'Provider' }} · No login</span>
+                                        <span
+                                            v-if="r.summary?.on_shift"
+                                            class="badge font-size-10 fw-semibold px-1 py-0 rounded-1"
+                                            :style="productTagStyle(PRODUCT_TAG_TONES.emerald)"
+                                        >On shift</span>
+                                        <button
+                                            v-for="f in (r.summary?.flags || []).slice(0, 2)"
+                                            :key="`mf-${f.key}`"
+                                            type="button"
+                                            class="btn btn-link p-0 border-0 text-decoration-none"
+                                            @click.stop="openRosterSection(r, f.section)"
+                                        >
+                                            <span
+                                                class="badge font-size-10 fw-semibold px-1 py-0 rounded-1"
+                                                :style="productTagStyle(flagTone(f.severity))"
+                                            >{{ f.label }}</span>
+                                        </button>
                                     </div>
-                                    <small class="d-block text-muted text-truncate">{{ r.phone || '—' }} · {{ r.branchText }}</small>
+                                    <small class="d-block text-muted text-truncate">
+                                        {{ r.branchText }}<template v-if="r.phone"> · {{ r.phone }}</template>
+                                        <template v-if="(r.summary?.sales_total_kes || 0) > 0"> · {{ formatKES(r.summary.sales_total_kes, { showDecimals: false }) }}</template>
+                                        <template v-else-if="(r.summary?.cycle_commission_kes || 0) > 0"> · {{ formatKES(r.summary.cycle_commission_kes, { showDecimals: false }) }} comm</template>
+                                    </small>
                                 </div>
                                 <RowActionsMenu
                                     :sections="allMenuSections(r)"
@@ -601,6 +784,7 @@
                     </template>
                 </div>
             </div>
+            </template>
 
             <!-- ================= TAB 2: System Logins (Paginated Account View) ================= -->
             <div v-else-if="tab === 'staff'" class="card flat-card">
@@ -838,6 +1022,15 @@
                                                         >
                                                             <Icon icon="ri:tools-line" class="font-size-10" />
                                                             <span>{{ workerByUserId[p.user_id].is_active ? 'Provider' : 'Provider off' }}</span>
+                                                        </span>
+                                                        <span
+                                                            v-if="canManageCommissions && p.roster_summary?.flags?.length"
+                                                            class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-1 py-0 rounded-1"
+                                                            :style="productTagStyle(flagTone(p.roster_summary.flags[0].severity))"
+                                                            :title="p.roster_summary.flags.map((f) => f.label).join(' · ')"
+                                                        >
+                                                            <Icon :icon="flagIcon(p.roster_summary.flags[0].severity)" class="font-size-10" />
+                                                            <span>{{ p.roster_summary.flags[0].label }}<template v-if="p.roster_summary.flags.length > 1"> +{{ p.roster_summary.flags.length - 1 }}</template></span>
                                                         </span>
                                                     </div>
                                                     <span class="text-muted font-size-12 text-truncate d-block">{{ p.email || '—' }}</span>
@@ -1237,7 +1430,18 @@
                                                 </span>
                                             </div>
                                             <div class="min-w-0">
-                                                <div class="fw-semibold text-dark text-truncate">{{ w.name }}</div>
+                                                <div class="d-flex align-items-center gap-1 flex-wrap">
+                                                    <span class="fw-semibold text-dark text-truncate">{{ w.name }}</span>
+                                                    <span
+                                                        v-if="canManageCommissions && w.roster_summary?.flags?.length"
+                                                        class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-1 py-0 rounded-1"
+                                                        :style="productTagStyle(flagTone(w.roster_summary.flags[0].severity))"
+                                                        :title="w.roster_summary.flags.map((f) => f.label).join(' · ')"
+                                                    >
+                                                        <Icon :icon="flagIcon(w.roster_summary.flags[0].severity)" class="font-size-10" />
+                                                        <span>{{ w.roster_summary.flags[0].label }}</span>
+                                                    </span>
+                                                </div>
                                                 <div class="font-size-12 text-muted text-truncate">{{ w.job_title || 'Service staff' }}</div>
                                             </div>
                                         </div>
@@ -1393,7 +1597,8 @@ import AgreedCommissionsTab from './components/AgreedCommissionsTab.vue'
 
 // Utils
 import { formatDateTime, smartDate } from '@/utils/dates'
-import { ROLE_META, roleLabel, statusMeta, initialsOf, branchNames, planIcon, buildJobTitleOptions } from './helpers/staffMeta'
+import { formatKES } from '@/utils/currency'
+import { ROLE_META, roleLabel, statusMeta, initialsOf, branchNames, planIcon, buildJobTitleOptions, staffRef, workerRef } from './helpers/staffMeta'
 import { PRODUCT_TAG_TONES, productTagStyle } from '@/pages/Products/helpers/productMeta'
 import { useAuthStore } from '@/stores/auth'
 import successImage from '@/assets/images/icons/check.png'
@@ -1420,6 +1625,8 @@ const workers = ref([])
 const branches = ref([])
 const counts = ref(null)
 const staffJobTitles = ref([])
+const rosterTriage = ref(null)
+const rosterCycle = ref(null)
 const loading = ref(false)
 const loadingAll = ref(false)
 const loadingWorkers = ref(false)
@@ -1427,15 +1634,17 @@ const enablingProviderUserId = ref(null)
 
 // Unified tab ("All team") filters & sort
 const allSearch = ref('')
+const allFocusFilter = ref('')   // '' | 'attention' | 'on_shift' | 'setup' | 'active_cycle'
 const allTypeFilter = ref('')    // '' | 'login' | 'provider' | 'both' | 'login_only' | 'provider_only'
 const allRoleFilter = ref('')    // '' | 'owner' | 'manager' | 'cashier' | 'waiter' | 'provider_only'
 const allStatusFilter = ref('')  // '' | 'active' | 'invited' | 'deactivated'
-const allSortBy = ref('name')
-const allSortOrder = ref('asc')
+const allSortBy = ref(authStore.hasRole(['owner', 'manager']) ? 'priority' : 'name')
+const allSortOrder = ref(authStore.hasRole(['owner', 'manager']) ? 'desc' : 'asc')
 const allSortIcon = computed(() => (allSortOrder.value === 'asc' ? 'mdi-arrow-up' : 'mdi-arrow-down'))
 
 // Workers tab filters
 const workerSearch = ref('')
+const workerFocusFilter = ref('')   // '' | 'attention' | 'no_services' | 'missing_kyc' | 'active_cycle'
 const workerTypeFilter = ref('')    // '' | 'provider_only' | 'both'
 const workerRoleFilter = ref('')    // '' | 'provider_only' | 'owner' | 'manager' | 'cashier' | 'waiter'
 const workerStatusFilter = ref('active') // 'active' | 'inactive' | 'all'
@@ -1449,13 +1658,14 @@ const hasMore = computed(() => page.value < lastPage.value)
 
 // Filters and sort ("System logins" tab)
 const searchQuery = ref('')
+const staffFocusFilter = ref('')    // '' | 'attention' | 'on_shift' | 'dormant' | 'setup' | 'active_cycle'
 const staffTypeFilter = ref('')     // '' | 'both' | 'login_only'
 const roleFilter = ref('')
 const statusFilter = ref('')
 const sortBy = ref('name')
 const sortOrder = ref('asc')
 const sortIcon = computed(() => (sortOrder.value === 'asc' ? 'mdi-arrow-up' : 'mdi-arrow-down'))
-const hasFilters = computed(() => !!(searchQuery.value.trim() || staffTypeFilter.value || roleFilter.value || statusFilter.value))
+const hasFilters = computed(() => !!(searchQuery.value.trim() || staffFocusFilter.value || staffTypeFilter.value || roleFilter.value || statusFilter.value))
 
 // Columns ("System logins" tab)
 const allColumns = ref([
@@ -1539,6 +1749,7 @@ const allRoster = computed(() => {
             isActive: m.membership_status === 'active',
             membership: m,
             worker: linked || null,
+            summary: m.roster_summary || linked?.roster_summary || null,
         })
     }
 
@@ -1565,11 +1776,259 @@ const allRoster = computed(() => {
             isActive: Boolean(w.is_active),
             membership: null,
             worker: w,
+            summary: w.roster_summary || null,
         })
     }
 
     return list
 })
+
+function flagTone(severity) {
+    if (severity === 'danger') return PRODUCT_TAG_TONES.rose
+    if (severity === 'warn') return PRODUCT_TAG_TONES.amber
+    return PRODUCT_TAG_TONES.blue
+}
+
+function flagIcon(severity) {
+    if (severity === 'danger') return 'ri:alert-fill'
+    if (severity === 'warn') return 'ri:error-warning-line'
+    return 'ri:information-line'
+}
+
+const isSummaryAttention = (s) => s?.attention_level === 'danger' || s?.attention_level === 'warn'
+const isRowAttention = (r) => isSummaryAttention(r.summary)
+const isRowOnShift = (r) => Boolean(r.summary?.on_shift)
+const isRowDormant = (r) => Boolean(r.summary?.dormant_login)
+const isRowSetupGap = (r) => Boolean(r.summary?.setup_incomplete)
+const isRowActiveCycle = (r) => Boolean(
+    (r.summary?.sales_total_kes || 0) > 0
+    || (r.summary?.receipts_count || 0) > 0
+    || (r.summary?.cycle_jobs_count || 0) > 0
+    || r.summary?.on_shift,
+)
+
+const isWorkerAttention = (w) => isSummaryAttention(w.roster_summary)
+const isWorkerNoServices = (w) => Boolean(w.is_active && !(w.services?.length > 0))
+const isWorkerMissingKyc = (w) => Boolean(w.roster_summary && (!w.roster_summary.id_number_on_file || (w.roster_summary.documents_count || 0) === 0))
+const isWorkerActiveCycle = (w) => Boolean((w.roster_summary?.cycle_jobs_count || 0) > 0 || (w.roster_summary?.cycle_commission_kes || 0) > 0)
+
+// Non-focus filtered slices for each tab so KPI stat cards follow the active tab & filters
+const allScopeRoster = computed(() => {
+    const q = allSearch.value.trim().toLowerCase()
+    return allRoster.value.filter((r) => {
+        if (allTypeFilter.value === 'login' && !r.hasLogin) return false
+        if (allTypeFilter.value === 'provider' && !r.isProvider) return false
+        if (allTypeFilter.value === 'both' && !(r.hasLogin && r.isProvider)) return false
+        if (allTypeFilter.value === 'login_only' && !(r.hasLogin && !r.isProvider)) return false
+        if (allTypeFilter.value === 'provider_only' && r.hasLogin) return false
+
+        const roleParsed = parseRoleFilterKey(allRoleFilter.value)
+        if (roleParsed.kind === 'provider_only' && r.hasLogin) return false
+        if (roleParsed.kind === 'sys' && r.role !== roleParsed.role) return false
+        if (roleParsed.kind === 'title' && (r.job_title || '').trim().toLowerCase() !== roleParsed.titleLower) return false
+
+        if (allStatusFilter.value && r.statusKey !== allStatusFilter.value) return false
+
+        if (!q) return true
+        return [r.name, r.phone, r.email, r.job_title, r.roleLabel, r.branchText]
+            .some((v) => String(v || '').toLowerCase().includes(q))
+    })
+})
+
+const staffBaseRows = computed(() => {
+    if (!staffTypeFilter.value) return staff.value
+    return staff.value.filter((p) => {
+        const isProv = Boolean(workerByUserId.value[p.user_id])
+        return staffTypeFilter.value === 'both' ? isProv : !isProv
+    })
+})
+
+const workerBaseRows = computed(() => {
+    const q = workerSearch.value.trim().toLowerCase()
+    return workers.value.filter((w) => {
+        if (!showLoginProviders.value && w.is_login) return false
+        if (workerTypeFilter.value === 'provider_only' && w.is_login) return false
+        if (workerTypeFilter.value === 'both' && !w.is_login) return false
+
+        const loginRole = workerMembershipRole(w)
+        const roleParsed = parseRoleFilterKey(workerRoleFilter.value)
+        if (roleParsed.kind === 'provider_only' && w.is_login) return false
+        if (roleParsed.kind === 'sys' && loginRole !== roleParsed.role) return false
+        if (roleParsed.kind === 'title' && workerEffectiveTitle(w).toLowerCase() !== roleParsed.titleLower) return false
+
+        if (workerStatusFilter.value === 'active' && !w.is_active) return false
+        if (workerStatusFilter.value === 'inactive' && w.is_active) return false
+
+        if (!q) return true
+        return [w.name, w.phone, workerEffectiveTitle(w), w.branch?.name, workerRoleText(w)]
+            .some((v) => String(v || '').toLowerCase().includes(q))
+    })
+})
+
+const kpiLoading = computed(() => {
+    if (tab.value === 'staff') return loading.value && !staff.value.length
+    if (tab.value === 'workers') return loadingWorkers.value && !workers.value.length
+    return (loadingAll.value || loadingWorkers.value) && !allRoster.value.length
+})
+
+const activeFocusKey = computed(() => {
+    if (tab.value === 'staff') return staffFocusFilter.value
+    if (tab.value === 'workers') return workerFocusFilter.value
+    return allFocusFilter.value
+})
+
+function buildFiveLoginTriageTiles(rows, fallbackTriage, scopeLabel = 'team') {
+    const attentionCount = rows.filter(isRowAttention).length
+    const onShiftCount = rows.filter(isRowOnShift).length
+    const dormantCount = rows.filter(isRowDormant).length
+    const setupCount = rows.filter(isRowSetupGap).length
+    const activeCycleCount = rows.filter(isRowActiveCycle).length
+
+    const useFallbackTotals = fallbackTriage && rows.length === allRoster.value.length
+    const salesTotal = useFallbackTotals
+        ? Number(fallbackTriage.sales_total_kes || 0)
+        : rows.reduce((sum, r) => sum + Number(r.summary?.sales_total_kes || 0), 0)
+    const cycleComm = useFallbackTotals
+        ? Number(fallbackTriage.cycle_commission_kes || 0)
+        : rows.reduce((sum, r) => sum + Number(r.summary?.cycle_commission_kes || 0), 0)
+
+    const cycleSub = cycleComm > 0
+        ? `${rosterCycle.value?.label || 'Cycle'} · ${formatKES(cycleComm, { showDecimals: false })} comm`
+        : (salesTotal > 0
+            ? `${formatKES(salesTotal, { showDecimals: false })} sales (30d)`
+            : `${rosterCycle.value?.label || 'Current pay cycle'}`)
+
+    return [
+        {
+            key: 'attention',
+            label: 'Needs attention',
+            value: String(attentionCount),
+            sub: attentionCount > 0 ? 'Cash variances, unverified M-Pesa, or gaps' : `All clear across matching ${scopeLabel}`,
+            icon: attentionCount > 0 ? 'ri:alert-line' : 'ri:checkbox-circle-line',
+            activeIcon: attentionCount > 0 ? 'ri:alert-fill' : 'ri:checkbox-circle-fill',
+            toneHex: attentionCount > 0 ? '#dc2626' : '#34c38f',
+        },
+        {
+            key: 'on_shift',
+            label: 'On shift now',
+            value: String(onShiftCount),
+            sub: onShiftCount > 0 ? 'Clocked into open till shifts' : 'No open POS shifts right now',
+            icon: 'ri:record-circle-line',
+            activeIcon: 'ri:record-circle-fill',
+            toneHex: onShiftCount > 0 ? '#34c38f' : '#64748b',
+        },
+        {
+            key: 'dormant',
+            label: 'No login 7+ days',
+            value: String(dormantCount),
+            sub: dormantCount > 0 ? 'Active logins idle 7+ days' : 'Everyone signed in recently',
+            icon: 'ri:time-line',
+            activeIcon: 'ri:time-fill',
+            toneHex: dormantCount > 0 ? '#f1b44c' : '#34c38f',
+        },
+        {
+            key: 'setup',
+            label: 'Setup / docs needed',
+            value: String(setupCount),
+            sub: setupCount > 0 ? 'Pending invites, missing PIN, ID, or docs' : 'Every profile is ready',
+            icon: setupCount > 0 ? 'ri:file-warning-line' : 'ri:shield-check-line',
+            activeIcon: setupCount > 0 ? 'ri:file-warning-fill' : 'ri:shield-check-fill',
+            toneHex: setupCount > 0 ? '#f1b44c' : '#34c38f',
+        },
+        {
+            key: 'active_cycle',
+            label: 'Active this cycle',
+            value: String(activeCycleCount),
+            sub: cycleSub,
+            icon: 'ri:line-chart-line',
+            activeIcon: 'ri:line-chart-fill',
+            toneHex: '#556ee6',
+        },
+    ]
+}
+
+const triageTiles = computed(() => {
+    if (tab.value === 'workers') {
+        const pool = workerBaseRows.value
+        const attentionCount = pool.filter(isWorkerAttention).length
+        const noServicesCount = pool.filter(isWorkerNoServices).length
+        const missingKycCount = pool.filter(isWorkerMissingKyc).length
+        const activeCycleCount = pool.filter(isWorkerActiveCycle).length
+        const cycleComm = pool.reduce((sum, w) => sum + Number(w.roster_summary?.cycle_commission_kes || 0), 0)
+        const cycleJobs = pool.reduce((sum, w) => sum + Number(w.roster_summary?.cycle_jobs_count || 0), 0)
+
+        return [
+            {
+                key: 'attention',
+                label: 'Needs attention',
+                value: String(attentionCount),
+                sub: attentionCount > 0 ? 'Providers missing setup or flagged' : 'Filtered providers look good',
+                icon: attentionCount > 0 ? 'ri:alert-line' : 'ri:checkbox-circle-line',
+                activeIcon: attentionCount > 0 ? 'ri:alert-fill' : 'ri:checkbox-circle-fill',
+                toneHex: attentionCount > 0 ? '#dc2626' : '#34c38f',
+            },
+            {
+                key: 'no_services',
+                label: 'No services assigned',
+                value: String(noServicesCount),
+                sub: noServicesCount > 0 ? 'Active providers hidden at POS checkout' : 'All active providers have services',
+                icon: 'ri:scissors-2-line',
+                activeIcon: 'ri:scissors-2-fill',
+                toneHex: noServicesCount > 0 ? '#f1b44c' : '#34c38f',
+            },
+            {
+                key: 'missing_kyc',
+                label: 'Missing ID / docs',
+                value: String(missingKycCount),
+                sub: missingKycCount > 0 ? 'National ID or vault docs missing' : 'All ID & docs on file',
+                icon: 'ri:file-warning-line',
+                activeIcon: 'ri:file-warning-fill',
+                toneHex: missingKycCount > 0 ? '#f1b44c' : '#34c38f',
+            },
+            {
+                key: 'active_cycle',
+                label: 'Earning this cycle',
+                value: String(activeCycleCount),
+                sub: cycleComm > 0
+                    ? `${cycleJobs} jobs · ${formatKES(cycleComm, { showDecimals: false })} comm`
+                    : (rosterCycle.value?.label || 'Current pay cycle'),
+                icon: 'ri:line-chart-line',
+                activeIcon: 'ri:line-chart-fill',
+                toneHex: '#556ee6',
+            },
+        ]
+    }
+
+    if (tab.value === 'staff') {
+        const loginRows = staffBaseRows.value.map((p) => ({
+            summary: p.roster_summary || (p.user_id ? workerByUserId.value[p.user_id]?.roster_summary : null) || null,
+        }))
+        return buildFiveLoginTriageTiles(loginRows, null, 'logins')
+    }
+
+    return buildFiveLoginTriageTiles(allScopeRoster.value, rosterTriage.value, 'team')
+})
+
+const allFocusOptions = computed(() => [
+    { key: '', label: 'Everyone (all staff)', shortLabel: 'Focus', icon: 'ri:focus-3-line', count: allScopeRoster.value.length },
+    { key: 'attention', label: 'Needs attention', shortLabel: 'Needs attention', icon: 'ri:alert-line', count: allScopeRoster.value.filter(isRowAttention).length },
+    { key: 'on_shift', label: 'On shift now', shortLabel: 'On shift', icon: 'ri:record-circle-line', count: allScopeRoster.value.filter(isRowOnShift).length },
+    { key: 'dormant', label: 'No login 7+ days', shortLabel: 'Idle 7d+', icon: 'ri:time-line', count: allScopeRoster.value.filter(isRowDormant).length },
+    { key: 'setup', label: 'Setup / docs needed', shortLabel: 'Setup gaps', icon: 'ri:file-warning-line', count: allScopeRoster.value.filter(isRowSetupGap).length },
+    { key: 'active_cycle', label: 'Active this cycle', shortLabel: 'Active cycle', icon: 'ri:line-chart-line', count: allScopeRoster.value.filter(isRowActiveCycle).length },
+])
+
+function toggleFocusFilter(key) {
+    if (tab.value === 'staff') {
+        staffFocusFilter.value = staffFocusFilter.value === key ? '' : key
+        return
+    }
+    if (tab.value === 'workers') {
+        workerFocusFilter.value = workerFocusFilter.value === key ? '' : key
+        return
+    }
+    allFocusFilter.value = allFocusFilter.value === key ? '' : key
+}
 
 const allTypeOptions = computed(() => [
     { key: '', label: 'All account types', shortLabel: 'Account type', icon: 'ri:team-line', count: allRoster.value.length },
@@ -1631,10 +2090,14 @@ const allStatusOptions = computed(() => [
     { key: 'deactivated', label: 'Deactivated', count: allRoster.value.filter((r) => r.statusKey === 'deactivated').length },
 ])
 
-const hasAllFilters = computed(() => !!(allSearch.value.trim() || allTypeFilter.value || allRoleFilter.value || allStatusFilter.value))
+const hasAllFilters = computed(() => !!(allSearch.value.trim() || allFocusFilter.value || allTypeFilter.value || allRoleFilter.value || allStatusFilter.value))
 
 const allChips = computed(() => {
     const out = []
+    if (allFocusFilter.value) {
+        const opt = allFocusOptions.value.find((f) => f.key === allFocusFilter.value)
+        out.push({ key: 'focus', label: opt?.label || allFocusFilter.value, clear: () => { allFocusFilter.value = '' } })
+    }
     if (allTypeFilter.value) {
         const opt = allTypeOptions.value.find((t) => t.key === allTypeFilter.value)
         out.push({ key: 'type', label: opt?.label || allTypeFilter.value, clear: () => { allTypeFilter.value = '' } })
@@ -1654,30 +2117,34 @@ const allChips = computed(() => {
 })
 
 const filteredAllRoster = computed(() => {
-    const q = allSearch.value.trim().toLowerCase()
-    const rows = allRoster.value.filter((r) => {
-        if (allTypeFilter.value === 'login' && !r.hasLogin) return false
-        if (allTypeFilter.value === 'provider' && !r.isProvider) return false
-        if (allTypeFilter.value === 'both' && !(r.hasLogin && r.isProvider)) return false
-        if (allTypeFilter.value === 'login_only' && !(r.hasLogin && !r.isProvider)) return false
-        if (allTypeFilter.value === 'provider_only' && r.hasLogin) return false
-
-        const roleParsed = parseRoleFilterKey(allRoleFilter.value)
-        if (roleParsed.kind === 'provider_only' && r.hasLogin) return false
-        if (roleParsed.kind === 'sys' && r.role !== roleParsed.role) return false
-        if (roleParsed.kind === 'title' && (r.job_title || '').trim().toLowerCase() !== roleParsed.titleLower) return false
-
-        if (allStatusFilter.value && r.statusKey !== allStatusFilter.value) return false
-
-        if (!q) return true
-        return [r.name, r.phone, r.email, r.job_title, r.roleLabel, r.branchText]
-            .some((v) => String(v || '').toLowerCase().includes(q))
+    const rows = allScopeRoster.value.filter((r) => {
+        if (allFocusFilter.value === 'attention' && !isRowAttention(r)) return false
+        if (allFocusFilter.value === 'on_shift' && !isRowOnShift(r)) return false
+        if (allFocusFilter.value === 'dormant' && !isRowDormant(r)) return false
+        if (allFocusFilter.value === 'setup' && !isRowSetupGap(r)) return false
+        if (allFocusFilter.value === 'active_cycle' && !isRowActiveCycle(r)) return false
+        return true
     })
 
     const dir = allSortOrder.value === 'asc' ? 1 : -1
-    const typeRank = (r) => (r.hasLogin && r.isProvider ? 1 : r.hasLogin ? 0 : 2)
+    const priorityScore = (r) => Number(r.summary?.priority_score || 0)
+    const dutyScore = (r) => {
+        if (r.summary?.on_shift) return 9e15
+        const ts = Date.parse(r.summary?.last_activity_at || r.membership?.last_seen_at || '') || 0
+        return ts + Number(r.summary?.sales_total_kes || 0) + Number(r.summary?.cycle_commission_kes || 0)
+    }
+
     return rows.slice().sort((a, b) => {
-        if (allSortBy.value === 'type') return (typeRank(a) - typeRank(b)) * dir || a.name.localeCompare(b.name)
+        if (allSortBy.value === 'priority') {
+            const diff = priorityScore(a) - priorityScore(b)
+            if (diff !== 0) return diff * dir
+            return a.name.localeCompare(b.name)
+        }
+        if (allSortBy.value === 'duty') {
+            const diff = dutyScore(a) - dutyScore(b)
+            if (diff !== 0) return diff * dir
+            return a.name.localeCompare(b.name)
+        }
         if (allSortBy.value === 'role') return a.roleLabel.localeCompare(b.roleLabel) * dir || a.name.localeCompare(b.name)
         if (allSortBy.value === 'status') return a.statusTag.label.localeCompare(b.statusTag.label) * dir || a.name.localeCompare(b.name)
         return a.name.localeCompare(b.name) * dir
@@ -1686,11 +2153,15 @@ const filteredAllRoster = computed(() => {
 
 function toggleAllSort(field) {
     if (allSortBy.value === field) allSortOrder.value = allSortOrder.value === 'asc' ? 'desc' : 'asc'
-    else { allSortBy.value = field; allSortOrder.value = 'asc' }
+    else {
+        allSortBy.value = field
+        allSortOrder.value = field === 'priority' || field === 'duty' ? 'desc' : 'asc'
+    }
 }
 
 function clearAllFilters() {
     allSearch.value = ''
+    allFocusFilter.value = ''
     allTypeFilter.value = ''
     allRoleFilter.value = ''
     allStatusFilter.value = ''
@@ -1698,7 +2169,7 @@ function clearAllFilters() {
 
 function openRosterRow(r) {
     if (r.hasLogin && r.membership?.id) {
-        router.push(`/staff/${r.membership.id}`)
+        router.push(`/staff/${staffRef(r.membership)}`)
         return
     }
     if (r.worker?.id) {
@@ -1706,13 +2177,29 @@ function openRosterRow(r) {
     }
 }
 
+function openRosterSection(r, section) {
+    if (section === 'commissions' && r.worker?.id) {
+        router.push({ path: `/staff/commissions/${workerRef(r.worker)}`, query: { tab: 'commissions' } })
+        return
+    }
+    if (r.hasLogin && r.membership?.id) {
+        const targetTab = ['shifts', 'sales', 'personal', 'access', 'activity', 'overview'].includes(section) ? section : 'overview'
+        router.push({ path: `/staff/${staffRef(r.membership)}`, query: targetTab === 'overview' ? {} : { tab: targetTab } })
+        return
+    }
+    if (r.worker?.id) {
+        const workerTab = section === 'personal' ? 'personal' : 'commissions'
+        router.push({ path: `/staff/commissions/${workerRef(r.worker)}`, query: { tab: workerTab } })
+    }
+}
+
 function openWorkerDrawer(w, tabName = 'rules') {
     if (!w) return
     const linkedMembership = w.user_id ? membershipByUserId.value[w.user_id] : null
     servicesDrawer.value?.open({
-        workerId: w.id,
+        workerId: workerRef(w),
         userId: w.user_id || null,
-        membershipId: linkedMembership?.id || null,
+        membershipId: linkedMembership ? staffRef(linkedMembership) : null,
         name: w.name,
         phone: w.phone || '',
         jobTitle: w.job_title || linkedMembership?.job_title || '',
@@ -1726,9 +2213,9 @@ function openStaffDrawer(p, tabName = 'rules') {
     if (!p) return
     const linked = p.user_id ? workerByUserId.value[p.user_id] : null
     servicesDrawer.value?.open({
-        workerId: linked?.id || '',
+        workerId: linked ? workerRef(linked) : '',
         userId: p.user_id || null,
-        membershipId: p.id,
+        membershipId: staffRef(p),
         name: p.name,
         phone: p.phone || '',
         jobTitle: p.job_title || linked?.job_title || '',
@@ -1791,15 +2278,32 @@ const staffTypeOptions = computed(() => [
 ])
 
 const displayedStaff = computed(() => {
-    if (!staffTypeFilter.value) return staff.value
-    return staff.value.filter((p) => {
-        const isProv = Boolean(workerByUserId.value[p.user_id])
-        return staffTypeFilter.value === 'both' ? isProv : !isProv
+    if (!staffFocusFilter.value) return staffBaseRows.value
+    return staffBaseRows.value.filter((p) => {
+        const s = p.roster_summary || null
+        if (staffFocusFilter.value === 'attention') return isSummaryAttention(s)
+        if (staffFocusFilter.value === 'on_shift') return Boolean(s?.on_shift)
+        if (staffFocusFilter.value === 'dormant') return Boolean(s?.dormant_login)
+        if (staffFocusFilter.value === 'setup') return Boolean(s?.setup_incomplete)
+        if (staffFocusFilter.value === 'active_cycle') {
+            return Boolean((s?.sales_total_kes || 0) > 0 || (s?.receipts_count || 0) > 0 || (s?.cycle_jobs_count || 0) > 0 || s?.on_shift)
+        }
+        return true
     })
 })
 
 const chips = computed(() => {
     const out = []
+    if (staffFocusFilter.value) {
+        const focusLabels = {
+            attention: 'Needs attention',
+            on_shift: 'On shift now',
+            dormant: 'No login 7+ days',
+            setup: 'Setup / docs needed',
+            active_cycle: 'Active this cycle',
+        }
+        out.push({ key: 'focus', label: focusLabels[staffFocusFilter.value] || staffFocusFilter.value, clear: () => { staffFocusFilter.value = '' } })
+    }
     if (staffTypeFilter.value) {
         const opt = staffTypeOptions.value.find((t) => t.key === staffTypeFilter.value)
         out.push({ key: 'type', label: opt?.label || staffTypeFilter.value, clear: () => { staffTypeFilter.value = '' } })
@@ -1820,6 +2324,8 @@ async function getAllMembers() {
         const { data } = await StaffAPI.list({ page: 1, per_page: 100, sort_by: 'name', sort_order: 'asc' })
         allMembers.value = data.data || []
         counts.value = data.meta?.counts || counts.value
+        if (data.meta?.roster_triage) rosterTriage.value = data.meta.roster_triage
+        if (data.meta?.roster_cycle) rosterCycle.value = data.meta.roster_cycle
         if (Array.isArray(data.meta?.job_titles)) staffJobTitles.value = data.meta.job_titles
         if (data.meta?.seat_usage) seatUsage.value = data.meta.seat_usage
     } catch (error) {
@@ -1902,6 +2408,7 @@ function setStatus(key, event) {
     reload()
 }
 function clearAll() {
+    staffFocusFilter.value = ''
     staffTypeFilter.value = ''
     roleFilter.value = ''
     statusFilter.value = ''
@@ -1916,7 +2423,7 @@ function sort(field) {
 }
 
 function openPerson(p) {
-    router.push(`/staff/${p.id}`)
+    router.push(`/staff/${staffRef(p)}`)
 }
 
 // ---- Menu builders ----
@@ -2027,12 +2534,12 @@ async function enableAsProvider(m) {
 }
 
 function onStaffMenuAction(p, key) {
-    if (key === 'view') router.push(`/staff/${p.id}`)
+    if (key === 'view') router.push(`/staff/${staffRef(p)}`)
     else if (key === 'commission-profile') {
         const linked = p?.user_id ? workerByUserId.value[p.user_id] : null
-        if (linked?.id) router.push(`/staff/commissions/${linked.id}`)
+        if (linked?.id) router.push(`/staff/commissions/${workerRef(linked)}`)
     } else if (key === 'services') openStaffDrawer(p, 'rules')
-    else if (key === 'access') router.push({ path: `/staff/${p.id}`, query: { tab: 'access' } })
+    else if (key === 'access') router.push({ path: `/staff/${staffRef(p)}`, query: { tab: 'access' } })
     else if (key === 'enable-provider') enableAsProvider(p)
     else if (key === 'deactivate-worker' || key === 'reactivate-worker') {
         const linked = p?.user_id ? workerByUserId.value[p.user_id] : null
@@ -2044,7 +2551,7 @@ function onStaffMenuAction(p, key) {
 
 function onWorkerMenuAction(w, key) {
     if (key === 'commission-profile') {
-        if (w?.id) router.push(`/staff/commissions/${w.id}`)
+        if (w?.id) router.push(`/staff/commissions/${workerRef(w)}`)
         return
     }
     if (key === 'services' || key === 'earnings' || key === 'history') {
@@ -2053,7 +2560,7 @@ function onWorkerMenuAction(w, key) {
     }
     if (key === 'view-account') {
         const linkedMembership = w.user_id ? membershipByUserId.value[w.user_id] : null
-        if (linkedMembership?.id) router.push(`/staff/${linkedMembership.id}`)
+        if (linkedMembership?.id) router.push(`/staff/${staffRef(linkedMembership)}`)
         return
     }
     if (key === 'deactivate-worker' || key === 'reactivate-worker') {
@@ -2067,7 +2574,7 @@ function onAllMenuAction(r, key) {
         return
     }
     if (r.worker && key === 'commission-profile') {
-        router.push(`/staff/commissions/${r.worker.id}`)
+        router.push(`/staff/commissions/${workerRef(r.worker)}`)
         return
     }
     if (r.worker && (key === 'services' || key === 'earnings' || key === 'history')) {
@@ -2190,6 +2697,15 @@ const workerStatusOptions = [
 
 const workerChips = computed(() => {
     const out = []
+    if (workerFocusFilter.value) {
+        const focusLabels = {
+            attention: 'Needs attention',
+            no_services: 'No services assigned',
+            missing_kyc: 'Missing ID / docs',
+            active_cycle: 'Earning this cycle',
+        }
+        out.push({ key: 'focus', label: focusLabels[workerFocusFilter.value] || workerFocusFilter.value, clear: () => { workerFocusFilter.value = '' } })
+    }
     if (workerTypeFilter.value) {
         const opt = workerTypeOptions.value.find((t) => t.key === workerTypeFilter.value)
         out.push({ key: 'type', label: opt?.shortLabel || workerTypeFilter.value, clear: () => { workerTypeFilter.value = '' } })
@@ -2209,24 +2725,13 @@ const workerChips = computed(() => {
 })
 
 const filteredWorkers = computed(() => {
-    const q = workerSearch.value.trim().toLowerCase()
-    return workers.value.filter((w) => {
-        if (!showLoginProviders.value && w.is_login) return false
-        if (workerTypeFilter.value === 'provider_only' && w.is_login) return false
-        if (workerTypeFilter.value === 'both' && !w.is_login) return false
-
-        const loginRole = workerMembershipRole(w)
-        const roleParsed = parseRoleFilterKey(workerRoleFilter.value)
-        if (roleParsed.kind === 'provider_only' && w.is_login) return false
-        if (roleParsed.kind === 'sys' && loginRole !== roleParsed.role) return false
-        if (roleParsed.kind === 'title' && workerEffectiveTitle(w).toLowerCase() !== roleParsed.titleLower) return false
-
-        if (workerStatusFilter.value === 'active' && !w.is_active) return false
-        if (workerStatusFilter.value === 'inactive' && w.is_active) return false
-
-        if (!q) return true
-        return [w.name, w.phone, workerEffectiveTitle(w), w.branch?.name, workerRoleText(w)]
-            .some((v) => String(v || '').toLowerCase().includes(q))
+    if (!workerFocusFilter.value) return workerBaseRows.value
+    return workerBaseRows.value.filter((w) => {
+        if (workerFocusFilter.value === 'attention') return isWorkerAttention(w)
+        if (workerFocusFilter.value === 'no_services') return isWorkerNoServices(w)
+        if (workerFocusFilter.value === 'missing_kyc') return isWorkerMissingKyc(w)
+        if (workerFocusFilter.value === 'active_cycle') return isWorkerActiveCycle(w)
+        return true
     })
 })
 
@@ -2276,6 +2781,7 @@ function pickWorkerFilter(kind, value, event) {
 }
 
 function clearWorkerFilters() {
+    workerFocusFilter.value = ''
     workerSearch.value = ''
     workerTypeFilter.value = ''
     workerRoleFilter.value = ''
@@ -2283,7 +2789,8 @@ function clearWorkerFilters() {
 }
 
 function pickAllFilter(kind, value, event) {
-    if (kind === 'type') allTypeFilter.value = value
+    if (kind === 'focus') allFocusFilter.value = value
+    else if (kind === 'type') allTypeFilter.value = value
     else if (kind === 'role') allRoleFilter.value = value
     else if (kind === 'status') allStatusFilter.value = value
     closeDropdownMenu(event)
@@ -2315,8 +2822,11 @@ function openUpgradeModal() {
 async function getWorkers() {
     loadingWorkers.value = true
     try {
-        const { data } = await ServiceWorkersAPI.list()
+        const params = canManageCommissions.value ? { with_summary: 1 } : undefined
+        const { data } = await ServiceWorkersAPI.list(params)
         workers.value = data.data || []
+        if (!rosterTriage.value && data.meta?.roster_triage) rosterTriage.value = data.meta.roster_triage
+        if (!rosterCycle.value && data.meta?.roster_cycle) rosterCycle.value = data.meta.roster_cycle
     } catch (error) {
         console.error('Error fetching service workers:', error)
         showError('Could Not Load Service Providers', error.response?.data?.message || 'Please try again.')
@@ -2421,5 +2931,33 @@ onBeforeUnmount(() => clearTimeout(searchTimer))
     background: #f8fafc;
     color: #334155;
     border: 1px solid #cbd5e1;
+}
+
+.roster-live-dot {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #16a34a;
+    border: 2px solid #ffffff;
+}
+
+.live-inline-dot {
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #16a34a;
+    flex-shrink: 0;
+}
+
+.roster-flag-btn {
+    line-height: 1;
+}
+
+.roster-flag-btn:hover .badge {
+    filter: brightness(0.95);
 }
 </style>

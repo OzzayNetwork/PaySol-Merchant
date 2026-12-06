@@ -1,6 +1,6 @@
 <template>
     <div class="card flat-card mb-0 d-flex flex-column">
-        <!-- 1. TOP BAND: HEADER & UNIFORM-HEIGHT FILTERS AT THE TOP -->
+        <!-- 1. TOP BAND: HEADER & DATE RANGE AT THE TOP -->
         <div class="staff-dash-section d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div>
                 <h5 class="fw-semibold text-black mb-1">Shifts &amp; cash handling</h5>
@@ -9,18 +9,6 @@
                 </p>
             </div>
             <div class="d-flex flex-wrap align-items-stretch gap-2 staff-dash-toolbar">
-                <div class="btn-group" role="group" aria-label="Filter shifts by status">
-                    <button
-                        v-for="opt in STATUS_FILTERS"
-                        :key="opt.value"
-                        type="button"
-                        class="btn"
-                        :class="statusFilter === opt.value ? 'btn-primary' : 'btn-white border'"
-                        @click="setStatus(opt.value)"
-                    >
-                        {{ opt.label }}
-                    </button>
-                </div>
                 <DateRangePicker v-model:dateFrom="dateFrom" v-model:dateTo="dateTo" />
             </div>
         </div>
@@ -57,8 +45,126 @@
             </div>
         </div>
 
-        <!-- 3. SHIFTS LEDGER TABLE BAND (SIMPLE LOGS TABLE, FILLS REMAINING HEIGHT) -->
+        <!-- 3. TABLE SEARCH & FILTERS + SHIFTS LEDGER TABLE (AFTER STATS) -->
         <div class="border-top flex-grow-1 d-flex flex-column">
+            <div class="px-3 px-md-4 py-3 border-bottom bg-white d-flex flex-wrap align-items-stretch gap-2 staff-dash-toolbar">
+                <div class="search-box mb-0 me-0 flex-grow-1" style="min-width: 200px;">
+                    <div class="position-relative">
+                        <input
+                            v-model="searchQuery"
+                            type="text"
+                            class="form-control bg-light rounded"
+                            style="padding-right: 34px;"
+                            placeholder="Search shift # or branch..."
+                            spellcheck="false"
+                            aria-label="Search shifts table"
+                        />
+                        <i class="bx bx-search-alt search-icon fs-4"></i>
+                        <i
+                            v-if="searchQuery"
+                            title="Clear search"
+                            style="right: 12px; left: unset;"
+                            class="mdi mdi-close search-icon cursor-pointer fs-4"
+                            @click="searchQuery = ''"
+                        ></i>
+                    </div>
+                </div>
+
+                <div v-if="branchOptions.length" class="position-relative d-flex flex-shrink-0">
+                    <button
+                        type="button"
+                        class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                    >
+                        <Icon icon="ri:store-2-line" class="fs-5" :class="{ 'text-primary': !!branchFilter }" />
+                        <span :class="{ 'text-primary': !!branchFilter }">{{ branchFilter || 'Branch' }}</span>
+                        <i class="mdi mdi-chevron-down fs-5"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 190px; max-height: 260px; overflow-y: auto;">
+                        <h6 class="dropdown-header">Branch</h6>
+                        <a
+                            href="javascript:void(0);"
+                            class="dropdown-item"
+                            :class="{ active: !branchFilter }"
+                            @click="branchFilter = ''"
+                        >
+                            All branches
+                        </a>
+                        <a
+                            v-for="br in branchOptions"
+                            :key="`shbr-${br}`"
+                            href="javascript:void(0);"
+                            class="dropdown-item"
+                            :class="{ active: branchFilter === br }"
+                            @click="branchFilter = br"
+                        >
+                            {{ br }}
+                        </a>
+                    </div>
+                </div>
+
+                <div class="position-relative d-flex flex-shrink-0">
+                    <button
+                        type="button"
+                        class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                    >
+                        <Icon icon="ri:scales-3-line" class="fs-5" :class="{ 'text-primary': !!varianceFilter }" />
+                        <span :class="{ 'text-primary': !!varianceFilter }">{{ varianceFilterLabel }}</span>
+                        <i class="mdi mdi-chevron-down fs-5"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 185px;">
+                        <h6 class="dropdown-header">Cash Variance</h6>
+                        <a
+                            v-for="opt in VARIANCE_OPTIONS"
+                            :key="`vf-${opt.value || 'all'}`"
+                            href="javascript:void(0);"
+                            class="dropdown-item"
+                            :class="{ active: varianceFilter === opt.value }"
+                            @click="varianceFilter = opt.value"
+                        >
+                            {{ opt.label }}
+                        </a>
+                    </div>
+                </div>
+
+                <div class="position-relative d-flex flex-shrink-0">
+                    <button
+                        type="button"
+                        class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                    >
+                        <Icon icon="ri:time-line" class="fs-5" :class="{ 'text-primary': !!statusFilter }" />
+                        <span :class="{ 'text-primary': !!statusFilter }">{{ statusFilterLabel }}</span>
+                        <i class="mdi mdi-chevron-down fs-5"></i>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 170px;">
+                        <h6 class="dropdown-header">Status</h6>
+                        <a
+                            v-for="opt in STATUS_FILTERS"
+                            :key="`sf-${opt.value || 'all'}`"
+                            href="javascript:void(0);"
+                            class="dropdown-item"
+                            :class="{ active: statusFilter === opt.value }"
+                            @click="setStatus(opt.value)"
+                        >
+                            {{ opt.menuLabel }}
+                        </a>
+                    </div>
+                </div>
+
+                <button
+                    v-if="hasActiveTableFilters"
+                    type="button"
+                    class="btn btn-white border text-muted"
+                    @click="clearTableFilters"
+                >
+                    Clear
+                </button>
+            </div>
             <div v-if="loading" class="table-responsive flex-grow-1">
                 <table class="table verticle-middle mb-0 simple-log-table">
                     <thead class="table-light text-nowrap">
@@ -100,6 +206,13 @@
                 <p class="small mb-0">Shifts opened, joined, or closed by {{ staffName || 'this person' }} will appear here with cash reconciliation figures.</p>
             </div>
 
+            <div v-else-if="!filteredShifts.length" class="card-body p-5 text-center text-muted flex-grow-1 d-flex flex-column align-items-center justify-content-center">
+                <Icon icon="ri:search-line" class="fs-1 opacity-25 d-block mx-auto mb-2" />
+                <div class="fw-semibold text-dark mb-1">No matching shifts</div>
+                <p class="font-size-13 mb-3">Adjust your search or filters to inspect other shifts.</p>
+                <button type="button" class="btn btn-sm btn-white border" @click="clearTableFilters">Clear filters</button>
+            </div>
+
             <template v-else>
                 <div class="table-responsive flex-grow-1">
                     <table class="table table-hover verticle-middle mb-0 simple-log-table">
@@ -115,7 +228,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="s in shifts" :key="s.id">
+                            <tr v-for="s in filteredShifts" :key="s.id">
                                 <td class="text-nowrap">
                                     <span class="d-block fw-semibold text-dark">{{ s.shift_number }}</span>
                                     <small class="text-muted">
@@ -160,11 +273,33 @@
                                 </td>
                             </tr>
                         </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3" class="fw-bold text-dark">
+                                    Totals ({{ filteredShifts.length }} {{ filteredShifts.length === 1 ? 'shift' : 'shifts' }})
+                                </td>
+                                <td class="text-end text-nowrap fw-bold text-dark">{{ formatKES(shiftTotals.openingFloat) }}</td>
+                                <td class="text-end text-nowrap">
+                                    <span class="d-block fw-bold text-dark">{{ formatKES(shiftTotals.salesAmount) }}</span>
+                                    <small class="text-muted fw-normal">{{ shiftTotals.salesCount }} {{ shiftTotals.salesCount === 1 ? 'sale' : 'sales' }}</small>
+                                </td>
+                                <td class="text-end text-nowrap fw-bold">
+                                    <span v-if="!shiftTotals.closedWithVarCount" class="text-muted small fw-normal">Pending close</span>
+                                    <span v-else-if="Math.abs(shiftTotals.netVariance) < 0.01" class="text-success">Balanced</span>
+                                    <span v-else :class="shiftTotals.netVariance < 0 ? 'text-danger' : 'text-warning'">
+                                        {{ shiftTotals.netVariance < 0 ? `Short ${formatKES(Math.abs(shiftTotals.netVariance))}` : `Over +${formatKES(shiftTotals.netVariance)}` }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <small v-if="shiftTotals.openCount > 0" class="text-muted">{{ shiftTotals.openCount }} open</small>
+                                </td>
+                            </tr>
+                        </tfoot>
                     </table>
                 </div>
 
                 <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <small class="text-muted">Showing {{ shifts.length }} of {{ meta.total || shifts.length }} shifts</small>
+                    <small class="text-muted">Showing {{ filteredShifts.length }} of {{ meta.total || shifts.length }} shifts</small>
                     <div v-if="(meta.last_page || 1) > 1" class="btn-group btn-group-sm">
                         <button type="button" class="btn btn-white border" :disabled="page <= 1" @click="loadShifts(page - 1)">Previous</button>
                         <button type="button" class="btn btn-white border" :disabled="page >= meta.last_page" @click="loadShifts(page + 1)">Next</button>
@@ -196,9 +331,17 @@ import { formatKES } from '@/utils/currency'
 import { formatDateTime } from '@/utils/dates'
 
 const STATUS_FILTERS = [
-    { value: '', label: 'All' },
-    { value: 'open', label: 'Open' },
-    { value: 'closed', label: 'Closed' },
+    { value: '', label: 'Status', menuLabel: 'All statuses' },
+    { value: 'open', label: 'Open', menuLabel: 'Open' },
+    { value: 'closed', label: 'Closed', menuLabel: 'Closed' },
+]
+
+const VARIANCE_OPTIONS = [
+    { value: '', label: 'All variances' },
+    { value: 'balanced', label: 'Balanced' },
+    { value: 'short', label: 'Short' },
+    { value: 'over', label: 'Over' },
+    { value: 'pending', label: 'Pending close' },
 ]
 
 const props = defineProps({
@@ -212,8 +355,85 @@ const shifts = ref([])
 const meta = ref({ total: 0, last_page: 1 })
 const page = ref(1)
 const statusFilter = ref('')
+const branchFilter = ref('')
+const varianceFilter = ref('')
+const searchQuery = ref('')
 const dateFrom = ref(subDays(new Date(), 29))
 const dateTo = ref(new Date())
+
+const branchOptions = computed(() =>
+    [...new Set(shifts.value.map((s) => s.branch?.name).filter(Boolean))].sort(),
+)
+
+const shiftTotals = computed(() => {
+    let openingFloat = 0
+    let salesAmount = 0
+    let salesCount = 0
+    let netVariance = 0
+    let closedWithVarCount = 0
+    let openCount = 0
+    for (const s of filteredShifts.value) {
+        openingFloat += Number(s.opening_float || 0)
+        salesAmount += Number(s.total_sales_amount || 0)
+        salesCount += Number(s.total_sales_count || 0)
+        if (s.status === 'open') openCount += 1
+        if (s.status === 'closed' && s.cash_variance != null) {
+            closedWithVarCount += 1
+            netVariance += Number(s.cash_variance || 0)
+        }
+    }
+    return {
+        openingFloat,
+        salesAmount,
+        salesCount,
+        netVariance,
+        closedWithVarCount,
+        openCount,
+    }
+})
+
+const hasActiveTableFilters = computed(() =>
+    !!(searchQuery.value.trim() || statusFilter.value || branchFilter.value || varianceFilter.value),
+)
+
+const statusFilterLabel = computed(() =>
+    STATUS_FILTERS.find((o) => o.value === statusFilter.value)?.label || 'Status',
+)
+
+const varianceFilterLabel = computed(() =>
+    varianceFilter.value
+        ? (VARIANCE_OPTIONS.find((o) => o.value === varianceFilter.value)?.label || 'Variance')
+        : 'Variance',
+)
+
+function clearTableFilters() {
+    searchQuery.value = ''
+    branchFilter.value = ''
+    varianceFilter.value = ''
+    if (statusFilter.value) {
+        statusFilter.value = ''
+        loadShifts(1)
+    }
+}
+
+const filteredShifts = computed(() => {
+    const q = searchQuery.value.trim().toLowerCase()
+    return shifts.value.filter((s) => {
+        if (branchFilter.value && s.branch?.name !== branchFilter.value) return false
+        if (varianceFilter.value) {
+            const closedWithVar = s.status === 'closed' && s.cash_variance != null
+            const v = Number(s.cash_variance || 0)
+            if (varianceFilter.value === 'pending' && closedWithVar) return false
+            if (varianceFilter.value === 'balanced' && (!closedWithVar || Math.abs(v) >= 0.01)) return false
+            if (varianceFilter.value === 'short' && (!closedWithVar || v >= -0.01)) return false
+            if (varianceFilter.value === 'over' && (!closedWithVar || v <= 0.01)) return false
+        }
+        if (!q) return true
+        return [s.shift_number, s.branch?.name, s.opened_by?.name, s.status]
+            .filter(Boolean)
+            .some((v) => String(v).toLowerCase().includes(q))
+    })
+})
 
 const openCount = computed(() => shifts.value.filter((s) => s.status === 'open').length)
 const totalShiftSales = computed(() => shifts.value.reduce((acc, s) => acc + Number(s.total_sales_amount || 0), 0))
