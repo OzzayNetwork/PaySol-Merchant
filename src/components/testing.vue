@@ -22,11 +22,24 @@ import CommissionRateFields from '@/pages/Staff/components/CommissionRateFields.
 import CommissionRateEditorModal from '@/pages/Staff/components/CommissionRateEditorModal.vue'
 import CommissionActivityWidget from '@/pages/Staff/components/CommissionActivityWidget.vue'
 import PayCycleQuickBar from '@/components/DatePickers/PayCycleQuickBar.vue'
+import PhoneIdVerifyBox from '@/components/Identity/PhoneIdVerifyBox.vue'
+import PhoneIdVerifyModal from '@/components/Identity/PhoneIdVerifyModal.vue'
+import { getPhoneIdStatusMeta } from '@/api/identity'
 import { getPayCycleRanges } from '@/utils/payCycles'
 
 const demoPayCycleSchedule = ref({ week_starts_on: 'sunday', pay_cycle: 'weekly', cutoff_day: 'last', biweekly_anchor: null })
 const demoCycleFrom = ref(getPayCycleRanges(demoPayCycleSchedule.value).current.from)
 const demoCycleTo = ref(getPayCycleRanges(demoPayCycleSchedule.value).current.to)
+const demoKycStatus = ref('verified')
+const demoKycModalOpen = ref(false)
+const demoKycSamples = {
+    unverified: null,
+    verified: { status: 'verified', verified_at: '2026-12-06T12:15:00+03:00', reference: 'KYC-DEMO-9012', message: 'Phone matches National ID.' },
+    mismatch: { status: 'mismatch', verified_at: '2026-12-06T12:10:00+03:00', reference: 'KYC-DEMO-9011', message: 'Safaricom reported phone does not match this National ID.' },
+    stale: { status: 'stale', verified_at: '2026-11-30T09:00:00+03:00', reference: 'KYC-DEMO-8840', message: 'Phone or National ID changed since last check.' },
+    failed: { status: 'failed', verified_at: null, reference: null, message: 'Safaricom KYC service timed out. Try again shortly.' },
+    not_configured: { status: 'not_configured', verified_at: null, reference: null, message: 'Safaricom KYC credentials have not been configured.' },
+}
 
 const demoActivityDaily = [
     { date: '2026-10-14', jobs_count: 5, customers_count: 4, sales_value_kes: 5000, commission_kes: 1250 },
@@ -1601,9 +1614,10 @@ function handleInventoryFilter() {
                         <code>src/components/Data-tools/Data.View.Toggle.vue</code>
                     </div>
                     <div class="card-body">
-                        <DataViewToggle v-model:active-view="activeView" :show-stats="false" />
+                        <DataViewToggle v-model:active-view="activeView" :show-stats="false" :show-roles="true" :show-matrix="true" :show-overrides="true" />
                         <p class="small text-muted mt-2 mb-0">
-                            Use the named model <code>v-model:active-view</code>. Enable only the views that page implements.
+                            Use the named model <code>v-model:active-view</code>. Enable only the views that page implements
+                            (e.g. <code>show-roles</code>, <code>show-matrix</code>, <code>show-overrides</code> on <code>/roles</code>).
                             Current example: <code>{{ activeView }}</code>.
                         </p>
                     </div>
@@ -2422,7 +2436,58 @@ function handleInventoryFilter() {
                     </div>
                 </div>
             </section>
+
+            <!-- Safaricom Phone <-> National ID KYC Widget Reference (6 Dec 2026) -->
+            <section class="mb-5">
+                <div class="card flat-card">
+                    <div class="card-body p-3 p-md-4">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+                            <div>
+                                <h2 class="h5 mb-1">Safaricom Phone–ID Verification (Button + Explanatory Modal)</h2>
+                                <code>src/components/Identity/PhoneIdVerifyModal.vue</code> · <code>PhoneIdVerifyBox.vue</code> · <code>src/api/identity.js</code>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <select v-model="demoKycStatus" class="form-select form-select-sm" style="width: auto;">
+                                    <option value="verified">Verified</option>
+                                    <option value="mismatch">Mismatch</option>
+                                    <option value="stale">Needs re-check (Stale)</option>
+                                    <option value="failed">Check failed</option>
+                                    <option value="not_configured">Not configured</option>
+                                    <option value="unverified">Not checked yet</option>
+                                </select>
+                                <button
+                                    type="button"
+                                    class="btn btn-sm d-inline-flex align-items-center gap-1"
+                                    :class="getPhoneIdStatusMeta(demoKycSamples[demoKycStatus]).buttonClass"
+                                    @click="demoKycModalOpen = true"
+                                >
+                                    <Icon :icon="getPhoneIdStatusMeta(demoKycSamples[demoKycStatus]).icon" />
+                                    <span>{{ getPhoneIdStatusMeta(demoKycSamples[demoKycStatus]).buttonLabel }}</span>
+                                </button>
+                            </div>
+                        </div>
+                        <PhoneIdVerifyBox
+                            phone="0712 345 678"
+                            id-number="28451902"
+                            :verification="demoKycSamples[demoKycStatus]"
+                            person-label="staff member"
+                            disabled
+                        />
+                    </div>
+                </div>
+            </section>
         </div>
+
+        <PhoneIdVerifyModal
+            :visible="demoKycModalOpen"
+            person-name="Peter Mwangi"
+            person-label="rider"
+            phone="0712 345 678"
+            id-number="28451902"
+            :verification="demoKycSamples[demoKycStatus]"
+            demo-mode
+            @close="demoKycModalOpen = false"
+        />
 
         <CommissionRateEditorModal
             ref="demoRateModal"

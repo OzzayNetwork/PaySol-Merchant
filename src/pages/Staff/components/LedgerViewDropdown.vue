@@ -2,17 +2,17 @@
     <div class="position-relative d-flex flex-shrink-0">
         <button
             type="button"
-            class="d-flex align-items-center fw-bold btn btn-light waves-effect gap-2 text-nowrap"
+            class="d-flex align-items-center fw-bold btn waves-effect gap-2 text-nowrap"
+            :class="isNonDefault ? 'btn-soft-primary' : 'btn-light'"
             data-bs-toggle="dropdown"
             aria-expanded="false"
-            title="Switch between job-by-job list, daily totals, or monthly calendar"
+            title="Switch report view"
         >
             <Icon
                 :icon="activeOption.icon"
                 class="fs-5"
-                :class="{ 'text-primary': modelValue !== 'detailed' }"
             />
-            <span :class="{ 'text-primary': modelValue !== 'detailed' }">{{ activeOption.label }}</span>
+            <span>{{ activeOption.label }}</span>
             <i class="mdi mdi-chevron-down fs-5"></i>
         </button>
         <div class="dropdown-menu dropdown-menu-end p-2 shadow-sm" style="min-width: 230px;">
@@ -47,6 +47,7 @@ const props = defineProps({
     modelValue: { type: String, default: 'detailed' },
     options: { type: Array, default: null },
     headerLabel: { type: String, default: 'Ledger view' },
+    defaultKey: { type: String, default: '' },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -81,6 +82,9 @@ const DEFAULT_LEDGER_VIEW_OPTIONS = [
 const resolvedOptions = computed(() =>
     Array.isArray(props.options) && props.options.length ? props.options : DEFAULT_LEDGER_VIEW_OPTIONS,
 )
+
+const resolvedDefaultKey = computed(() => props.defaultKey || resolvedOptions.value[0]?.key || 'detailed')
+const isNonDefault = computed(() => props.modelValue !== resolvedDefaultKey.value)
 
 const activeOption = computed(() =>
     resolvedOptions.value.find((o) => o.key === props.modelValue) || resolvedOptions.value[0],

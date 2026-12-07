@@ -558,7 +558,10 @@
                                     class="rounded-circle object-fit-cover w-100 h-100"
                                 />
                                 <span v-else class="avatar-title rounded-circle fw-semibold"
-                                    :class="form.canSignIn ? (ROLE_META[form.role]?.tint || 'bg-light text-muted') : 'bg-secondary bg-soft text-secondary'">{{ initialsOf(form.name || '?') }}</span>
+                                    :class="form.canSignIn ? (ROLE_META[form.role]?.tint || 'bg-light text-muted') : 'bg-secondary bg-soft text-secondary'">
+                                    <template v-if="form.name?.trim()">{{ initialsOf(form.name) }}</template>
+                                    <Icon v-else icon="ri:user-add-line" class="font-size-16" />
+                                </span>
                             </div>
                             <div class="min-w-0 flex-grow-1">
                                 <div class="fw-semibold text-dark text-truncate">{{ form.name || 'New team member' }}</div>
@@ -576,7 +579,7 @@
                         <dl class="summary-kv mb-0">
                             <div>
                                 <dt>Phone</dt>
-                                <dd :class="{ 'text-muted fst-italic': !form.phone }">{{ form.phone || 'Required' }}</dd>
+                                <dd :class="form.phone ? '' : 'text-warning-emphasis fw-medium'">{{ form.phone || 'Required' }}</dd>
                             </div>
                             <div>
                                 <dt>Email</dt>
@@ -622,7 +625,14 @@
                                         <span>Unlimited ({{ seatUsage.plan?.name || 'Plan' }})</span>
                                     </template>
                                     <template v-else-if="seatUsage.at_limit">
-                                        <span class="text-warning fw-semibold">Full ({{ seatUsage.used }}/{{ seatUsage.limit }}) · Upgrade needed</span>
+                                        <span class="text-warning-emphasis fw-semibold">Full ({{ seatUsage.used }}/{{ seatUsage.limit }}) · </span>
+                                        <button
+                                            type="button"
+                                            class="btn btn-link btn-sm p-0 align-baseline fw-semibold text-primary text-decoration-none"
+                                            @click="openUpgradeModal"
+                                        >
+                                            Upgrade plan
+                                        </button>
                                     </template>
                                     <template v-else>
                                         <span>{{ seatUsage.used }} &rarr; {{ seatUsage.used + 1 }} of {{ seatUsage.limit }} seats ({{ seatUsage.plan?.name }})</span>
@@ -668,13 +678,13 @@
 
                     <div class="legal-note" :class="willBeActive ? 'is-success' : 'is-warning'">
                         <template v-if="!form.canSignIn">
-                            <b>Added as a provider.</b> Pickable for service commissions right away without using a login seat.
+                            <b>No login seat used.</b> Ready for service commission tracking as soon as you save.
                         </template>
                         <template v-else-if="willBeActive">
-                            <b>Active straight away.</b> Ready for counter sign-in with phone number and PIN.
+                            <b>Active straight away.</b> Signs in at the counter using phone and PIN.
                         </template>
                         <template v-else>
-                            <b>Added as invited.</b> Account activates on first phone login. Adding a PIN enables instant counter sign-in.
+                            <b>Phone invite on save.</b> Set a counter PIN above if they should sign in today.
                         </template>
                     </div>
 
@@ -685,9 +695,21 @@
                         </div>
                     </div>
 
-                    <div class="d-flex gap-2 mt-4">
-                        <router-link to="/staff" class="btn btn-white flex-grow-1">Cancel</router-link>
-                        <button type="submit" class="btn btn-primary flex-grow-1" :disabled="saving">
+                    <div class="mt-3 pt-3 border-top">
+                        <button
+                            type="button"
+                            class="btn btn-sm summary-action-btn w-100 d-inline-flex align-items-center justify-content-center gap-1"
+                            :class="verifyBtnMeta.buttonClass"
+                            @click="verifyModalOpen = true"
+                        >
+                            <Icon :icon="verifyBtnMeta.icon" />
+                            <span>{{ verifyBtnMeta.buttonLabel }}</span>
+                        </button>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-2">
+                        <router-link to="/staff" class="btn btn-white summary-action-btn flex-grow-1 d-inline-flex align-items-center justify-content-center">Cancel</router-link>
+                        <button type="submit" class="btn btn-primary summary-action-btn flex-grow-1 d-inline-flex align-items-center justify-content-center" :disabled="saving">
                             <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
                             {{ form.canSignIn ? 'Add staff member' : 'Add service provider' }}
                         </button>
@@ -704,6 +726,17 @@
         :can-fallback-to-worker="true"
         @switch-to-worker="switchToWorkerMode"
         @copied="(msg) => showToast('success', 'Upgrade details copied', msg)"
+    />
+
+    <PhoneIdVerifyModal
+        :visible="verifyModalOpen"
+        :person-name="form.name || 'New team member'"
+        :person-label="form.canSignIn ? 'staff member' : 'service provider'"
+        :phone="form.phone"
+        :id-number="form.id_number"
+        :verification="phoneIdVerification"
+        @close="verifyModalOpen = false"
+        @verified="onPhoneIdVerified"
     />
 
     <ImageToast :status="toastStatus" :title="toastTitle" :message="toastMessage" :image="toastImage"
@@ -737,6 +770,7 @@ import StaffAPI from '@/api/staff'
 import ServiceWorkersAPI from '@/api/serviceWorkers'
 import ProductsAPI from '@/api/products'
 import BranchesAPI from '@/api/branches'
+import { getPhoneIdStatusMeta } from '@/api/identity'
 
 // Components
 import RolePicker from '@/components/Data-tools/Role.Picker.vue'
@@ -746,6 +780,7 @@ import ImageToast from '@/components/ImageToast.vue'
 import ImageUploader from '@/components/ImageUploader.vue'
 import SelectSearchBox from '@/components/SelectSearchBox.vue'
 import StaffPlanUpgradeModal from './components/StaffPlanUpgradeModal.vue'
+import PhoneIdVerifyModal from '@/components/Identity/PhoneIdVerifyModal.vue'
 
 // Utils
 import { ROLE_META, ASSIGNABLE_ROLES, JOB_TITLES, roleLabel, initialsOf, branchNames, planIcon, dataUrlToFile } from './helpers/staffMeta'
@@ -780,6 +815,22 @@ const upgradeModal = ref(null)
 const seatFull = ref('')   // set when the plan's staff-login limit is reached (422 user_limit_reached)
 const seatUsage = ref(null)
 const formErrorSummary = ref('')
+const phoneIdVerification = ref(null)
+const phoneIdVerificationToken = ref('')
+const verifyModalOpen = ref(false)
+const verifyBtnMeta = computed(() => getPhoneIdStatusMeta(phoneIdVerification.value))
+
+watch(() => [form.phone, form.id_number], () => {
+    phoneIdVerification.value = null
+    phoneIdVerificationToken.value = ''
+})
+
+function onPhoneIdVerified({ verification, verificationToken, phone, idNumber }) {
+    if (phone && !form.phone) form.phone = phone
+    if (idNumber && !form.id_number) form.id_number = idNumber
+    phoneIdVerification.value = verification || null
+    phoneIdVerificationToken.value = verificationToken || ''
+}
 
 // Branches
 const branches = ref([])
@@ -889,10 +940,19 @@ const readinessBadge = computed(() => {
     if (form.canSignIn && seatUsage.value?.at_limit) {
         return { label: 'Seat limit reached', icon: 'ri:vip-crown-2-line', tone: 'is-warn' }
     }
-    if (hasName && hasPhone && (!form.performsServices || selectedCount.value > 0)) {
-        return { label: 'Ready to save', icon: 'ri:check-line', tone: 'is-ready' }
+    if (!hasName && !hasPhone) {
+        return { label: 'Name & phone needed', icon: 'ri:edit-line', tone: 'is-pending' }
     }
-    return { label: 'Needs details', icon: 'ri:edit-line', tone: 'is-pending' }
+    if (!hasName) {
+        return { label: 'Name needed', icon: 'ri:edit-line', tone: 'is-pending' }
+    }
+    if (!hasPhone) {
+        return { label: 'Phone needed', icon: 'ri:edit-line', tone: 'is-pending' }
+    }
+    if (form.performsServices && selectedCount.value === 0) {
+        return { label: 'Pick 1+ service', icon: 'ri:scissors-line', tone: 'is-pending' }
+    }
+    return { label: 'Ready to save', icon: 'ri:check-line', tone: 'is-ready' }
 })
 // Services still free to pick in a row (not already chosen in another row) → the search's options
 function serviceOptions(currentId) {
@@ -1143,6 +1203,7 @@ async function save() {
             if (form.pin) body.pin = form.pin
             if (form.id_number) body.id_number = form.id_number
             if (form.job_title) body.job_title = form.job_title
+            if (phoneIdVerificationToken.value) body.phone_id_verification_token = phoneIdVerificationToken.value
             const { data } = await StaffAPI.create(body)
             const createdStaffId = data.data.encrypted_id || data.data.id
             const createdUserId = data.data.user_id
@@ -1169,6 +1230,7 @@ async function save() {
                     }
                     if (form.id_number) wb.id_number = form.id_number
                     if (form.job_title) wb.job_title = form.job_title
+                    if (phoneIdVerificationToken.value) wb.phone_id_verification_token = phoneIdVerificationToken.value
                     const { data: wRes } = await ServiceWorkersAPI.create(wb)
                     createdWorkerId = wRes.data?.id || null
                     if (createdWorkerId && profilePhotoFile.value) {
@@ -1195,6 +1257,7 @@ async function save() {
             }
             if (form.id_number) wb.id_number = form.id_number
             if (form.job_title) wb.job_title = form.job_title
+            if (phoneIdVerificationToken.value) wb.phone_id_verification_token = phoneIdVerificationToken.value
             const { data } = await ServiceWorkersAPI.create(wb)
             const workerId = data.data?.id
 
@@ -1484,8 +1547,9 @@ onBeforeUnmount(() => {
     .staff-add-summary {
         position: sticky;
         top: 86px;
-        max-height: calc(100vh - 106px);
+        max-height: calc(100dvh - 106px);
         overflow-y: auto;
+        overscroll-behavior: contain;
     }
 }
 @media (max-width: 1199.98px) {
@@ -1500,6 +1564,32 @@ onBeforeUnmount(() => {
     border-radius: 4px;
     font-size: 11px;
     font-weight: 600;
+    transition: background-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+        border-color 150ms cubic-bezier(0.23, 1, 0.32, 1),
+        color 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.summary-action-btn {
+    touch-action: manipulation;
+    transition: transform 120ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms ease;
+}
+
+.summary-action-btn:active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+@media (pointer: coarse) {
+    .summary-action-btn {
+        min-height: 44px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .summary-ready-tag,
+    .summary-action-btn {
+        transition-property: opacity;
+        transform: none !important;
+    }
 }
 .summary-ready-tag.is-ready { background: #ecfdf5; color: #047857; border: 1px solid #6ee7b7; }
 .summary-ready-tag.is-warn { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }

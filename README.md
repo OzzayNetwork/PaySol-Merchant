@@ -277,6 +277,10 @@ Tenant routes need a token issued for one business (`EnsureTenantScope`).
 | DELETE | `/tenant/staff/{id}` | owner, manager | ✅ | Staff list, Staff profile (StaffAction.modal) | |
 | POST | `/tenant/staff/{id}/suspend` | owner, manager | ✅ | Staff list, Staff profile (StaffAction.modal) | |
 | POST | `/tenant/staff/{id}/reactivate` | owner, manager | ✅ | Staff list, Staff profile (StaffAction.modal) | |
+| PATCH | `/tenant/staff/{id}/permissions` | owner | ✅ | Roles & Permissions (Staff Access view) | Toggle `can_give_discounts`, `can_approve_discounts`, `can_manage_products`, `can_see_costs` per staff member |
+| GET | `/tenant/roles` | owner, manager | ✅ | Roles & Permissions (Role View, Matrix View) | Business roles (`owner`, `manager`, `cashier`, `waiter`) with member counts & active override counts |
+| GET | `/tenant/permissions` | owner, manager | ✅ | Roles & Permissions (Role View, Matrix View) | 24 module-grouped business capabilities for Role & Matrix mapping |
+| POST | `/tenant/identity/verify-phone-id` | owner, manager | ✅ | Rider Drawer, Rider Quick Modal, Staff Add, Staff Personal Info | Verify phone number against National ID via Safaricom KYC (`consent: true`; returns status & pre-save `verification_token`) |
 
 ### Products (added 12 Nov 2026)
 
@@ -350,7 +354,7 @@ Tenant routes need a token issued for one business (`EnsureTenantScope`).
 | GET | `/plans` | public | ⬜ | — | Plans and prices (cached) |
 | GET | Locations (`/areas/search`, `/areas/{area}`, `/constituencies/{constituency}`…) | public | ⬜ | — | For branch addresses; the full list is in the backend README (not counted below) |
 
-**Totals:** 44 endpoints · 31 used by this app.
+**Totals:** 48 endpoints · 35 used by this app.
 
 ## 9. APIs this app needs: not built yet
 
@@ -381,6 +385,34 @@ then moves to §8.
 
 Newest first. One entry per session that changes this app; the matching backend entry has the
 same date in the backend README.
+
+### 7 Dec 2026 - Safaricom Phone–ID Verification (`IdentityAPI`, `PhoneIdVerifyModal.vue`, `PhoneIdVerifyBox.vue`)
+- **Identity API Client, Shared Badge Meta & Explanatory Popup (`src/api/identity.js`, `src/components/Identity/PhoneIdVerifyModal.vue`, `src/components/Identity/PhoneIdVerifyBox.vue`):** Added `IdentityAPI.verifyPhoneId()`, `getPhoneIdStatusMeta()` button/badge styling (`Verify phone & ID`, `Phone verified`, `ID mismatch`, `Re-verify phone`, `Retry verify`), and `PhoneIdVerifyModal.vue` (`Teleport`, `z-index: 1068` so it stacks cleanly above both drawers and modals) explaining how Safaricom Phone–ID KYC checks ownership between mobile number and National ID, allowing National ID input when missing on saved records, and embedding consent confirmation + `<PhoneIdVerifyBox>`. Leaves `/activate` SMS/email OTP verification (`Auth.activate.vue`) unchanged.
+- **Button-Bar Triggers Across Riders, Staff & Service Providers (Owners & Managers Only):**
+  - `src/pages/Riders/components/RiderDetailsDrawer.vue`: Added **Verify phone & ID** button in the sticky footer button strip beside `Edit rider`, `Deactivate`, and `Done`.
+  - `src/pages/Sell/components/RiderQuickModal.vue`: Added owner/manager National ID input (`authStore.hasRole`) and footer verify button forwarding `phone_id_verification_token` on Save.
+  - `src/pages/Staff/Staff.Add.vue`: Added verify button in the sticky right-hand summary button bar above `Cancel` and `Add staff member`, forwarding `phone_id_verification_token` to `StaffAPI.create` / `ServiceWorkersAPI.create`.
+  - `src/pages/Staff/components/StaffPersonalInfoSection.vue`: Added `Phone–ID check` row with action button opening `<PhoneIdVerifyModal>` on both staff and service provider profiles.
+- **Component Showcase (`src/components/testing.vue`):** Added static status-switcher + modal trigger card on `/test-page` previewing `<PhoneIdVerifyModal demo-mode />` and `<PhoneIdVerifyBox>`.
+- Verified via clean `vite build --outDir "$env:TEMP\paysol-tenant-build" --emptyOutDir` (`827` modules transformed, `1m 16s`).
+
+### 6 Dec 2026 - People › Roles & Permissions Mapping (`Roles.List.vue`, `TenantRolesView.vue`, `TenantRolesMatrixView.vue`, `TenantStaffOverridesView.vue`)
+- **Admin-Parity Role & Matrix Mapping (`src/pages/Staff/Roles.List.vue`, route `/roles`, `src/nav/manageMenu.js`):** Added **People → Roles & Permissions** matching Admin Console's Team Role Mapping (`DataViewToggle` `?view=roles|matrix|overrides` and `?role=` URL sync):
+  - **Role View (`TenantRolesView.vue`):** Selectable business roles sidebar (`Owner`, `Manager`, `Cashier`, `Waiter`) showing active team counts & granted capability counts; chosen-role panel with sign-in method & branch-access badges, **"View staff (N)"** shortcut to `/staff?tab=staff&role=...`, 3 KPI tiles (`Members`, `Permissions X of Y` progress bar, `Areas reached`), 2-column permission section cards, and `By staff (N)` badges for owner-configurable rights.
+  - **Matrix View (`TenantRolesMatrixView.vue`):** Sticky-header, searchable role comparison table grouping all 24 capabilities across 6 business sections (`Selling & Counter POS`, `Discounts & Approvals`, `Products & Pricing`, `Stock & Suppliers`, `People, Commissions & Riders`, `Oversight & Business Settings`), showing default grants, interactive `By staff` links, and clickable role headers jumping to Role View.
+  - **Staff Access (`TenantStaffOverridesView.vue`):** Searchable, role-filterable table & `375px` mobile cards letting Owners toggle `can_give_discounts`, `can_approve_discounts`, `can_manage_products`, and `can_see_costs` live via `PATCH /tenant/staff/{id}/permissions` (view-only for Managers).
+- **Search & `/test-page`:** Added `Roles & Permissions`, `Permission Matrix`, and `Per-Staff Access Overrides` to `src/nav/searchDestinations.js`, added `show-overrides` support onto `Data.View.Toggle.vue` (`src/components/testing.vue`), and linked `Roles & access` from `Staff.List.vue` (`?role=` pre-filtering supported).
+- Verified via clean `vite build --outDir "$env:TEMP\paysol-tenant-build" --emptyOutDir` (`823` modules transformed, `27.60s`).
+
+### 6 Dec 2026 - Period Comparison Numbers on Commissions Stat Cards (`src/utils/periodDelta.js`, `Commissions.List.vue`, `Receipts.List.vue`)
+- **Shared period delta helper (`src/utils/periodDelta.js`):** Extracted `buildPeriodDelta()` and `formatQtyCompact()` from `Receipts.List.vue` into a reusable helper shared across KPI stat cards.
+- **Commissions stat card comparisons (`src/pages/Reports/Commissions.List.vue`):** Wired `summary.previous_period` from `GET /api/v1/tenant/reports/commissions` into all 4 default `.mini-stats-wid` cards (`Total commission owed`, `Service sales value`, `Services completed`, `Top earner` vs prior top earner commission) plus compact `%` change badges across the 5 `Chart` KPI strip tiles (`Customers served` included), with tooltips showing exact prior period date bounds and totals.
+- Verified via clean `vite build --outDir "$env:TEMP\paysol-tenant-build" --emptyOutDir` (`815` modules transformed, `23.48s`).
+
+### 6 Dec 2026 - People › Riders & Delivery Fleet (`Riders.List.vue`, `RiderDetailsDrawer.vue`, `RiderQuickModal.vue`)
+- **Riders Directory (`src/pages/Riders/Riders.List.vue`, route `/riders`):** Activated the **People → Riders** sidebar entry (`src/nav/manageMenu.js`) with 4 `.mini-stats-wid` KPI cards featuring tinted circular `.tone-chip` icons (`Active riders`, `Delivery partners`, `Completed deliveries`, `In progress now`), search (name, phone, plate, provider), **Provider**, **Type** (Business staff vs. External), **Branch**, and **Include inactive riders** filters, sortable table (`Rider`, `Provider & Type`, `Primary Vehicle`, `Branch`, `Deliveries`, `Fees`, `Status`), and responsive `375px` mobile cards. Also added matching `.mini-stats-wid` + `.tone-chip` icons to the 4 default KPI summary cards on `src/pages/Reports/Commissions.List.vue`.
+- **Profile Drawer & Add/Edit Modal (`RiderDetailsDrawer.vue`, `RiderQuickModal.vue`):** Clicking any rider opens a 620px drawer showing `.tone-chip` delivery KPIs, a **Vehicles & plates** tab (add plate, mark primary, remove plate with matched `38px` input/select/button controls and `30px` row actions), and a **Delivery history** tab linking directly to receipts; extended `RiderQuickModal.vue` cleanly to support editing existing riders, branches, and notes alongside POS registration.
+- **Universal Search (`searchDestinations.js`, `searchMeta.js`):** Added `'riders'` search results (matched by name, phone, plate, or provider) and `Riders & Delivery Fleet` / `Add Delivery Rider` quick-jump destinations.
 
 ### 6 Dec 2026 - Team Commissions Report KPI Trend Card, Daily Totals & Calendar View (`Commissions.List.vue`, `CommissionReportDays.vue`)
 - **Summary cards default + Stats/Chart toggle (`src/pages/Reports/Commissions.List.vue`):** Restored the original compact 4-card top KPI strip (`Total commission owed`, `Service sales value`, `Services completed`, `Top earner` — clickable to open their drawer) as the default (`Stats`), with a compact **`Stats` / `Chart`** toggle in the header bar that switches into the interactive Meta-style `.metric-pill-card` + centered solid-black (`#000000`) tile icons (`Total commission`, `Customers served`, `Services done`, `Service sales`, `Top earner`) and `TrendCompareChart` (`Daily` ≤ 62d / `Weekly` > 62d).

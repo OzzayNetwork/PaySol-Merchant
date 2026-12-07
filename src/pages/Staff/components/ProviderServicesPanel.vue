@@ -367,21 +367,21 @@
                 <!-- 3-box KPI strip -->
                 <div class="row g-2 mb-3">
                     <div class="col-4">
-                        <div class="border rounded-2 p-2 p-md-3 bg-light bg-opacity-50 h-100">
+                        <div class="rounded-2 p-2 p-md-3 ps-drawer-stat h-100">
                             <small class="text-muted d-block">Jobs done</small>
                             <SkeletonLoader v-if="loadingReport" type="text" :lines="1" height="16px" width="50px" />
                             <div v-else class="fs-5 fw-bold text-dark">{{ reportSummary.services_count ?? 0 }}</div>
                         </div>
                     </div>
                     <div class="col-4">
-                        <div class="border rounded-2 p-2 p-md-3 bg-light bg-opacity-50 h-100">
+                        <div class="rounded-2 p-2 p-md-3 ps-drawer-stat h-100">
                             <small class="text-muted d-block">Service sales</small>
                             <SkeletonLoader v-if="loadingReport" type="text" :lines="1" height="16px" width="80px" />
                             <div v-else class="fs-6 fs-md-5 fw-bold text-dark">{{ formatKES(reportSummary.sales_value_kes || 0, { decimals: 0 }) }}</div>
                         </div>
                     </div>
                     <div class="col-4">
-                        <div class="border rounded-2 p-2 p-md-3 bg-success-subtle border-success-subtle h-100">
+                        <div class="rounded-2 p-2 p-md-3 ps-drawer-stat-success h-100">
                             <small class="text-success fw-medium d-block">Commission earned</small>
                             <SkeletonLoader v-if="loadingReport" type="text" :lines="1" height="16px" width="80px" />
                             <div v-else class="fs-6 fs-md-5 fw-bold text-success">{{ formatKES(reportSummary.commission_kes || 0) }}</div>

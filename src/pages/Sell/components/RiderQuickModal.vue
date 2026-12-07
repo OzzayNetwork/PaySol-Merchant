@@ -18,8 +18,12 @@
               <Icon icon="ri:e-bike-2-line" class="fs-5" />
             </div>
             <div>
-              <h5 class="modal-title font-size-15 fw-bold mb-0 text-dark">Register New Rider</h5>
-              <small class="text-muted font-size-12">Reusable across future delivery orders</small>
+              <h5 class="modal-title font-size-15 fw-bold mb-0 text-dark">
+                {{ isEditing ? 'Edit Rider' : 'Register New Rider' }}
+              </h5>
+              <small class="text-muted font-size-12">
+                {{ isEditing ? 'Update rider contact, provider, or branch assignment' : 'Reusable across future delivery orders' }}
+              </small>
             </div>
           </div>
           <button type="button" class="btn-close shadow-none" :disabled="saving" @click="close"></button>
@@ -83,8 +87,44 @@
               </div>
             </div>
 
-            <!-- Delivery Provider -->
-            <div>
+            <div v-if="canVerifyIdentity">
+              <label class="form-label fw-bold font-size-12 text-dark mb-1">
+                National ID <span class="text-muted fw-normal">(optional · owners &amp; managers only)</span>
+              </label>
+              <input
+                v-model.trim="form.id_number"
+                type="text"
+                inputmode="numeric"
+                class="form-control"
+                placeholder="National ID number"
+                maxlength="40"
+                autocomplete="off"
+              />
+            </div>
+
+            <!-- Optional Branch assignment (shown when branch list is provided) -->
+            <div v-if="branchOptions.length" class="row g-2">
+              <div class="col-6">
+                <label class="form-label fw-bold font-size-12 text-dark mb-1">Delivery Provider</label>
+                <SelectSearchBox
+                  v-model="form.delivery_provider_id"
+                  :options="providerOptions"
+                  :is-taggable="true"
+                  placeholder="Select or type provider..."
+                  @option-created="onProviderCreated"
+                />
+              </div>
+              <div class="col-6">
+                <label class="form-label fw-bold font-size-12 text-dark mb-1">Branch</label>
+                <select v-model="form.branch_id" class="form-select">
+                  <option value="">All branches</option>
+                  <option v-for="b in branchOptions" :key="b.id" :value="String(b.id)">{{ b.name }}</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Delivery Provider (single column when no branch selector passed) -->
+            <div v-else>
               <label class="form-label fw-bold font-size-12 text-dark mb-1">Delivery Provider</label>
               <SelectSearchBox
                 v-model="form.delivery_provider_id"
@@ -95,8 +135,8 @@
               />
             </div>
 
-            <!-- Optional Initial Vehicle Registration -->
-            <div class="row g-2">
+            <!-- Optional Initial Vehicle Registration (Create mode only) -->
+            <div v-if="!isEditing" class="row g-2">
               <div class="col-7">
                 <label class="form-label fw-bold font-size-12 text-dark mb-1">
                   Vehicle Number Plate <span class="text-muted fw-normal">(Optional)</span>
@@ -122,26 +162,68 @@
               </div>
             </div>
 
+            <div v-if="showNotes">
+              <label class="form-label fw-bold font-size-12 text-dark mb-1">
+                Notes <span class="text-muted fw-normal">(Optional)</span>
+              </label>
+              <input
+                v-model.trim="form.notes"
+                type="text"
+                class="form-control"
+                maxlength="500"
+                placeholder="e.g. Covers Westlands & Kilimani routes"
+              />
+            </div>
+
             <div v-if="errorMsg" class="alert alert-danger py-2 px-3 font-size-12 mb-0">
               {{ errorMsg }}
             </div>
           </div>
 
-          <div class="modal-footer bg-white border-top py-3 px-4 d-flex justify-content-end gap-2">
-            <button type="button" class="btn btn-white" :disabled="saving" @click="close">Cancel</button>
-            <button
-              type="submit"
-              class="btn btn-primary fw-semibold d-inline-flex align-items-center gap-2"
-              :disabled="saving || !form.full_name.trim()"
-            >
-              <span v-if="saving" class="spinner-border spinner-border-sm" role="status"></span>
-              <Icon v-else icon="ri:check-line" class="fs-5" />
-              <span>{{ saving ? 'Saving...' : 'Save Rider' }}</span>
-            </button>
+          <div class="modal-footer bg-white border-top py-3 px-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div>
+              <button
+                v-if="canVerifyIdentity"
+                type="button"
+                class="btn d-inline-flex align-items-center gap-1"
+                :class="verifyBtnMeta.buttonClass"
+                :disabled="saving"
+                @click="verifyModalOpen = true"
+              >
+                <Icon :icon="verifyBtnMeta.icon" />
+                <span>{{ verifyBtnMeta.buttonLabel }}</span>
+              </button>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <button type="button" class="btn btn-white" :disabled="saving" @click="close">Cancel</button>
+              <button
+                type="submit"
+                class="btn btn-primary fw-semibold d-inline-flex align-items-center gap-2"
+                :disabled="saving || !form.full_name.trim()"
+              >
+                <span v-if="saving" class="spinner-border spinner-border-sm" role="status"></span>
+                <Icon v-else icon="ri:check-line" class="fs-5" />
+                <span>{{ saving ? 'Saving...' : (isEditing ? 'Save Changes' : 'Save Rider') }}</span>
+              </button>
+            </div>
           </div>
         </form>
       </div>
     </div>
+
+    <PhoneIdVerifyModal
+      :visible="verifyModalOpen"
+      :person-name="form.full_name || 'Rider'"
+      person-label="rider"
+      :phone="form.phone"
+      :id-number="form.id_number"
+      :verification="localVerification"
+      :subject-type="isEditing && form.phone === (rider?.phone || '') && form.id_number === (rider?.id_number || '') ? 'rider' : ''"
+      :subject-id="isEditing ? rider?.id : ''"
+      :can-edit="canVerifyIdentity"
+      @close="verifyModalOpen = false"
+      @verified="onPhoneIdVerified"
+    />
   </div>
 </template>
 
@@ -149,47 +231,86 @@
 import { ref, computed, watch } from "vue";
 import { Icon } from "@iconify/vue";
 import ridersApi from "@/api/riders";
+import { getPhoneIdStatusMeta } from "@/api/identity";
+import { useAuthStore } from "@/stores/auth";
 import SelectSearchBox from "@/components/SelectSearchBox.vue";
+import PhoneIdVerifyModal from "@/components/Identity/PhoneIdVerifyModal.vue";
 
 const props = defineProps({
   visible: { type: Boolean, default: false },
+  rider: { type: Object, default: null },
   providers: { type: Array, default: () => [] },
   staffList: { type: Array, default: () => [] },
+  branches: { type: Array, default: () => [] },
   branchId: { type: [Number, String], default: null },
+  showNotes: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(["close", "created", "provider-created"]);
+const emit = defineEmits(["close", "created", "updated", "provider-created"]);
 
 const saving = ref(false);
 const errorMsg = ref("");
 const localProviders = ref([]);
+const authStore = useAuthStore();
+const canVerifyIdentity = computed(() => authStore.hasRole(["owner", "manager"]));
+const localVerification = ref(null);
+const phoneIdVerificationToken = ref("");
+const verifyModalOpen = ref(false);
+const verifyBtnMeta = computed(() => getPhoneIdStatusMeta(localVerification.value));
+
+const isEditing = computed(() => !!props.rider?.id);
+const branchOptions = computed(() => (Array.isArray(props.branches) ? props.branches : []));
 
 const form = ref({
   is_staff: false,
   staff_user_id: null,
   full_name: "",
   phone: "",
+  id_number: "",
+  branch_id: "",
   delivery_provider_id: null,
   vehicle_registration: "",
   vehicle_type: "motorbike",
+  notes: "",
 });
 
 watch(
-  () => [props.visible, props.providers],
-  ([vis, provs]) => {
+  () => [props.visible, props.providers, props.rider],
+  ([vis, provs, editRider]) => {
     localProviders.value = Array.isArray(provs) ? [...provs] : [];
     if (vis) {
       errorMsg.value = "";
+      verifyModalOpen.value = false;
+      phoneIdVerificationToken.value = "";
+      localVerification.value = editRider?.id ? (editRider.phone_id_verification || null) : null;
       const fleet = localProviders.value.find((p) => p.code === "in_house_fleet");
-      form.value = {
-        is_staff: false,
-        staff_user_id: null,
-        full_name: "",
-        phone: "",
-        delivery_provider_id: fleet?.id || localProviders.value[0]?.id || null,
-        vehicle_registration: "",
-        vehicle_type: "motorbike",
-      };
+      if (editRider?.id) {
+        form.value = {
+          is_staff: !!editRider.is_staff,
+          staff_user_id: editRider.staff_user_id || null,
+          full_name: editRider.full_name || "",
+          phone: editRider.phone || "",
+          id_number: editRider.id_number || "",
+          branch_id: editRider.branch_id != null ? String(editRider.branch_id) : "",
+          delivery_provider_id: editRider.delivery_provider_id || fleet?.id || localProviders.value[0]?.id || null,
+          vehicle_registration: "",
+          vehicle_type: "motorbike",
+          notes: editRider.notes || "",
+        };
+      } else {
+        form.value = {
+          is_staff: false,
+          staff_user_id: null,
+          full_name: "",
+          phone: "",
+          id_number: "",
+          branch_id: props.branchId != null ? String(props.branchId) : "",
+          delivery_provider_id: fleet?.id || localProviders.value[0]?.id || null,
+          vehicle_registration: "",
+          vehicle_type: "motorbike",
+          notes: "",
+        };
+      }
     }
   },
   { immediate: true }
@@ -250,26 +371,64 @@ async function submit() {
   saving.value = true;
   errorMsg.value = "";
   try {
-    const { data } = await ridersApi.create({
+    const resolvedBranchId = branchOptions.value.length
+      ? (form.value.branch_id ? Number(form.value.branch_id) : null)
+      : (props.branchId ? Number(props.branchId) : null);
+
+    const payload = {
       full_name: form.value.full_name.trim(),
       phone: form.value.phone.trim() || null,
-      branch_id: props.branchId ? Number(props.branchId) : null,
+      branch_id: resolvedBranchId,
       delivery_provider_id: form.value.delivery_provider_id || null,
       is_staff: !!form.value.is_staff,
       staff_user_id: form.value.is_staff ? form.value.staff_user_id : null,
-      vehicle_registration: form.value.vehicle_registration.trim() || null,
-      vehicle_type: form.value.vehicle_type || "motorbike",
-    });
-    if (data?.data) {
-      emit("created", data.data);
+      notes: props.showNotes ? (form.value.notes.trim() || null) : undefined,
+      ...(canVerifyIdentity.value
+        ? {
+            id_number: form.value.id_number.trim() || null,
+            ...(phoneIdVerificationToken.value
+              ? { phone_id_verification_token: phoneIdVerificationToken.value }
+              : {}),
+          }
+        : {}),
+    };
+
+    if (isEditing.value) {
+      const { data } = await ridersApi.update(props.rider.id, payload);
+      if (data?.data) {
+        emit("updated", data.data);
+      }
+    } else {
+      const { data } = await ridersApi.create({
+        ...payload,
+        vehicle_registration: form.value.vehicle_registration.trim() || null,
+        vehicle_type: form.value.vehicle_type || "motorbike",
+      });
+      if (data?.data) {
+        emit("created", data.data);
+      }
     }
   } catch (err) {
     errorMsg.value =
       err.response?.data?.message ||
       Object.values(err.response?.data?.errors || {})?.[0]?.[0] ||
-      "Failed to register rider.";
+      (isEditing.value ? "Failed to update rider." : "Failed to register rider.");
   } finally {
     saving.value = false;
   }
+}
+
+watch(
+  () => [form.value.phone, form.value.id_number],
+  () => {
+    phoneIdVerificationToken.value = "";
+  }
+);
+
+function onPhoneIdVerified({ verification, verificationToken, phone, idNumber }) {
+  if (phone && !form.value.phone) form.value.phone = phone;
+  if (idNumber && !form.value.id_number) form.value.id_number = idNumber;
+  localVerification.value = verification || null;
+  phoneIdVerificationToken.value = verificationToken || "";
 }
 </script>

@@ -29,6 +29,9 @@ const StaffList = () => import("@/pages/Staff/Staff.List.vue");
 const StaffAdd = () => import("@/pages/Staff/Staff.Add.vue");
 const StaffDetails = () => import("@/pages/Staff/Staff.Details.vue");
 const StaffCommissionProfile = () => import("@/pages/Staff/Staff.CommissionProfile.vue");
+const RolesList = () => import("@/pages/Staff/Roles.List.vue");
+// People › Riders & Delivery Fleet (6 Dec 2026)
+const RidersList = () => import("@/pages/Riders/Riders.List.vue");
 // Products & stock › Products & Prices (12 Nov 2026)
 const ProductsList = () => import("@/pages/Products/Products.List.vue");
 const ProductsAdd = () => import("@/pages/Products/Products.Add.vue");
@@ -170,6 +173,12 @@ const routes = [
     component: StaffDetails,
     meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Staff Member" },
   },
+  {
+    path: "/roles",
+    name: "RolesList",
+    component: RolesList,
+    meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Roles & Permissions" },
+  },
 
   // ---- Products & stock (owner, manager) ----
   // Reading /tenant/products is open to any role (the counter needs it), but the
@@ -256,6 +265,13 @@ const routes = [
     name: "CommissionsReport",
     component: CommissionsReport,
     meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Commissions Report" },
+  },
+  // ---- People › Riders & Delivery Fleet (6 Dec 2026) ----
+  {
+    path: "/riders",
+    name: "RidersList",
+    component: RidersList,
+    meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Riders & Fleet" },
   },
   // ---- Money › How You Get Paid (§10.2) ----
   {

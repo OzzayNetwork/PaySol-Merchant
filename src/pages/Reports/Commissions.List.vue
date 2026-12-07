@@ -14,7 +14,7 @@
                     </div>
                 </div>
 
-                <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="d-flex flex-wrap align-items-center gap-2 staff-dash-toolbar">
                     <PayCycleQuickBar
                         v-model:date-from="dateFrom"
                         v-model:date-to="dateTo"
@@ -66,52 +66,141 @@
     <!-- Top KPI strip (initial 4 summary cards by default, optional Trend chart toggle) -->
     <div v-if="overviewMode === 'summary'" class="row g-3 mb-3">
         <div class="col-6 col-xl-3">
-            <div class="card flat-card mb-0 h-100">
+            <div class="card mini-stats-wid flat-card mb-0 h-100">
                 <div class="card-body">
-                    <small class="text-muted d-block mb-1">Total commission owed</small>
-                    <SkeletonLoader v-if="loading && !rows.length" type="text" :lines="1" height="22px" width="120px" />
-                    <div v-else class="fs-4 fw-bold text-success">{{ formatKES(summary.total_commission_kes || 0) }}</div>
-                    <small class="text-muted">{{ dateRangeLabel }}</small>
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1 min-w-0">
+                            <p class="text-muted fw-medium mb-1 text-truncate font-size-13">Total commission owed</p>
+                            <template v-if="loading && !rows.length">
+                                <SkeletonLoader type="text" width="75%" height="22px" class="my-1" />
+                                <SkeletonLoader type="text" width="55%" height="11px" />
+                            </template>
+                            <template v-else>
+                                <h4 class="mb-0 text-truncate font-size-20 fw-bold text-success ledger-day-num">{{ formatKES(summary.total_commission_kes || 0) }}</h4>
+                                <div v-if="commissionDeltas.commission" class="d-flex align-items-center gap-1 mt-1" :title="commissionDeltas.commission.title">
+                                    <span class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-1.5 py-0.5 rounded-1 ledger-day-num" :class="commissionDeltas.commission.badgeClass">
+                                        <Icon :icon="commissionDeltas.commission.icon" class="font-size-11" />
+                                        <span>{{ commissionDeltas.commission.pctLabel }}</span>
+                                    </span>
+                                    <span class="font-size-11 text-muted text-truncate ledger-day-num">{{ commissionDeltas.commission.diffLabel }}</span>
+                                </div>
+                                <p class="font-size-12 mb-0 mt-1 text-muted text-truncate">{{ dateRangeLabel }}</p>
+                            </template>
+                        </div>
+                        <span class="avatar-sm flex-shrink-0 ms-2">
+                            <span class="avatar-title rounded-circle tone-chip font-size-22" style="--tone: #10b981;">
+                                <Icon icon="ri:wallet-3-line" />
+                            </span>
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-6 col-xl-3">
-            <div class="card flat-card mb-0 h-100">
+            <div class="card mini-stats-wid flat-card mb-0 h-100">
                 <div class="card-body">
-                    <small class="text-muted d-block mb-1">Service sales value</small>
-                    <SkeletonLoader v-if="loading && !rows.length" type="text" :lines="1" height="22px" width="120px" />
-                    <div v-else class="fs-4 fw-bold text-dark">{{ formatKES(summary.total_sales_value_kes || 0, { decimals: 0 }) }}</div>
-                    <small class="text-muted">Attributed revenue</small>
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1 min-w-0">
+                            <p class="text-muted fw-medium mb-1 text-truncate font-size-13">Service sales value</p>
+                            <template v-if="loading && !rows.length">
+                                <SkeletonLoader type="text" width="75%" height="22px" class="my-1" />
+                                <SkeletonLoader type="text" width="55%" height="11px" />
+                            </template>
+                            <template v-else>
+                                <h4 class="mb-0 text-truncate font-size-20 fw-bold text-dark ledger-day-num">{{ formatKES(summary.total_sales_value_kes || 0, { decimals: 0 }) }}</h4>
+                                <div v-if="commissionDeltas.sales" class="d-flex align-items-center gap-1 mt-1" :title="commissionDeltas.sales.title">
+                                    <span class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-1.5 py-0.5 rounded-1 ledger-day-num" :class="commissionDeltas.sales.badgeClass">
+                                        <Icon :icon="commissionDeltas.sales.icon" class="font-size-11" />
+                                        <span>{{ commissionDeltas.sales.pctLabel }}</span>
+                                    </span>
+                                    <span class="font-size-11 text-muted text-truncate ledger-day-num">{{ commissionDeltas.sales.diffLabel }}</span>
+                                </div>
+                                <p class="font-size-12 mb-0 mt-1 text-muted text-truncate">Attributed revenue</p>
+                            </template>
+                        </div>
+                        <span class="avatar-sm flex-shrink-0 ms-2">
+                            <span class="avatar-title rounded-circle tone-chip font-size-22" style="--tone: #2164f3;">
+                                <Icon icon="ri:bar-chart-2-line" />
+                            </span>
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-6 col-xl-3">
-            <div class="card flat-card mb-0 h-100">
+            <div class="card mini-stats-wid flat-card mb-0 h-100">
                 <div class="card-body">
-                    <small class="text-muted d-block mb-1">Services completed</small>
-                    <SkeletonLoader v-if="loading && !rows.length" type="text" :lines="1" height="22px" width="70px" />
-                    <div v-else class="fs-4 fw-bold text-dark">{{ summary.total_services || 0 }}</div>
-                    <small class="text-muted">Across {{ summary.workers_count || 0 }} {{ summary.workers_count === 1 ? 'person' : 'people' }}</small>
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1 min-w-0">
+                            <p class="text-muted fw-medium mb-1 text-truncate font-size-13">Services completed</p>
+                            <template v-if="loading && !rows.length">
+                                <SkeletonLoader type="text" width="50%" height="22px" class="my-1" />
+                                <SkeletonLoader type="text" width="60%" height="11px" />
+                            </template>
+                            <template v-else>
+                                <h4 class="mb-0 text-truncate font-size-20 fw-bold text-dark ledger-day-num">{{ summary.total_services || 0 }}</h4>
+                                <div v-if="commissionDeltas.services" class="d-flex align-items-center gap-1 mt-1" :title="commissionDeltas.services.title">
+                                    <span class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-1.5 py-0.5 rounded-1 ledger-day-num" :class="commissionDeltas.services.badgeClass">
+                                        <Icon :icon="commissionDeltas.services.icon" class="font-size-11" />
+                                        <span>{{ commissionDeltas.services.pctLabel }}</span>
+                                    </span>
+                                    <span class="font-size-11 text-muted text-truncate ledger-day-num">{{ commissionDeltas.services.diffLabel }}</span>
+                                </div>
+                                <p class="font-size-12 mb-0 mt-1 text-muted text-truncate">Across {{ summary.workers_count || 0 }} {{ summary.workers_count === 1 ? 'person' : 'people' }}</p>
+                            </template>
+                        </div>
+                        <span class="avatar-sm flex-shrink-0 ms-2">
+                            <span class="avatar-title rounded-circle tone-chip font-size-22" style="--tone: #4f46e5;">
+                                <Icon icon="ri:scissors-2-line" />
+                            </span>
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
         <div class="col-6 col-xl-3">
             <div
-                class="card flat-card mb-0 h-100"
+                class="card mini-stats-wid flat-card mb-0 h-100"
                 :class="{ 'cursor-pointer': !!topEarner }"
                 @click="topEarner ? openBreakdown(topEarner, 'earnings') : null"
             >
                 <div class="card-body">
-                    <small class="text-muted d-block mb-1">Top earner</small>
-                    <SkeletonLoader v-if="loading && !rows.length" type="text" :lines="1" height="22px" width="130px" />
-                    <template v-else-if="topEarner">
-                        <div class="fs-5 fw-bold text-dark text-truncate">{{ topEarner.worker_name }}</div>
-                        <small class="text-success fw-medium">{{ formatKES(topEarner.commission_kes) }} · {{ topEarner.services_count }} jobs</small>
-                    </template>
-                    <template v-else>
-                        <div class="fs-5 fw-bold text-muted">—</div>
-                        <small class="text-muted">No completed jobs yet</small>
-                    </template>
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1 min-w-0">
+                            <p class="text-muted fw-medium mb-1 text-truncate font-size-13">Top earner</p>
+                            <template v-if="loading && !rows.length">
+                                <SkeletonLoader type="text" width="75%" height="22px" class="my-1" />
+                                <SkeletonLoader type="text" width="60%" height="11px" />
+                            </template>
+                            <template v-else-if="topEarner">
+                                <h4 class="mb-0 text-truncate font-size-18 fw-bold text-dark">{{ topEarner.worker_name }}</h4>
+                                <div v-if="commissionDeltas.top" class="d-flex align-items-center gap-1 mt-1" :title="commissionDeltas.top.title">
+                                    <span class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-1.5 py-0.5 rounded-1 ledger-day-num" :class="commissionDeltas.top.badgeClass">
+                                        <Icon :icon="commissionDeltas.top.icon" class="font-size-11" />
+                                        <span>{{ commissionDeltas.top.pctLabel }}</span>
+                                    </span>
+                                    <span class="font-size-11 text-muted text-truncate ledger-day-num">{{ commissionDeltas.top.diffLabel }}</span>
+                                </div>
+                                <p class="font-size-12 mb-0 mt-1 text-success fw-medium text-truncate ledger-day-num">{{ formatKES(topEarner.commission_kes) }} · {{ topEarner.services_count }} jobs</p>
+                            </template>
+                            <template v-else>
+                                <h4 class="mb-0 text-muted font-size-18 fw-bold">—</h4>
+                                <div v-if="commissionDeltas.top" class="d-flex align-items-center gap-1 mt-1" :title="commissionDeltas.top.title">
+                                    <span class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-1.5 py-0.5 rounded-1 ledger-day-num" :class="commissionDeltas.top.badgeClass">
+                                        <Icon :icon="commissionDeltas.top.icon" class="font-size-11" />
+                                        <span>{{ commissionDeltas.top.pctLabel }}</span>
+                                    </span>
+                                    <span class="font-size-11 text-muted text-truncate ledger-day-num">{{ commissionDeltas.top.diffLabel }}</span>
+                                </div>
+                                <p class="font-size-12 mb-0 mt-1 text-muted text-truncate">No completed jobs yet</p>
+                            </template>
+                        </div>
+                        <span class="avatar-sm flex-shrink-0 ms-2">
+                            <span class="avatar-title rounded-circle tone-chip font-size-22" style="--tone: #f59e0b;">
+                                <Icon icon="ri:trophy-line" />
+                            </span>
+                        </span>
+                    </div>
                 </div>
             </div>
         </div>
@@ -153,6 +242,15 @@
                         <span class="metric-pill-icon" aria-hidden="true"><Icon :icon="tile.icon" /></span>
                         <span class="metric-pill-value">{{ tile.value }}</span>
                         <span class="metric-pill-label">{{ tile.label }}</span>
+                        <span
+                            v-if="tile.delta"
+                            class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-1.5 py-0 mt-1 rounded-1 ledger-day-num"
+                            :class="tile.delta.badgeClass"
+                            :title="tile.delta.title"
+                        >
+                            <Icon :icon="tile.delta.icon" class="font-size-10" />
+                            <span>{{ tile.delta.pctLabel }}</span>
+                        </span>
                     </button>
                     <div
                         v-else
@@ -164,6 +262,15 @@
                         <span class="metric-pill-icon" aria-hidden="true"><Icon :icon="tile.icon" /></span>
                         <div class="metric-pill-value text-truncate" style="max-width: 150px;">{{ tile.value }}</div>
                         <div class="metric-pill-label">{{ tile.label }}</div>
+                        <span
+                            v-if="tile.delta"
+                            class="badge font-size-10 fw-semibold d-inline-flex align-items-center gap-1 px-1.5 py-0 mt-1 rounded-1 ledger-day-num"
+                            :class="tile.delta.badgeClass"
+                            :title="tile.delta.title"
+                        >
+                            <Icon :icon="tile.delta.icon" class="font-size-10" />
+                            <span>{{ tile.delta.pctLabel }}</span>
+                        </span>
                     </div>
                 </template>
             </div>
@@ -658,6 +765,7 @@ import { useAuthStore } from '@/stores/auth'
 import { getPayCycleRanges, resolveWeekStartsOn } from '@/utils/payCycles'
 import { buildTrendSeries, formatShortKesAxis } from '@/utils/trendSeries'
 import { formatKES } from '@/utils/currency'
+import { buildPeriodDelta } from '@/utils/periodDelta'
 import { initialsOf } from '@/pages/Staff/helpers/staffMeta'
 import { PRODUCT_TAG_TONES, productTagStyle } from '@/pages/Products/helpers/productMeta'
 import successImage from '@/assets/images/icons/check.png'
@@ -727,6 +835,7 @@ const summary = ref({
     active_days_count: 0,
     total_sales_value_kes: 0,
     total_commission_kes: 0,
+    previous_period: null,
 })
 const jobTitles = ref([])
 const branches = ref([])
@@ -764,9 +873,28 @@ const topEarner = computed(() => {
     return sorted[0] && sorted[0].commission_kes > 0 ? sorted[0] : null
 })
 
+const commissionDeltas = computed(() => {
+    const s = summary.value || {}
+    const prev = s.previous_period
+    const earner = topEarner.value
+    const prevTop = prev?.top_earner
+
+    return {
+        commission: buildPeriodDelta(s.total_commission_kes, prev?.total_commission_kes, prev, { type: 'money' }),
+        sales: buildPeriodDelta(s.total_sales_value_kes, prev?.total_sales_value_kes, prev, { type: 'money' }),
+        services: buildPeriodDelta(s.total_services, prev?.total_services, prev, { type: 'count' }),
+        customers: buildPeriodDelta(s.customers_count, prev?.customers_count, prev, { type: 'count' }),
+        top: buildPeriodDelta(earner?.commission_kes || 0, prevTop?.commission_kes || 0, prev, {
+            type: 'money',
+            titleNote: prevTop ? prevTop.worker_name : 'No completed jobs',
+        }),
+    }
+})
+
 const statTiles = computed(() => {
     const s = summary.value || {}
     const earner = topEarner.value
+    const deltas = commissionDeltas.value
     return [
         {
             key: 'commission',
@@ -775,6 +903,7 @@ const statTiles = computed(() => {
             icon: 'ri:wallet-3-line',
             color: TEAM_CHART_CONFIG.commission.color,
             value: formatKES(s.total_commission_kes || 0, { decimals: 0 }),
+            delta: deltas.commission,
             tooltip: 'Click to view team commission owed over time',
         },
         {
@@ -784,6 +913,7 @@ const statTiles = computed(() => {
             icon: 'ri:group-line',
             color: TEAM_CHART_CONFIG.customers.color,
             value: Number(s.customers_count ?? 0).toLocaleString('en-KE'),
+            delta: deltas.customers,
             tooltip: 'Click to view distinct customer orders served over time',
         },
         {
@@ -793,6 +923,7 @@ const statTiles = computed(() => {
             icon: 'ri:scissors-2-line',
             color: TEAM_CHART_CONFIG.services.color,
             value: Number(s.total_services ?? 0).toLocaleString('en-KE'),
+            delta: deltas.services,
             tooltip: 'Click to view services completed across the team',
         },
         {
@@ -802,6 +933,7 @@ const statTiles = computed(() => {
             icon: 'ri:bar-chart-2-line',
             color: TEAM_CHART_CONFIG.sales.color,
             value: formatKES(s.total_sales_value_kes || 0, { decimals: 0 }),
+            delta: deltas.sales,
             tooltip: 'Click to view attributed service revenue over time',
         },
         {
@@ -810,6 +942,7 @@ const statTiles = computed(() => {
             label: earner ? `Top · ${formatKES(earner.commission_kes, { decimals: 0 })}` : 'Top earner',
             icon: 'ri:trophy-line',
             value: earner ? earner.worker_name : '—',
+            delta: deltas.top,
             tooltip: earner
                 ? `Click to inspect ${earner.worker_name} (${formatKES(earner.commission_kes)} · ${earner.services_count} jobs)`
                 : 'No completed jobs yet in selected dates',

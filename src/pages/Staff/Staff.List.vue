@@ -38,6 +38,13 @@
                         <span>{{ seatUsage.plan?.name || 'Plan' }} · Unlimited logins</span>
                     </span>
                     <router-link
+                        to="/roles"
+                        class="btn btn-white d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap staff-hdr-btn"
+                    >
+                        <Icon icon="ri:shield-keyhole-line" class="fs-5 d-flex" />
+                        <span class="d-none d-sm-inline">Roles &amp; access</span>
+                    </router-link>
+                    <router-link
                         :to="tab === 'workers' ? '/staff/add?mode=worker' : '/staff/add'"
                         class="btn btn-primary d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap text-white staff-hdr-btn"
                     >
@@ -2839,6 +2846,11 @@ async function getWorkers() {
 onMounted(() => {
     if (VALID_TABS.includes(String(route.query.tab || ''))) {
         tab.value = String(route.query.tab)
+    }
+    const queryRole = String(route.query.role || '').toLowerCase()
+    if (['owner', 'manager', 'cashier', 'waiter'].includes(queryRole)) {
+        roleFilter.value = `sys:${queryRole}`
+        allRoleFilter.value = `sys:${queryRole}`
     }
     if (route.query.added === '1') {
         const person = route.query.person ? String(route.query.person) : (tab.value === 'workers' ? 'Service provider' : 'Staff member')

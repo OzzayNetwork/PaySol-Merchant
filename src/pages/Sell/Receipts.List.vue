@@ -1007,6 +1007,7 @@ import { VERIFICATION_FILTERS } from "@/utils/paymentStatus";
 // Utils
 import { formatKES } from "@/utils/currency";
 import { getOrderTypeBadge } from "@/utils/orderTypes";
+import { buildPeriodDelta, formatQtyCompact } from "@/utils/periodDelta";
 import successImage from "@/assets/images/icons/check.png";
 import errorImage from "@/assets/images/icons/error.png";
 
@@ -1043,57 +1044,6 @@ const summary = ref({
     previous_period: null,
 });
 
-function formatQtyCompact(val) {
-    const n = Number(val || 0);
-    if (Number.isInteger(n)) return n.toLocaleString("en-KE");
-    return n.toLocaleString("en-KE", { maximumFractionDigits: 2 });
-}
-
-function buildPeriodDelta(currentVal, prevVal, { type = "count", invertTone = false } = {}) {
-    const prev = summary.value.previous_period;
-    if (!prev) return null;
-
-    const cur = Number(currentVal || 0);
-    const old = Number(prevVal || 0);
-    const diff = cur - old;
-    const absDiff = Math.abs(diff);
-
-    let pctLabel = "0%";
-    if (old > 0) {
-        const pct = Math.round((diff / old) * 100);
-        pctLabel = `${pct > 0 ? "+" : ""}${pct}%`;
-    } else if (cur > 0) {
-        pctLabel = "New";
-    }
-
-    const sign = diff > 0 ? "+" : diff < 0 ? "−" : "";
-    const formattedAbs = type === "money"
-        ? `KES ${absDiff.toLocaleString("en-KE", { maximumFractionDigits: 0 })}`
-        : formatQtyCompact(absDiff);
-    const diffLabel = diff === 0
-        ? "vs prev"
-        : `${sign}${formattedAbs} vs prev`;
-
-    let badgeClass = "bg-light text-muted border";
-    let icon = "ri:subtract-line";
-    if (diff > 0) {
-        icon = "ri:arrow-up-line";
-        badgeClass = invertTone
-            ? "bg-danger-subtle text-danger"
-            : "bg-success-subtle text-success";
-    } else if (diff < 0) {
-        icon = "ri:arrow-down-line";
-        badgeClass = invertTone
-            ? "bg-success-subtle text-success"
-            : "bg-danger-subtle text-danger";
-    }
-
-    const prevFormatted = type === "money" ? formatKES(old) : formatQtyCompact(old);
-    const title = `Previous ${prev.days}d (${prev.date_from} to ${prev.date_to}): ${prevFormatted}`;
-
-    return { pctLabel, diffLabel, badgeClass, icon, title };
-}
-
 // KPI cards styled identically to Open Tabs & Bills (Tabs.List.vue)
 const kpiCards = computed(() => {
     const prev = summary.value.previous_period;
@@ -1106,7 +1056,7 @@ const kpiCards = computed(() => {
             key: "total",
             label: "Total Receipts",
             value: summary.value.total_receipts.toLocaleString(),
-            delta: buildPeriodDelta(summary.value.total_receipts, prev?.total_receipts, { type: "count" }),
+            delta: buildPeriodDelta(summary.value.total_receipts, prev?.total_receipts, prev, { type: "count" }),
             note: `${formatKES(summary.value.total_sales_value)} sales · ${summary.value.split_count} split`,
             icon: "ri:bill-line",
             color: "#3b82f6",
@@ -1116,7 +1066,7 @@ const kpiCards = computed(() => {
             key: "items",
             label: "Items Sold",
             value: formatQtyCompact(summary.value.items_sold),
-            delta: buildPeriodDelta(summary.value.items_sold, prev?.items_sold, { type: "count" }),
+            delta: buildPeriodDelta(summary.value.items_sold, prev?.items_sold, prev, { type: "count" }),
             note: `${avgItems} avg / receipt · ${summary.value.items_lines_count.toLocaleString()} line${summary.value.items_lines_count === 1 ? "" : "s"}`,
             icon: "ri:shopping-bag-3-line",
             color: "#8b5cf6",
@@ -1126,7 +1076,7 @@ const kpiCards = computed(() => {
             key: "cash",
             label: "Cash Transactions",
             value: formatKES(summary.value.cash_amount),
-            delta: buildPeriodDelta(summary.value.cash_amount, prev?.cash_amount, { type: "money" }),
+            delta: buildPeriodDelta(summary.value.cash_amount, prev?.cash_amount, prev, { type: "money" }),
             note: `${summary.value.cash_count} transaction${summary.value.cash_count === 1 ? "" : "s"}`,
             icon: "ri:money-dollar-circle-line",
             color: "#f59e0b",
@@ -1140,7 +1090,7 @@ const kpiCards = computed(() => {
             key: "mpesa",
             label: "M-PESA Transactions",
             value: formatKES(summary.value.mpesa_amount),
-            delta: buildPeriodDelta(summary.value.mpesa_amount, prev?.mpesa_amount, { type: "money" }),
+            delta: buildPeriodDelta(summary.value.mpesa_amount, prev?.mpesa_amount, prev, { type: "money" }),
             note: summary.value.other_amount > 0
                 ? `${summary.value.mpesa_count} M-PESA · Other ${formatKES(summary.value.other_amount)}`
                 : `${summary.value.mpesa_count} transaction${summary.value.mpesa_count === 1 ? "" : "s"}`,
@@ -1156,7 +1106,7 @@ const kpiCards = computed(() => {
             key: "pending",
             label: "Awaiting Confirmation",
             value: summary.value.pending_verification_count.toLocaleString(),
-            delta: buildPeriodDelta(summary.value.pending_verification_count, prev?.pending_verification_count, { type: "count", invertTone: true }),
+            delta: buildPeriodDelta(summary.value.pending_verification_count, prev?.pending_verification_count, prev, { type: "count", invertTone: true }),
             // Cash needs no confirmation (checked at shift close), so "nothing waiting" is the honest all-clear
             note: summary.value.flagged_count > 0
                 ? `${summary.value.flagged_count} flagged · Click to review`

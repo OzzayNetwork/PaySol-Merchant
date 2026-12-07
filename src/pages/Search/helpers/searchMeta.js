@@ -88,6 +88,17 @@ export const SEARCH_MODULES = [
         action: 'Open staff',
     },
     {
+        key: 'riders',
+        label: 'Riders & Fleet',
+        note: 'Delivery riders, phones, number plates and providers',
+        icon: 'ri:e-bike-2-line',
+        tint: '#E6F6F9',
+        fg: '#0B8FA8',
+        perm: 'riders',
+        roles: ['owner', 'manager'],
+        action: 'Open rider',
+    },
+    {
         key: 'activity',
         label: 'Activity Log',
         note: 'Audit events and timeline in this business',
@@ -128,6 +139,8 @@ export function resultLink(row) {
             return '/branches';
         case 'staff':
             return row.route || `/staff/${row.meta?.encrypted_id || row.id}`;
+        case 'riders':
+            return row.route || { path: '/riders', query: { open: row.id } };
         case 'activity':
             return { path: '/activity-log', query: { q: row.title || undefined } };
         default:
@@ -147,6 +160,7 @@ export function listLink(category) {
         case 'suppliers': return '/suppliers';
         case 'branches': return '/branches';
         case 'staff': return '/staff';
+        case 'riders': return '/riders';
         case 'activity': return '/activity-log';
         default: return '/';
     }

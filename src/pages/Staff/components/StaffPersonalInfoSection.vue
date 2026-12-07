@@ -282,8 +282,62 @@
                         </span>
                     </div>
                 </template>
+                <div v-if="record" class="google-info-row">
+                    <span class="google-info-label">
+                        <span class="google-info-label-icon is-teal" aria-hidden="true">
+                            <Icon :icon="verifyBtnMeta.icon" />
+                        </span>
+                        <span class="google-info-label-text">
+                            <span>Phone–ID check</span>
+                            <FieldHelpTip
+                                title="Safaricom Phone–ID check"
+                                clue="KYC check"
+                                text="Checks directly with Safaricom whether this person's mobile number is registered to their National ID."
+                            />
+                        </span>
+                    </span>
+                    <div class="google-info-value-wrap">
+                        <div class="google-info-value d-flex align-items-center gap-2 flex-wrap">
+                            <span class="badge font-size-11" :class="verifyBtnMeta.badgeClass">{{ verifyBtnMeta.label }}</span>
+                            <span v-if="record.phone_id_verification?.reference" class="font-size-12 text-muted">
+                                Ref: {{ record.phone_id_verification.reference }}
+                            </span>
+                        </div>
+                        <div class="google-info-hint">
+                            Safaricom ownership check · Visible to owners &amp; managers only.
+                        </div>
+                    </div>
+                    <span class="google-info-action">
+                        <button
+                            v-if="canEdit"
+                            type="button"
+                            class="btn btn-sm d-inline-flex align-items-center gap-1"
+                            :class="verifyBtnMeta.buttonClass"
+                            @click="verifyModalOpen = true"
+                        >
+                            <Icon :icon="verifyBtnMeta.icon" />
+                            <span>{{ verifyBtnMeta.buttonLabel }}</span>
+                        </button>
+                        <Icon v-else icon="ri:lock-line" class="font-size-16 text-muted" />
+                    </span>
+                </div>
             </div>
         </div>
+
+        <PhoneIdVerifyModal
+            v-if="record"
+            :visible="verifyModalOpen"
+            :person-name="record.name || ''"
+            :person-label="mode === 'worker' ? 'service provider' : 'staff member'"
+            :phone="record.phone || ''"
+            :id-number="record.id_number || ''"
+            :verification="record.phone_id_verification || null"
+            :subject-type="mode === 'worker' ? 'service_worker' : 'staff'"
+            :subject-id="record.encrypted_id || record.id"
+            :can-edit="canEdit"
+            @close="verifyModalOpen = false"
+            @verified="onPhoneIdVerified"
+        />
 
         <!-- ===================================================== -->
         <!-- CONTACT & WORK INFO GROUP                             -->
@@ -484,11 +538,13 @@ import { Icon } from '@iconify/vue'
 // API
 import StaffAPI from '@/api/staff'
 import ServiceWorkersAPI from '@/api/serviceWorkers'
+import { getPhoneIdStatusMeta } from '@/api/identity'
 
 // Components
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
 import FieldHelpTip from '@/components/Guidance/FieldHelpTip.vue'
 import StaffDocumentsCard from './StaffDocumentsCard.vue'
+import PhoneIdVerifyModal from '@/components/Identity/PhoneIdVerifyModal.vue'
 
 // Utils
 import { JOB_TITLES, initialsOf, branchNames } from '../helpers/staffMeta'
@@ -514,7 +570,18 @@ const activeField = ref(null)
 const draftValue = ref('')
 const fieldError = ref('')
 const saving = ref(false)
+const verifyModalOpen = ref(false)
+const verifyBtnMeta = computed(() => getPhoneIdStatusMeta(props.record?.phone_id_verification))
 let bsModal = null
+
+function onPhoneIdVerified({ verification, idNumber }) {
+    if (!props.record) return
+    emit('updated', {
+        ...props.record,
+        phone_id_verification: verification,
+        ...(!props.record.id_number && idNumber ? { id_number: idNumber } : {}),
+    })
+}
 
 const firstName = computed(() => props.record?.name?.split(/\s+/)[0] || 'this person')
 

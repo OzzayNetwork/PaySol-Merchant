@@ -121,6 +121,12 @@ export default [
   // remove (/tenant/staff, tenant.role:owner,manager). Lit on /staff/add and /staff/:id too.
   { label: 'Staff', to: '/staff', icon: 'ri:team-line', iconActive: 'ri:team-fill', roles: MANAGERS, otherLinks: ['/staff'] },
 
+  // Roles & Permissions mapping (/tenant/roles, /tenant/permissions, /staff/{id}/permissions, 6 Dec 2026)
+  { label: 'Roles & Permissions', to: '/roles', icon: 'ri:shield-keyhole-line', iconActive: 'ri:shield-keyhole-fill', roles: MANAGERS, otherLinks: ['/roles'] },
+
+  // Delivery riders & vehicle plates (/tenant/riders, 6 Dec 2026)
+  { label: 'Riders', to: '/riders', icon: 'ri:e-bike-2-line', iconActive: 'ri:e-bike-2-fill', roles: MANAGERS, otherLinks: ['/riders'] },
+
   // Counter devices registered to a branch, for PIN sign-in (API missing)
   { label: 'Counter Devices', to: '/devices', icon: 'ri:computer-line', iconActive: 'ri:computer-fill', roles: MANAGERS, soon: true },
 

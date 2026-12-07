@@ -161,6 +161,21 @@
         <div><div>Matrix View</div></div>
       </a>
     </li>
+    <!-- Per-staff permission overrides -->
+    <li v-if="showOverrides" class="nav-item">
+      <a
+        :class="activeView === 'overrides' ? 'active' : ''"
+        class="nav-link d-flex align-items-center gap-1"
+        href="#"
+        @click.prevent="selectView('overrides')"
+      >
+        <Icon
+          :icon="activeView === 'overrides' ? 'ri:user-settings-fill' : 'ri:user-settings-line'"
+          style="font-size: 18px;"
+        />
+        <div><div>Staff Access</div></div>
+      </a>
+    </li>
     <!-- Grid View -->
     <li v-if="showGrid" class="nav-item">
       <a
@@ -201,7 +216,8 @@ const props = defineProps({
      // People / roles / permissions; first used by System Users (19 Oct 2026)
      showUsers: { type: Boolean, default: false },
      showRoles: { type: Boolean, default: false },
-     showMatrix: { type: Boolean, default: false }
+     showMatrix: { type: Boolean, default: false },
+     showOverrides: { type: Boolean, default: false }
     }) 
     const emit = defineEmits(['update:activeView']) 
     const selectView = (view) => { 

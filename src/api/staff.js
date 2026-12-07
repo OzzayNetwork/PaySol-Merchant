@@ -41,6 +41,9 @@ export default {
   update(id, body) {
     return tenantClient.patch(`/staff/${id}`, body);
   },
+  updatePermissions(id, body) {
+    return tenantClient.patch(`/staff/${id}/permissions`, body);
+  },
   suspend(id) {
     return tenantClient.post(`/staff/${id}/suspend`);
   },
