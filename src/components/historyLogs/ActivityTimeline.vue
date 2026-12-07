@@ -7,7 +7,7 @@
                     <span v-if="index === 0" class="marker-dot"></span>
                 </div>
                 <div class="timeline-content">
-                    <div class="log-message text-capitalize">
+                    <div class="log-message" :class="{ 'text-capitalize': capitalize }">
                         <template v-for="(part, partIndex) in formatMessage(log.message, log.fields)" :key="partIndex">
                             <span v-if="part.highlighted" class="highlight-field">{{ part.text }}</span>
                             <span v-else>{{ part.text }}</span>
@@ -21,10 +21,20 @@
             </div>
         </div>
 
-        <!-- Show the control whenever this local list has entries beyond the visible page. -->
-        <div v-if="hasMore" class="load-more-container">
-            <button type="button" @click="loadMore" class="btn btn-link waves-effect" title="Show more changes">
-                Load more <span class="small text-muted">({{ displayedLogs.length }} of {{ sortedLogs.length }})</span>
+        <!-- Show the control whenever this local list or remote page has more entries. -->
+        <div v-if="hasMore || hasRemoteMore" class="load-more-container">
+            <button
+                type="button"
+                class="btn btn-link waves-effect"
+                title="Show more changes"
+                :disabled="loadingMore"
+                @click="onLoadMore"
+            >
+                <span v-if="loadingMore" class="spinner-border spinner-border-sm me-1"></span>
+                <template v-if="hasMore">
+                    Load more <span class="small text-muted">({{ displayedLogs.length }} of {{ sortedLogs.length }})</span>
+                </template>
+                <template v-else>Load older changes</template>
             </button>
         </div>
     </div>
@@ -46,14 +56,40 @@ const props = defineProps({
     logs: {
         type: Array,
         default: () => [],
-    }
+    },
+    newestFirst: {
+        type: Boolean,
+        default: false,
+    },
+    capitalize: {
+        type: Boolean,
+        default: true,
+    },
+    initialLimit: {
+        type: Number,
+        default: INITIAL_ITEMS,
+    },
+    pageStep: {
+        type: Number,
+        default: ITEMS_PER_PAGE,
+    },
+    hasRemoteMore: {
+        type: Boolean,
+        default: false,
+    },
+    loadingMore: {
+        type: Boolean,
+        default: false,
+    },
 })
 
-const itemsToShow = ref(INITIAL_ITEMS)
+const emit = defineEmits(['load-more'])
 
-// The Site Identity aside passes oldest-first rows so the newest entry appears first here.
+const itemsToShow = ref(props.initialLimit || INITIAL_ITEMS)
+
+// The Site Identity aside passes oldest-first rows; newestFirst keeps already-sorted feeds as-is.
 const sortedLogs = computed(() => {
-    return [...props.logs].reverse()
+    return props.newestFirst ? [...props.logs] : [...props.logs].reverse()
 })
 
 const displayedLogs = computed(() => {
@@ -64,8 +100,12 @@ const hasMore = computed(() => {
     return itemsToShow.value < sortedLogs.value.length
 })
 
-const loadMore = () => {
-    itemsToShow.value = Math.min(itemsToShow.value + ITEMS_PER_PAGE, sortedLogs.value.length)
+const onLoadMore = () => {
+    if (hasMore.value) {
+        itemsToShow.value = Math.min(itemsToShow.value + (props.pageStep || ITEMS_PER_PAGE), sortedLogs.value.length)
+        return
+    }
+    if (props.hasRemoteMore) emit('load-more')
 }
 
 const formatMessage = (message, fields) => {
@@ -131,8 +171,15 @@ const getMarkerClass = (type, index) => {
     padding-bottom: 0;
 }
 
-.timeline-item:last-child .timeline-marker::after {
-    display: none;
+.timeline-item:not(:last-child)::before {
+    content: '';
+    position: absolute;
+    left: 9px;
+    top: 20px;
+    bottom: 0;
+    width: 2px;
+    background: #e5e7eb;
+    z-index: 1;
 }
 
 .timeline-marker {
@@ -168,17 +215,6 @@ const getMarkerClass = (type, index) => {
     border-radius: 50%;
     background: #3b82f6;
     z-index: 3;
-}
-
-.timeline-marker::after {
-    content: '';
-    position: absolute;
-    left: 9px;
-    top: 20px;
-    width: 2px;
-    height: calc(100% + 24px);
-    background: #e5e7eb;
-    z-index: 1;
 }
 
 .timeline-content {

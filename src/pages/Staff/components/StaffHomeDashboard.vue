@@ -494,8 +494,10 @@
                         <h5 class="font-size-16 fw-semibold text-black mb-1">Notable events &amp; exceptions</h5>
                         <p class="text-muted font-size-13 mb-0">Drawer differences, unverified digital receipts, voids, rate changes, and recent logs.</p>
                     </div>
-                    <button type="button" class="btn btn-white border" @click="goToSection('activity')">
-                        Full log <Icon icon="ri:arrow-right-line" class="ms-1" />
+                    <button type="button" class="btn btn-outline-soft-secondary d-inline-flex align-items-center gap-1" @click="goToSection('activity')">
+                        <Icon icon="ri:history-line" />
+                        <span>View full logs</span>
+                        <Icon icon="ri:arrow-right-line" />
                     </button>
                 </div>
 

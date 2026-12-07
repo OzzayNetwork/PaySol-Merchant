@@ -101,6 +101,7 @@
                         v-if="activeTab === 'commissions'"
                         :worker-id="linkedWorkerId"
                         :show-hero="false"
+                        @view-logs="setTab('activity')"
                         @toast="({ title, message }) => showToast(title, message)"
                         @error="({ title, message }) => showError(title, message)"
                     />
@@ -114,7 +115,8 @@
                     <div v-else class="card flat-card mb-0">
                         <CommissionHistoryFeed
                             :worker-id="linkedWorkerId"
-                            variant="table"
+                            variant="timeline"
+                            card-shell
                         />
                     </div>
                 </template>
@@ -162,17 +164,26 @@
             <!-- 6. LOGS & ACTIVITY -->
             <div v-else-if="activeTab === 'activity'" class="card flat-card mb-0">
                 <div class="card-body p-3 p-md-4">
-                    <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-3">
                         <div class="min-w-0">
-                            <h5 class="fw-semibold text-black mb-1">Logs &amp; activity</h5>
+                            <h5 class="fw-semibold text-black mb-1">Full activity logs</h5>
                             <p class="text-muted font-size-13 mb-0">
-                                Everything {{ firstName }} did in this business, plus every sign-in attempt on their account.
+                                Plain-English record of everything {{ firstName }} did here, including sign-ins, sales, and settings edits. Tap any entry to see what changed.
                             </p>
                         </div>
                         <button type="button" class="btn btn-white border waves-effect text-nowrap" title="Check for new activity"
                             :disabled="loadingActivity" @click="reloadActivity">
                             <Icon icon="ri:refresh-line" class="me-1" />Refresh
                         </button>
+                    </div>
+
+                    <div v-if="activity.length" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <span class="badge bg-success-subtle text-success font-size-12 fw-semibold px-2 py-1">
+                            {{ activityStats.ok }} completed
+                        </span>
+                        <span v-if="activityStats.blocked > 0" class="badge bg-danger-subtle text-danger font-size-12 fw-semibold px-2 py-1">
+                            {{ activityStats.blocked }} blocked or failed
+                        </span>
                     </div>
 
                     <!-- Filters: search, kind, dates -->
@@ -720,18 +731,33 @@ function loadMoreActivity() {
     getActivity(true)
 }
 
-// Rows in the shape Activity.Days draws (all theirs, so no "who" link)
+const activityStats = computed(() => {
+    let ok = 0
+    let blocked = 0
+    for (const e of activity.value) {
+        if (e.result === 'ok') ok += 1
+        else blocked += 1
+    }
+    return { ok, blocked }
+})
+
+// Rows in the shape Activity.Days draws (plain Kenyan merchant summary lines)
 const activityItems = computed(() => activity.value.map((e) => {
     const result = RESULT_META[e.result] || RESULT_META.refused
+    const contextParts = [
+        kindLabel(e.kind),
+        e.device ? `Using ${e.device}` : '',
+        e.location ? `near ${e.location}` : '',
+    ].filter(Boolean)
     return {
         id: e.id, at: e.at,
         initials: initialsOf(e.who), tintClass: ROLE_META[person.value?.role]?.tint || 'bg-light text-muted',
         badgeIcon: kindIcon(e.kind, true),
         who: e.who, whoClickable: false,
         verb: e.verb, what: e.what,
-        meta: [kindLabel(e.kind), e.device, e.location].filter(Boolean).join(' · '),
-        reason: e.result !== 'ok' ? e.reason : '',
-        pill: e.result === 'ok' ? 'Done' : 'Refused', pillBg: result.bg, pillFg: result.fg,
+        meta: contextParts.join(' · '),
+        reason: e.result !== 'ok' && e.reason ? `Reason: ${e.reason}` : '',
+        pill: e.result === 'ok' ? 'Done' : (result.label || 'Refused'), pillBg: result.bg, pillFg: result.fg,
         raw: e,
     }
 }))

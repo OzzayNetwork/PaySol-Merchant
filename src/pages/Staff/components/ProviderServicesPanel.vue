@@ -24,9 +24,20 @@
         </div>
 
         <template v-else>
-            <!-- Tabs: Services & Rates | Earned Commissions -->
+            <!-- Tabs: Earned Commissions | Services & Rates | Rate History -->
             <div class="border-bottom px-3 pt-2 bg-white">
                 <nav v-tab-ink class="page-tabs" role="tablist" aria-label="Services and commissions">
+                    <button
+                        type="button"
+                        class="page-tab"
+                        :class="{ active: activeTab === 'earnings' }"
+                        role="tab"
+                        :aria-selected="activeTab === 'earnings'"
+                        @click="switchTab('earnings')"
+                    >
+                        <Icon :icon="activeTab === 'earnings' ? 'ri:money-dollar-circle-fill' : 'ri:money-dollar-circle-line'" class="fs-5" />
+                        <span>Earned commissions</span>
+                    </button>
                     <button
                         type="button"
                         class="page-tab"
@@ -40,17 +51,6 @@
                         <span v-if="!loadingWorker" class="badge rounded-pill bg-light text-dark font-size-11 ms-1">
                             {{ assignedServices.length }}
                         </span>
-                    </button>
-                    <button
-                        type="button"
-                        class="page-tab"
-                        :class="{ active: activeTab === 'earnings' }"
-                        role="tab"
-                        :aria-selected="activeTab === 'earnings'"
-                        @click="switchTab('earnings')"
-                    >
-                        <Icon :icon="activeTab === 'earnings' ? 'ri:money-dollar-circle-fill' : 'ri:money-dollar-circle-line'" class="fs-5" />
-                        <span>Earned commissions</span>
                     </button>
                     <button
                         v-if="canManageRates"
@@ -353,7 +353,7 @@
                             Completed services and individual payouts across selected dates.
                         </p>
                     </div>
-                    <div class="d-flex flex-wrap align-items-stretch gap-2 staff-dash-toolbar">
+                    <div class="d-flex flex-wrap align-items-stretch gap-2 staff-dash-toolbar mw-100">
                         <LedgerViewDropdown v-model="ledgerViewMode" />
                         <PayCycleQuickBar
                             v-model:date-from="dateFrom"
@@ -471,7 +471,7 @@ const props = defineProps({
     phone: { type: String, default: '' },
     jobTitle: { type: String, default: '' },
     branchId: { type: [Number, String], default: null },
-    initialTab: { type: String, default: 'rules' },
+    initialTab: { type: String, default: 'earnings' },
     initialDateFrom: { type: Date, default: null },
     initialDateTo: { type: Date, default: null },
 })
@@ -482,8 +482,8 @@ const authStore = useAuthStore()
 const canManageRates = computed(() => authStore.hasRole(['owner', 'manager']))
 const weekStartsOn = computed(() => resolveWeekStartsOn(authStore.workSchedule))
 
-const validPanelTabs = ['rules', 'earnings', 'history']
-const activeTab = ref(validPanelTabs.includes(props.initialTab) ? props.initialTab : 'rules')
+const validPanelTabs = ['earnings', 'rules', 'history']
+const activeTab = ref(validPanelTabs.includes(props.initialTab) ? props.initialTab : 'earnings')
 const resolvedWorkerId = ref(props.workerId || '')
 const firstName = computed(() => String(props.personName || 'they').split(/\s+/)[0] || 'they')
 const historyFeed = ref(null)
@@ -772,7 +772,7 @@ watch(
         editing.value = false
         breakdownLines.value = []
         reportSummary.value = { services_count: 0, sales_value_kes: 0, commission_kes: 0 }
-        activeTab.value = validPanelTabs.includes(nextTab) ? nextTab : 'rules'
+        activeTab.value = validPanelTabs.includes(nextTab) ? nextTab : 'earnings'
         if (props.initialDateFrom) dateFrom.value = props.initialDateFrom
         if (props.initialDateTo) dateTo.value = props.initialDateTo
         loadWorker()

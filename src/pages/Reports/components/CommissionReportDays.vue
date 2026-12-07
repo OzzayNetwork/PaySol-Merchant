@@ -1,6 +1,6 @@
 <template>
     <!-- Loading skeletons matching Daily totals (grouped by day) / Calendar -->
-    <div v-if="loading && !daily.length" class="trail-list p-3 p-md-4">
+    <div v-if="loading" class="trail-list p-3 p-md-4">
         <ScheduleMonthCalendar v-if="viewMode === 'calendar'" :day-map="dailyBucketMap" :loading="true" />
         <template v-else>
             <div v-for="d in 2" :key="`crsk-d-${d}`" class="activity-day">

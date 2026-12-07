@@ -10,208 +10,216 @@
         <template v-else>
             <!-- Top toolbar -->
             <div class="card-body border-bottom">
-                <div class="d-flex flex-wrap gap-2 gap-md-3 align-items-center">
-                    <button
-                        type="button"
-                        title="Refresh agreed commissions"
-                        class="btn waves-effect btn-lg btn-light position-relative p-0 avatar-sm rounded-circle flex-shrink-0"
-                        @click="refreshCurrent"
-                    >
-                        <span class="avatar-title bg-transparent text-reset">
-                            <Icon icon="boxicons:refresh-ccw" class="fs-4" />
-                        </span>
-                    </button>
+                <div class="d-flex flex-wrap gap-2 align-items-stretch staff-dash-toolbar">
+                    <template v-if="viewMode !== 'history'">
+                        <button
+                            type="button"
+                            title="Refresh agreed commissions"
+                            class="btn waves-effect btn-light position-relative p-0 avatar-sm rounded-circle flex-shrink-0 align-self-center"
+                            @click="refreshCurrent"
+                        >
+                            <span class="avatar-title bg-transparent text-reset">
+                                <Icon icon="boxicons:refresh-ccw" class="fs-4" />
+                            </span>
+                        </button>
 
-                    <!-- Search -->
-                    <div class="flex-grow-1" style="min-width: 180px;">
-                        <div class="search-box mb-0 me-0">
-                            <div class="position-relative">
-                                <form class="input-group bg-light rounded pb-0 flex-nowrap" @submit.prevent="loadRates">
-                                    <div class="flex-grow-1">
-                                        <input
-                                            v-model="searchQuery"
-                                            style="border-radius: 0px; padding-right: 35px;"
-                                            type="text"
-                                            class="form-control bg-light rounded flex-grow-1"
-                                            placeholder="Search person, Barber, or service..."
-                                            spellcheck="false"
-                                            aria-label="Search agreed commissions"
-                                            @input="onSearch"
-                                        >
-                                        <i class="bx bx-search-alt search-icon fs-4"></i>
-                                        <i
-                                            v-if="searchQuery !== ''"
-                                            title="Clear search"
-                                            style="right: 15px; left: unset;"
-                                            class="mdi mdi-close search-icon cursor-pointer fs-3 waves-effect"
-                                            @click="searchQuery = ''; loadRates()"
-                                        ></i>
-                                    </div>
-                                </form>
+                        <!-- Search -->
+                        <div class="flex-grow-1" style="min-width: 180px;">
+                            <div class="search-box mb-0 me-0">
+                                <div class="position-relative">
+                                    <form class="input-group bg-light rounded pb-0 flex-nowrap" @submit.prevent="loadRates">
+                                        <div class="flex-grow-1">
+                                            <input
+                                                v-model="searchQuery"
+                                                style="border-radius: 0px; padding-right: 35px;"
+                                                type="text"
+                                                class="form-control bg-light rounded flex-grow-1"
+                                                placeholder="Search person, Barber, or service..."
+                                                spellcheck="false"
+                                                aria-label="Search agreed commissions"
+                                                @input="onSearch"
+                                            >
+                                            <i class="bx bx-search-alt search-icon fs-4"></i>
+                                            <i
+                                                v-if="searchQuery !== ''"
+                                                title="Clear search"
+                                                style="right: 15px; left: unset;"
+                                                class="mdi mdi-close search-icon cursor-pointer fs-3 waves-effect"
+                                                @click="searchQuery = ''; loadRates()"
+                                            ></i>
+                                        </div>
+                                    </form>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- Mobile combined filter trigger -->
-                    <div v-if="viewMode !== 'history'" class="position-relative d-flex d-lg-none">
-                        <button
-                            type="button"
-                            title="Filter agreed commissions"
-                            class="btn btn-light waves-effect position-relative p-0 avatar-sm rounded-circle"
-                            data-bs-toggle="dropdown"
-                            data-bs-auto-close="outside"
-                            aria-expanded="false"
-                        >
-                            <span class="avatar-title bg-transparent text-reset"><i class="mdi mdi-filter-variant fs-4"></i></span>
-                            <span v-if="serviceFilter || roleFilter || sourceFilter" class="filter-dot"></span>
-                        </button>
-                        <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 255px; max-height: 70vh; overflow-y: auto;">
-                            <h6 class="dropdown-header">Service</h6>
-                            <a href="javascript:void(0);" class="dropdown-item" :class="{ active: !serviceFilter }" @click="pickService('')">All services</a>
-                            <a
-                                v-for="s in servicesCatalog"
-                                :key="`mc-s-${s.id}`"
-                                href="javascript:void(0);"
-                                class="dropdown-item"
-                                :class="{ active: serviceFilter === s.id }"
-                                @click="pickService(s.id)"
-                            >{{ s.name }}</a>
-                            <div class="dropdown-divider"></div>
-                            <h6 class="dropdown-header">Role</h6>
-                            <a href="javascript:void(0);" class="dropdown-item" :class="{ active: !roleFilter }" @click="pickRole('')">All roles</a>
-                            <template v-if="jobTitles.length">
-                                <h6 class="dropdown-header">Job roles (e.g. Barber)</h6>
+                        <!-- Mobile combined filter trigger -->
+                        <div class="position-relative d-flex d-lg-none align-self-center">
+                            <button
+                                type="button"
+                                title="Filter agreed commissions"
+                                class="btn btn-light waves-effect position-relative p-0 avatar-sm rounded-circle"
+                                data-bs-toggle="dropdown"
+                                data-bs-auto-close="outside"
+                                aria-expanded="false"
+                            >
+                                <span class="avatar-title bg-transparent text-reset"><i class="mdi mdi-filter-variant fs-4"></i></span>
+                                <span v-if="serviceFilter || roleFilter || (viewMode === 'list' && sourceFilter)" class="filter-dot"></span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 255px; max-height: 70vh; overflow-y: auto;">
+                                <h6 class="dropdown-header">Service</h6>
+                                <a href="javascript:void(0);" class="dropdown-item" :class="{ active: !serviceFilter }" @click="pickService('')">All services</a>
                                 <a
-                                    v-for="jt in jobTitles"
-                                    :key="`mc-jt-${jt.value}`"
+                                    v-for="s in servicesCatalog"
+                                    :key="`mc-s-${s.id}`"
                                     href="javascript:void(0);"
                                     class="dropdown-item"
-                                    :class="{ active: roleFilter === `title:${jt.value}` }"
-                                    @click="pickRole(`title:${jt.value}`)"
-                                >{{ jt.label }} ({{ jt.count }})</a>
-                            </template>
-                            <h6 class="dropdown-header">Access role</h6>
-                            <a
-                                v-for="sr in systemRoleOptions"
-                                :key="`mc-sr-${sr.key}`"
-                                href="javascript:void(0);"
-                                class="dropdown-item"
-                                :class="{ active: roleFilter === sr.key }"
-                                @click="pickRole(sr.key)"
-                            >{{ sr.label }}</a>
-                        </div>
-                    </div>
-
-                    <!-- Desktop: Service filter -->
-                    <div class="dropdown position-relative d-none d-lg-flex">
-                        <button
-                            type="button"
-                            class="d-flex align-items-center fw-bold btn waves-effect gap-2"
-                            :class="serviceFilter ? 'btn-soft-primary' : 'btn-light'"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                        >
-                            <Icon icon="ri:scissors-2-line" class="fs-4" />
-                            <span>{{ activeServiceLabel }}</span>
-                            <i class="mdi mdi-chevron-down fs-4"></i>
-                        </button>
-                        <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 245px; max-height: 340px; overflow-y: auto;">
-                            <a
-                                href="javascript:void(0);"
-                                class="dropdown-item rounded py-2"
-                                :class="{ active: !serviceFilter }"
-                                @click="pickService('', $event)"
-                            >All services</a>
-                            <a
-                                v-for="s in servicesCatalog"
-                                :key="`dc-s-${s.id}`"
-                                href="javascript:void(0);"
-                                class="dropdown-item d-flex align-items-center gap-2 rounded py-2"
-                                :class="{ active: serviceFilter === s.id }"
-                                @click="pickService(s.id, $event)"
-                            >
-                                <span class="text-truncate">{{ s.name }}</span>
-                                <span class="ms-auto small opacity-75">
-                                    {{ s.default_rule ? formatRuleShort(s.default_rule) : '—' }}
-                                </span>
-                            </a>
-                        </div>
-                    </div>
-
-                    <!-- Desktop: Role filter (Job role e.g. Barber + System role) -->
-                    <div v-if="viewMode !== 'history'" class="dropdown position-relative d-none d-lg-flex">
-                        <button
-                            type="button"
-                            class="d-flex align-items-center fw-bold btn waves-effect gap-2"
-                            :class="roleFilter ? 'btn-soft-primary' : 'btn-light'"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                        >
-                            <Icon icon="ri:briefcase-4-line" class="fs-4" />
-                            <span>{{ activeRoleLabel }}</span>
-                            <i class="mdi mdi-chevron-down fs-4"></i>
-                        </button>
-                        <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 230px; max-height: 340px; overflow-y: auto;">
-                            <a
-                                href="javascript:void(0);"
-                                class="dropdown-item rounded py-2"
-                                :class="{ active: !roleFilter }"
-                                @click="pickRole('', $event)"
-                            >All roles</a>
-                            <template v-if="jobTitles.length">
+                                    :class="{ active: serviceFilter === s.id }"
+                                    @click="pickService(s.id)"
+                                >{{ s.name }}</a>
                                 <div class="dropdown-divider"></div>
-                                <h6 class="dropdown-header px-2">Job roles</h6>
+                                <h6 class="dropdown-header">Role</h6>
+                                <a href="javascript:void(0);" class="dropdown-item" :class="{ active: !roleFilter }" @click="pickRole('')">All roles</a>
+                                <template v-if="jobTitles.length">
+                                    <h6 class="dropdown-header">Job roles (e.g. Barber)</h6>
+                                    <a
+                                        v-for="jt in jobTitles"
+                                        :key="`mc-jt-${jt.value}`"
+                                        href="javascript:void(0);"
+                                        class="dropdown-item"
+                                        :class="{ active: roleFilter === `title:${jt.value}` }"
+                                        @click="pickRole(`title:${jt.value}`)"
+                                    >{{ jt.label }} ({{ jt.count }})</a>
+                                </template>
+                                <h6 class="dropdown-header">Access role</h6>
                                 <a
-                                    v-for="jt in jobTitles"
-                                    :key="`dc-jt-${jt.value}`"
+                                    v-for="sr in systemRoleOptions"
+                                    :key="`mc-sr-${sr.key}`"
+                                    href="javascript:void(0);"
+                                    class="dropdown-item"
+                                    :class="{ active: roleFilter === sr.key }"
+                                    @click="pickRole(sr.key)"
+                                >{{ sr.label }}</a>
+                            </div>
+                        </div>
+
+                        <!-- Desktop: Service filter -->
+                        <div class="dropdown position-relative d-none d-lg-flex">
+                            <button
+                                type="button"
+                                class="d-flex align-items-center fw-bold btn waves-effect gap-2"
+                                :class="serviceFilter ? 'btn-soft-primary' : 'btn-light'"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                            >
+                                <Icon icon="ri:scissors-2-line" class="fs-4" />
+                                <span>{{ activeServiceLabel }}</span>
+                                <i class="mdi mdi-chevron-down fs-4"></i>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 245px; max-height: 340px; overflow-y: auto;">
+                                <a
+                                    href="javascript:void(0);"
+                                    class="dropdown-item rounded py-2"
+                                    :class="{ active: !serviceFilter }"
+                                    @click="pickService('', $event)"
+                                >All services</a>
+                                <a
+                                    v-for="s in servicesCatalog"
+                                    :key="`dc-s-${s.id}`"
                                     href="javascript:void(0);"
                                     class="dropdown-item d-flex align-items-center gap-2 rounded py-2"
-                                    :class="{ active: roleFilter === `title:${jt.value}` }"
-                                    @click="pickRole(`title:${jt.value}`, $event)"
+                                    :class="{ active: serviceFilter === s.id }"
+                                    @click="pickService(s.id, $event)"
                                 >
-                                    <span>{{ jt.label }}</span>
-                                    <span class="ms-auto small opacity-75">{{ jt.count }}</span>
+                                    <span class="text-truncate">{{ s.name }}</span>
+                                    <span class="ms-auto small opacity-75">
+                                        {{ s.default_rule ? formatRuleShort(s.default_rule) : '—' }}
+                                    </span>
                                 </a>
-                            </template>
-                            <div class="dropdown-divider"></div>
-                            <h6 class="dropdown-header px-2">System access roles</h6>
-                            <a
-                                v-for="sr in systemRoleOptions"
-                                :key="`dc-sr-${sr.key}`"
-                                href="javascript:void(0);"
-                                class="dropdown-item rounded py-2"
-                                :class="{ active: roleFilter === sr.key }"
-                                @click="pickRole(sr.key, $event)"
-                            >{{ sr.label }}</a>
+                            </div>
                         </div>
+
+                        <!-- Desktop: Role filter (Job role e.g. Barber + System role) -->
+                        <div class="dropdown position-relative d-none d-lg-flex">
+                            <button
+                                type="button"
+                                class="d-flex align-items-center fw-bold btn waves-effect gap-2"
+                                :class="roleFilter ? 'btn-soft-primary' : 'btn-light'"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                            >
+                                <Icon icon="ri:briefcase-4-line" class="fs-4" />
+                                <span>{{ activeRoleLabel }}</span>
+                                <i class="mdi mdi-chevron-down fs-4"></i>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 230px; max-height: 340px; overflow-y: auto;">
+                                <a
+                                    href="javascript:void(0);"
+                                    class="dropdown-item rounded py-2"
+                                    :class="{ active: !roleFilter }"
+                                    @click="pickRole('', $event)"
+                                >All roles</a>
+                                <template v-if="jobTitles.length">
+                                    <div class="dropdown-divider"></div>
+                                    <h6 class="dropdown-header px-2">Job roles</h6>
+                                    <a
+                                        v-for="jt in jobTitles"
+                                        :key="`dc-jt-${jt.value}`"
+                                        href="javascript:void(0);"
+                                        class="dropdown-item d-flex align-items-center gap-2 rounded py-2"
+                                        :class="{ active: roleFilter === `title:${jt.value}` }"
+                                        @click="pickRole(`title:${jt.value}`, $event)"
+                                    >
+                                        <span>{{ jt.label }}</span>
+                                        <span class="ms-auto small opacity-75">{{ jt.count }}</span>
+                                    </a>
+                                </template>
+                                <div class="dropdown-divider"></div>
+                                <h6 class="dropdown-header px-2">System access roles</h6>
+                                <a
+                                    v-for="sr in systemRoleOptions"
+                                    :key="`dc-sr-${sr.key}`"
+                                    href="javascript:void(0);"
+                                    class="dropdown-item rounded py-2"
+                                    :class="{ active: roleFilter === sr.key }"
+                                    @click="pickRole(sr.key, $event)"
+                                >{{ sr.label }}</a>
+                            </div>
+                        </div>
+
+                        <!-- Desktop: Source filter -->
+                        <div v-if="viewMode === 'list'" class="dropdown position-relative d-none d-lg-flex">
+                            <button
+                                type="button"
+                                class="d-flex align-items-center fw-bold btn waves-effect gap-2"
+                                :class="sourceFilter ? 'btn-soft-primary' : 'btn-light'"
+                                data-bs-toggle="dropdown"
+                                aria-expanded="false"
+                            >
+                                <Icon icon="ri:equalizer-line" class="fs-4" />
+                                <span>{{ sourceFilter === 'override' ? 'Custom rate' : sourceFilter === 'default' ? 'Service default' : 'Rate type' }}</span>
+                                <i class="mdi mdi-chevron-down fs-4"></i>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 195px;">
+                                <a href="javascript:void(0);" class="dropdown-item rounded py-2" :class="{ active: !sourceFilter }" @click="pickSource('', $event)">All rates</a>
+                                <a href="javascript:void(0);" class="dropdown-item rounded py-2" :class="{ active: sourceFilter === 'override' }" @click="pickSource('override', $event)">Custom rate only</a>
+                                <a href="javascript:void(0);" class="dropdown-item rounded py-2" :class="{ active: sourceFilter === 'default' }" @click="pickSource('default', $event)">Service default only</a>
+                            </div>
+                        </div>
+                    </template>
+
+                    <div v-else class="d-flex flex-column justify-content-center me-auto min-w-0">
+                        <div class="fw-semibold text-dark font-size-14">Team rate changes</div>
+                        <small class="text-muted">Audit trail across every service and staff member</small>
                     </div>
 
-                    <!-- Desktop: Source filter -->
-                    <div v-if="viewMode === 'list'" class="dropdown position-relative d-none d-lg-flex">
+                    <!-- View mode switch: Rates | Matrix | Change log -->
+                    <div class="ps-segmented ms-lg-auto" role="group" aria-label="Commission view mode">
                         <button
                             type="button"
-                            class="d-flex align-items-center fw-bold btn waves-effect gap-2"
-                            :class="sourceFilter ? 'btn-soft-primary' : 'btn-light'"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                        >
-                            <Icon icon="ri:equalizer-line" class="fs-4" />
-                            <span>{{ sourceFilter === 'override' ? 'Custom rate' : sourceFilter === 'default' ? 'Service default' : 'Rate type' }}</span>
-                            <i class="mdi mdi-chevron-down fs-4"></i>
-                        </button>
-                        <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 195px;">
-                            <a href="javascript:void(0);" class="dropdown-item rounded py-2" :class="{ active: !sourceFilter }" @click="pickSource('', $event)">All rates</a>
-                            <a href="javascript:void(0);" class="dropdown-item rounded py-2" :class="{ active: sourceFilter === 'override' }" @click="pickSource('override', $event)">Custom rate only</a>
-                            <a href="javascript:void(0);" class="dropdown-item rounded py-2" :class="{ active: sourceFilter === 'default' }" @click="pickSource('default', $event)">Service default only</a>
-                        </div>
-                    </div>
-
-                    <!-- View mode switch: List | Matrix | History -->
-                    <div class="btn-group btn-group-sm ms-lg-auto" role="group" aria-label="Commission view mode">
-                        <button
-                            type="button"
-                            class="btn d-inline-flex align-items-center gap-1"
-                            :class="viewMode === 'list' ? 'btn-primary' : 'btn-white border'"
+                            class="ps-segmented-btn"
+                            :class="{ 'is-active': viewMode === 'list' }"
+                            :aria-pressed="viewMode === 'list'"
                             @click="viewMode = 'list'"
                         >
                             <Icon icon="ri:list-check-2" />
@@ -219,8 +227,9 @@
                         </button>
                         <button
                             type="button"
-                            class="btn d-inline-flex align-items-center gap-1"
-                            :class="viewMode === 'matrix' ? 'btn-primary' : 'btn-white border'"
+                            class="ps-segmented-btn"
+                            :class="{ 'is-active': viewMode === 'matrix' }"
+                            :aria-pressed="viewMode === 'matrix'"
                             @click="setMatrixMode"
                         >
                             <Icon icon="ri:table-line" />
@@ -228,8 +237,9 @@
                         </button>
                         <button
                             type="button"
-                            class="btn d-inline-flex align-items-center gap-1"
-                            :class="viewMode === 'history' ? 'btn-primary' : 'btn-white border'"
+                            class="ps-segmented-btn"
+                            :class="{ 'is-active': viewMode === 'history' }"
+                            :aria-pressed="viewMode === 'history'"
                             @click="viewMode = 'history'"
                         >
                             <Icon icon="ri:history-line" />
@@ -316,8 +326,14 @@
                         <tbody>
                             <tr v-for="w in matrixWorkers" :key="`mr-${w.worker_id}`">
                                 <td class="sticky-col bg-white text-nowrap">
-                                    <div class="fw-semibold text-dark">{{ w.worker_name }}</div>
-                                    <small class="text-muted">{{ w.job_title || w.role_label || 'Service staff' }}</small>
+                                    <button
+                                        type="button"
+                                        class="btn btn-link p-0 fw-semibold text-dark text-decoration-none text-start"
+                                        @click="onRowMenu(w, 'earnings')"
+                                    >
+                                        {{ w.worker_name }}
+                                    </button>
+                                    <small class="d-block text-muted">{{ w.job_title || w.role_label || 'Service staff' }}</small>
                                 </td>
                                 <td
                                     v-for="svc in matrixServices"
@@ -348,7 +364,7 @@
             <div v-else class="card-body p-0" style="min-height: 45vh;">
                 <div v-if="loadError" class="text-center p-5">
                     <p class="text-danger mb-2">{{ loadError }}</p>
-                    <button type="button" class="btn btn-white border" @click="loadRates">Try again</button>
+                    <button type="button" class="btn btn-outline-soft-secondary" @click="loadRates">Try again</button>
                 </div>
 
                 <div v-else-if="!loading && !rows.length" class="text-center p-5">
@@ -359,7 +375,7 @@
                             ? 'Clear filters or tick "Include unassigned staff" to inspect service default cuts.'
                             : 'Assign services to barbers/staff or tick "Include unassigned staff" to see everyone\'s default rate.' }}
                     </p>
-                    <button v-if="chips.length" type="button" class="btn btn-white border me-2" @click="clearFilters">Clear filters</button>
+                    <button v-if="chips.length" type="button" class="btn btn-outline-soft-secondary me-2" @click="clearFilters">Clear filters</button>
                     <button v-if="!includeUnassigned" type="button" class="btn btn-primary" @click="includeUnassigned = true; loadRates()">
                         Show default rates
                     </button>
@@ -400,7 +416,14 @@
                                                 </span>
                                             </div>
                                             <div class="min-w-0">
-                                                <div class="fw-bold text-dark text-truncate" style="max-width: 190px;">{{ r.worker_name }}</div>
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-link p-0 fw-bold text-dark text-decoration-none text-truncate d-block text-start"
+                                                    style="max-width: 190px;"
+                                                    @click="onRowMenu(r, 'earnings')"
+                                                >
+                                                    {{ r.worker_name }}
+                                                </button>
                                                 <small class="text-muted text-truncate d-block">
                                                     {{ r.job_title || r.role_label }}
                                                     <template v-if="r.branch_name"> · {{ r.branch_name }}</template>
@@ -433,7 +456,7 @@
                                     </td>
                                     <td class="text-end text-nowrap" @click.stop>
                                         <div class="d-inline-flex align-items-center gap-1">
-                                            <button type="button" class="btn btn-sm btn-white border" @click="openRowEditor(r)">
+                                            <button type="button" class="btn btn-sm btn-outline-soft-secondary" @click="openRowEditor(r)">
                                                 Change rate
                                             </button>
                                             <RowActionsMenu
@@ -469,7 +492,7 @@
                                     {{ r.job_title || r.role_label }} · {{ r.source === 'override' ? 'Custom rate' : 'Service default' }}
                                 </small>
                             </div>
-                            <button type="button" class="btn btn-sm btn-white border flex-shrink-0" @click="openRowEditor(r)">Edit</button>
+                            <button type="button" class="btn btn-sm btn-outline-soft-secondary flex-shrink-0" @click="openRowEditor(r)">Edit</button>
                         </div>
                     </div>
                 </template>
@@ -555,7 +578,7 @@ const chips = computed(() => {
     if (roleFilter.value) {
         out.push({ key: 'role', label: `Role: ${activeRoleLabel.value}`, clear: () => { roleFilter.value = ''; loadRates() } })
     }
-    if (sourceFilter.value) {
+    if (sourceFilter.value && viewMode.value === 'list') {
         out.push({
             key: 'src',
             label: sourceFilter.value === 'override' ? 'Custom rate' : 'Service default',
@@ -580,13 +603,20 @@ const matrixWorkers = computed(() => {
         if (!map.has(r.worker_id)) {
             map.set(r.worker_id, {
                 worker_id: r.worker_id,
+                worker_encrypted_id: r.worker_encrypted_id,
+                user_id: r.user_id,
+                membership_id: r.membership_id,
+                membership_encrypted_id: r.membership_encrypted_id,
                 worker_name: r.worker_name,
+                worker_phone: r.worker_phone,
+                profile_photo_url: r.profile_photo_url,
+                branch_name: r.branch_name,
                 job_title: r.job_title,
                 role_label: r.role_label,
             })
         }
     }
-    return Array.from(map.values())
+    return Array.from(map.values()).sort((a, b) => String(a.worker_name || '').localeCompare(String(b.worker_name || '')))
 })
 
 const cellMap = computed(() => {
@@ -636,10 +666,10 @@ function clearFilters() {
 
 function setMatrixMode() {
     viewMode.value = 'matrix'
-    if (!includeUnassigned.value) {
-        includeUnassigned.value = true
-        loadRates()
-    }
+    const needsReload = !includeUnassigned.value || Boolean(sourceFilter.value)
+    if (sourceFilter.value) sourceFilter.value = ''
+    if (!includeUnassigned.value) includeUnassigned.value = true
+    if (needsReload) loadRates()
 }
 
 async function loadRates() {
@@ -649,7 +679,7 @@ async function loadRates() {
     try {
         const params = {}
         if (serviceFilter.value) params.product_id = serviceFilter.value
-        if (sourceFilter.value) params.source = sourceFilter.value
+        if (sourceFilter.value && viewMode.value === 'list') params.source = sourceFilter.value
         if (includeUnassigned.value || viewMode.value === 'matrix') params.include_unassigned = 1
         if (searchQuery.value.trim()) params.q = searchQuery.value.trim()
         if (roleFilter.value.startsWith('title:')) params.job_title = roleFilter.value.slice(6)

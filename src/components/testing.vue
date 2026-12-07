@@ -24,8 +24,52 @@ import CommissionActivityWidget from '@/pages/Staff/components/CommissionActivit
 import PayCycleQuickBar from '@/components/DatePickers/PayCycleQuickBar.vue'
 import PhoneIdVerifyBox from '@/components/Identity/PhoneIdVerifyBox.vue'
 import PhoneIdVerifyModal from '@/components/Identity/PhoneIdVerifyModal.vue'
+import ProviderFullLogsPanel from '@/pages/Staff/components/ProviderFullLogsPanel.vue'
 import { getPhoneIdStatusMeta } from '@/api/identity'
 import { getPayCycleRanges } from '@/utils/payCycles'
+
+const demoProviderLogs = [
+    {
+        id: 'demo-log-1',
+        kindGroup: 'jobs',
+        at: '2026-12-07T14:20:00+03:00',
+        initials: 'BM',
+        tint: '#E3F5EC',
+        fg: '#1E7F45',
+        badgeIcon: 'ri:scissors-2-fill',
+        badgeColor: '#1E7F45',
+        who: 'Brian',
+        whoClickable: false,
+        verb: 'completed',
+        what: 'Haircut (PS-1042)',
+        meta: 'Earned KES 150.00 from a KES 500 sale at Westlands branch.',
+        reason: '',
+        pill: '+KES 150.00',
+        pillBg: '#E3F5EC',
+        pillFg: '#1E7F45',
+        commissionKes: 150,
+    },
+    {
+        id: 'demo-log-2',
+        kindGroup: 'rates',
+        at: '2026-12-06T10:05:00+03:00',
+        initials: 'KM',
+        tint: '#E8F0FE',
+        fg: '#2164F3',
+        badgeIcon: 'ri:edit-line',
+        badgeColor: '#2164F3',
+        who: 'Kelvin',
+        whoClickable: false,
+        verb: 'updated',
+        what: 'Beard Trim rate to 30%',
+        meta: 'Changed from 25% to 30%. Note: "Holiday bonus rate"',
+        reason: '',
+        pill: 'Rate updated',
+        pillBg: '#E8F0FE',
+        pillFg: '#1D4ED8',
+        commissionKes: 0,
+    },
+]
 
 const demoPayCycleSchedule = ref({ week_starts_on: 'sunday', pay_cycle: 'weekly', cutoff_day: 'last', biweekly_anchor: null })
 const demoCycleFrom = ref(getPayCycleRanges(demoPayCycleSchedule.value).current.from)
@@ -2475,6 +2519,13 @@ function handleInventoryFilter() {
                         />
                     </div>
                 </div>
+            </section>
+
+            <section class="mb-4">
+                <ProviderFullLogsPanel
+                    worker-name="Brian Mwangi"
+                    :demo-items="demoProviderLogs"
+                />
             </section>
         </div>
 

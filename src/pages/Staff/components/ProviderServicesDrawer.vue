@@ -72,25 +72,25 @@
         </div>
 
         <!-- Footer -->
-        <div class="offcanvas-footer bg-white border-top px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <div class="offcanvas-footer bg-white ps-drawer-footer-divider px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
             <div class="d-flex flex-wrap align-items-center gap-2">
                 <router-link
-                    v-if="target?.workerId"
-                    :to="`/staff/commissions/${target.workerId}`"
-                    class="btn btn-white border"
+                    v-if="profileRoute"
+                    :to="profileRoute"
+                    class="btn btn-outline-soft-secondary ps-footer-btn d-inline-flex align-items-center gap-1"
                     @click="close"
                 >
-                    <Icon icon="ri:bar-chart-2-line" class="me-1" />
-                    <span>Commission profile</span>
+                    <Icon icon="ri:user-line" />
+                    <span>View profile</span>
                 </router-link>
                 <router-link
-                    v-if="target?.membershipId"
-                    :to="`/staff/${target.membershipId}`"
-                    class="btn btn-white border"
+                    v-if="target?.membershipId && target?.workerId"
+                    :to="`/staff/commissions/${target.workerId}`"
+                    class="btn btn-outline-soft-secondary ps-footer-btn d-inline-flex align-items-center gap-1"
                     @click="close"
                 >
-                    <Icon icon="ri:user-settings-line" class="me-1" />
-                    <span>Login profile</span>
+                    <Icon icon="ri:bar-chart-2-line" />
+                    <span>Commission profile</span>
                 </router-link>
                 <span v-if="!target?.workerId && !target?.membershipId" class="text-muted font-size-12">Service provider</span>
             </div>
@@ -118,7 +118,7 @@ const emit = defineEmits(['updated', 'toast', 'error'])
 
 const drawerEl = ref(null)
 const target = ref(null)
-const initialTab = ref('rules')
+const initialTab = ref('earnings')
 const initialDateFrom = ref(null)
 const initialDateTo = ref(null)
 const openCount = ref(0)
@@ -128,7 +128,13 @@ const subtitleText = computed(() => {
     const parts = []
     if (target.value.phone) parts.push(target.value.phone)
     if (target.value.branchName) parts.push(target.value.branchName)
-    return parts.length ? parts.join(' · ') : 'Assigned services & earned commissions'
+    return parts.length ? parts.join(' · ') : 'Earned commissions & agreed services'
+})
+
+const profileRoute = computed(() => {
+    if (target.value?.membershipId) return `/staff/${target.value.membershipId}`
+    if (target.value?.workerId) return `/staff/commissions/${target.value.workerId}`
+    return null
 })
 
 function instance() {
@@ -137,7 +143,7 @@ function instance() {
 
 function open(person, options = {}) {
     target.value = { ...person }
-    initialTab.value = ['rules', 'earnings', 'history'].includes(options.tab) ? options.tab : 'rules'
+    initialTab.value = ['earnings', 'rules', 'history'].includes(options.tab) ? options.tab : 'earnings'
     initialDateFrom.value = options.dateFrom || null
     initialDateTo.value = options.dateTo || null
     openCount.value += 1
@@ -158,5 +164,40 @@ defineExpose({ open, close })
 }
 .ps-drawer-divider {
     border-bottom: 1px solid #edf0f5;
+}
+.ps-drawer-footer-divider {
+    border-top: 1px solid #e6e9ef;
+}
+.ps-footer-btn {
+    border: 1px solid #d1d5db;
+    background-color: #ffffff;
+    color: #334155;
+    font-weight: 600;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 100ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.ps-footer-btn:active {
+    transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+    .ps-footer-btn:hover {
+        background-color: #f8fafc;
+        border-color: #94a3b8;
+        color: #0f172a;
+    }
+}
+@media (pointer: coarse) {
+    .ps-footer-btn {
+        min-height: 44px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ps-footer-btn {
+        transition: none;
+    }
+    .ps-footer-btn:active {
+        transform: none;
+    }
 }
 </style>

@@ -27,35 +27,7 @@
                 </div>
             </div>
 
-            <!-- 3. Agreed Services & Cuts 2-card Showcase -->
-            <div class="mb-4">
-                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                    <SkeletonLoader width="150px" height="15px" custom-radius="4px" />
-                    <SkeletonLoader width="118px" height="13px" custom-radius="4px" />
-                </div>
-                <div class="showcase-panel rounded-3 p-3">
-                    <div class="showcase-grid">
-                        <div v-for="n in 2" :key="`scs-${n}`" class="service-showcase-card">
-                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3">
-                                <div class="d-flex align-items-center gap-3 flex-grow-1" style="min-width: 195px;">
-                                    <SkeletonLoader width="44px" height="44px" custom-radius="10px" class="flex-shrink-0" />
-                                    <div class="flex-grow-1">
-                                        <div class="d-flex align-items-center gap-2 mb-2">
-                                            <SkeletonLoader width="112px" height="14px" custom-radius="4px" />
-                                            <SkeletonLoader width="48px" height="16px" custom-radius="4px" />
-                                        </div>
-                                        <SkeletonLoader width="98px" height="14px" custom-radius="4px" class="mb-2" />
-                                        <SkeletonLoader width="118px" height="10px" custom-radius="4px" />
-                                    </div>
-                                </div>
-                                <SkeletonLoader width="92px" height="28px" custom-radius="999px" class="flex-shrink-0 ms-auto" />
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 4. Commission Activity Dot-Matrix Skeleton -->
+            <!-- 3. Commission Activity Dot-Matrix Skeleton -->
             <div class="mb-4">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                     <SkeletonLoader width="138px" height="15px" custom-radius="4px" />
@@ -64,28 +36,40 @@
                     </div>
                 </div>
                 <div class="activity-panel">
-                    <div class="dot-grid-scroll">
-                        <div class="dot-grid-inner">
-                            <div class="dot-columns">
-                                <div v-for="c in 52" :key="`dc-${c}`" class="dot-col">
-                                    <span
-                                        v-for="r in 7"
-                                        :key="`dr-${r}`"
-                                        class="activity-dot"
-                                        style="background-color: #e6e9ef; cursor: default;"
-                                    ></span>
-                                </div>
+                    <div class="dot-matrix-layout">
+                        <div class="dot-weekdays" aria-hidden="true">
+                            <div v-for="d in WEEKDAY_ROWS" :key="`skwd-${d.row}`" class="dot-weekday-slot">
+                                <SkeletonLoader
+                                    v-if="d.short"
+                                    width="22px"
+                                    height="9px"
+                                    custom-radius="3px"
+                                />
                             </div>
-                            <div class="d-flex justify-content-between align-items-center mt-2">
-                                <SkeletonLoader v-for="m in 12" :key="`ms-${m}`" width="24px" height="10px" custom-radius="4px" />
+                        </div>
+                        <div class="dot-grid-scroll">
+                            <div class="dot-grid-inner">
+                                <div class="dot-columns">
+                                    <div v-for="c in 52" :key="`dc-${c}`" class="dot-col">
+                                        <span
+                                            v-for="r in 7"
+                                            :key="`dr-${r}`"
+                                            class="activity-dot"
+                                            style="background-color: #e6e9ef; cursor: default;"
+                                        ></span>
+                                    </div>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mt-2">
+                                    <SkeletonLoader v-for="m in 12" :key="`ms-${m}`" width="24px" height="10px" custom-radius="4px" />
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- 5. Top Services Horizontal Bar Chart Skeleton -->
-            <div>
+            <!-- 4. Top Services Horizontal Bar Chart Skeleton -->
+            <div class="mb-4">
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                     <SkeletonLoader width="94px" height="15px" custom-radius="4px" />
                     <SkeletonLoader width="176px" height="11px" custom-radius="4px" />
@@ -107,6 +91,15 @@
                         <SkeletonLoader v-for="t in 5" :key="`xsk-${t}`" width="42px" height="10px" custom-radius="4px" />
                     </div>
                 </div>
+            </div>
+
+            <!-- 5. Minimized Rate Card Bar Skeleton -->
+            <div class="showcase-panel rounded-3 px-3 py-2 d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <SkeletonLoader width="142px" height="14px" custom-radius="4px" />
+                    <SkeletonLoader width="76px" height="18px" custom-radius="4px" />
+                </div>
+                <SkeletonLoader width="88px" height="26px" custom-radius="999px" />
             </div>
         </div>
 
@@ -196,93 +189,7 @@
                 </div>
             </div>
 
-            <!-- 3. Showcase: Agreed Services & Cuts (aligned on the same level, centered grid) -->
-            <div class="mb-4">
-                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
-                    <h6 class="fw-semibold text-dark mb-0">Agreed services &amp; cuts</h6>
-                    <button
-                        v-if="canManageRates"
-                        type="button"
-                        class="btn btn-link btn-sm text-decoration-none p-0 fw-medium"
-                        @click="emit('assign-service')"
-                    >
-                        + Assign service / rate
-                    </button>
-                </div>
-
-                <div class="showcase-panel rounded-3 p-3">
-                    <div v-if="!services.length" class="text-center py-3">
-                        <div class="service-thumb service-thumb-lg mx-auto mb-2">
-                            <Icon icon="ri:scissors-2-line" class="fs-4 text-primary" />
-                        </div>
-                        <p class="text-muted font-size-13 mb-3 mx-auto" style="max-width: 380px;">
-                            Using each service's default commission rate. Assign specific services to track agreed payouts here.
-                        </p>
-                        <button
-                            v-if="canManageRates"
-                            type="button"
-                            class="btn btn-white border rounded-pill px-4 fw-medium"
-                            @click="emit('assign-service')"
-                        >
-                            Assign service &amp; rate
-                        </button>
-                    </div>
-
-                    <div
-                        v-else
-                        class="showcase-grid"
-                        :class="{ 'is-single': services.length === 1 }"
-                    >
-                        <div
-                            v-for="s in services"
-                            :key="s.product_id"
-                            class="service-showcase-card"
-                        >
-                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 gap-sm-3">
-                                <div class="d-flex align-items-center gap-3 flex-grow-1" style="min-width: 195px;">
-                                    <div class="service-thumb flex-shrink-0">
-                                        <img
-                                            v-if="s.image_url && !brokenImages[s.product_id]"
-                                            :src="s.image_url"
-                                            :alt="s.name || 'Service'"
-                                            class="w-100 h-100 object-fit-cover"
-                                            @error="markBroken(s.product_id)"
-                                        />
-                                        <Icon v-else icon="ri:scissors-2-line" class="font-size-20 text-primary" />
-                                    </div>
-
-                                    <div class="min-w-0 flex-grow-1">
-                                        <div class="d-flex align-items-center gap-2 flex-wrap">
-                                            <span class="fw-semibold text-dark text-truncate font-size-14">{{ s.name || 'Service' }}</span>
-                                            <span
-                                                class="badge font-size-10 fw-semibold rounded-1 px-2 py-0 flex-shrink-0"
-                                                :style="productTagStyle(s.commission?.source === 'override' ? PRODUCT_TAG_TONES.blue : PRODUCT_TAG_TONES.slate)"
-                                            >
-                                                {{ s.commission?.source === 'override' ? 'Custom' : 'Default' }}
-                                            </span>
-                                        </div>
-                                        <div class="font-size-14 fw-bold text-primary mt-1">{{ formatRuleLabel(s.commission) }}</div>
-                                        <small v-if="s.selling_price != null" class="text-muted d-block mt-1">
-                                            Service price: {{ formatKES(s.selling_price, { decimals: 0 }) }}
-                                        </small>
-                                    </div>
-                                </div>
-
-                                <button
-                                    v-if="canManageRates"
-                                    type="button"
-                                    class="btn btn-sm btn-white border rounded-pill px-3 flex-shrink-0 ms-auto"
-                                    @click="emit('edit-rate', s)"
-                                >
-                                    Change rate
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- 4. Commission Activity Dot Matrix (appropriately sized & centered) -->
+            <!-- 3. Commission Activity Dot Matrix (earned activity before rate card) -->
             <div class="mb-4">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
                     <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -349,45 +256,60 @@
                         </svg>
                     </div>
 
-                    <!-- DAILY OR WEEKLY DOT MATRIX (same daily intensity dots; Weekly selects whole column, Daily selects single dot) -->
-                    <div v-else class="dot-grid-scroll">
-                        <div class="dot-grid-inner">
-                            <div class="dot-columns">
-                                <div
-                                    v-for="(col, wIdx) in weekColumns"
-                                    :key="`wk-${wIdx}`"
-                                    class="dot-col"
-                                    :class="{
-                                        'is-weekly': activityMode === 'weekly',
-                                        'is-col-selected': activityMode === 'weekly' && hoveredColIdx === wIdx,
-                                    }"
-                                    @mouseenter="activityMode === 'weekly' ? onWeekHover($event, col, wIdx) : null"
-                                >
-                                    <span
-                                        v-for="(cell, rIdx) in col.cells"
-                                        :key="`c-${wIdx}-${rIdx}`"
-                                        class="activity-dot"
-                                        :class="{ 'is-daily': activityMode === 'daily' }"
-                                        :style="{ backgroundColor: cell.color }"
-                                        @mouseenter="activityMode === 'daily' ? onDotHover($event, cell) : null"
-                                    ></span>
-                                </div>
+                    <!-- DAILY OR WEEKLY DOT MATRIX (GitHub-style pinned weekday axis + responsive first letters) -->
+                    <div v-else class="dot-matrix-layout">
+                        <div class="dot-weekdays" aria-hidden="true">
+                            <div
+                                v-for="wd in WEEKDAY_ROWS"
+                                :key="`wd-${wd.row}`"
+                                class="dot-weekday-slot"
+                                :title="wd.full || undefined"
+                            >
+                                <template v-if="wd.short">
+                                    <span class="dot-weekday-short">{{ wd.short }}</span>
+                                    <span class="dot-weekday-letter">{{ wd.letter }}</span>
+                                </template>
                             </div>
-                            <div class="dot-months mt-2">
-                                <span
-                                    v-for="lbl in monthLabels"
-                                    :key="`ml-${lbl.colIndex}-${lbl.text}`"
-                                    class="dot-month-label"
-                                    :style="{ left: `${(lbl.colIndex / Math.max(weekColumns.length, 1)) * 100}%` }"
-                                >{{ lbl.text }}</span>
+                        </div>
+                        <div class="dot-grid-scroll">
+                            <div class="dot-grid-inner">
+                                <div class="dot-columns">
+                                    <div
+                                        v-for="(col, wIdx) in weekColumns"
+                                        :key="`wk-${wIdx}`"
+                                        class="dot-col"
+                                        :class="{
+                                            'is-weekly': activityMode === 'weekly',
+                                            'is-col-selected': activityMode === 'weekly' && hoveredColIdx === wIdx,
+                                        }"
+                                        @mouseenter="activityMode === 'weekly' ? onWeekHover($event, col, wIdx) : null"
+                                    >
+                                        <span
+                                            v-for="(cell, rIdx) in col.cells"
+                                            :key="`c-${wIdx}-${rIdx}`"
+                                            class="activity-dot"
+                                            :class="{ 'is-daily': activityMode === 'daily' }"
+                                            :style="{ backgroundColor: cell.color }"
+                                            @mouseenter="activityMode === 'daily' ? onDotHover($event, cell) : null"
+                                        ></span>
+                                    </div>
+                                </div>
+                                <div class="dot-months mt-2">
+                                    <span
+                                        v-for="lbl in monthLabels"
+                                        :key="`ml-${lbl.colIndex}-${lbl.text}`"
+                                        class="dot-month-label"
+                                        :style="{ left: `${(lbl.colIndex / Math.max(weekColumns.length, 1)) * 100}%` }"
+                                    >{{ lbl.text }}</span>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- 5. Distribution by Services (Top 5 & Others Highcharts bar chart) -->
-            <div v-if="distributionItems.length">
+            <!-- 4. Distribution by Services (Top 5 & Others Highcharts bar chart) -->
+            <div v-if="distributionItems.length" class="mb-4">
                 <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
                     <h6 class="fw-semibold text-dark mb-0">Top services</h6>
                     <small class="text-muted">Distribution by service (Top 5 &amp; others)</small>
@@ -397,6 +319,117 @@
                         :items="distributionItems"
                         value-label="Commission earned"
                     />
+                </div>
+            </div>
+
+            <!-- 5. Compact / Minimizable Rate Card (Agreed Services & Cuts) -->
+            <div>
+                <div class="showcase-panel rounded-3 px-3 py-2">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div class="d-flex align-items-center gap-2 flex-wrap min-w-0">
+                            <h6 class="fw-semibold text-dark mb-0 font-size-13">Agreed services &amp; cuts</h6>
+                            <span class="badge bg-white border text-muted font-size-11 fw-medium">
+                                <template v-if="!services.length">Default rates</template>
+                                <template v-else>
+                                    {{ services.length }} {{ services.length === 1 ? 'service' : 'services' }}
+                                    <template v-if="customRateCount"> · {{ customRateCount }} custom</template>
+                                </template>
+                            </span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button
+                                v-if="canManageRates"
+                                type="button"
+                                class="btn btn-link btn-sm text-decoration-none p-0 fw-medium"
+                                @click="emit('assign-service')"
+                            >
+                                + Assign rate
+                            </button>
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-white border rounded-pill px-2 d-inline-flex align-items-center gap-1 rate-toggle-btn"
+                                :aria-expanded="rateCardOpen"
+                                @click="rateCardOpen = !rateCardOpen"
+                            >
+                                <span>{{ rateCardOpen ? 'Minimize' : 'Show rates' }}</span>
+                                <Icon
+                                    icon="ri:arrow-down-s-line"
+                                    class="rate-toggle-chevron"
+                                    :class="{ 'is-open': rateCardOpen }"
+                                />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div v-if="rateCardOpen" class="mt-2 pt-2 border-top" style="border-color: #e2e8f0 !important;">
+                        <div v-if="!services.length" class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-1">
+                            <span class="text-muted font-size-12">
+                                Using each service's default commission rate.
+                            </span>
+                            <button
+                                v-if="canManageRates"
+                                type="button"
+                                class="btn btn-sm btn-white border rounded-pill px-3 fw-medium"
+                                @click="emit('assign-service')"
+                            >
+                                Assign service &amp; rate
+                            </button>
+                        </div>
+
+                        <div
+                            v-else
+                            class="showcase-grid"
+                            :class="{ 'is-single': services.length === 1 }"
+                        >
+                            <div
+                                v-for="s in services"
+                                :key="s.product_id"
+                                class="service-showcase-card is-compact"
+                            >
+                                <div class="d-flex align-items-center justify-content-between gap-2">
+                                    <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+                                        <div class="service-thumb service-thumb-compact flex-shrink-0">
+                                            <img
+                                                v-if="s.image_url && !brokenImages[s.product_id]"
+                                                :src="s.image_url"
+                                                :alt="s.name || 'Service'"
+                                                class="w-100 h-100 object-fit-cover"
+                                                @error="markBroken(s.product_id)"
+                                            />
+                                            <Icon v-else icon="ri:scissors-2-line" class="font-size-16 text-primary" />
+                                        </div>
+
+                                        <div class="min-w-0 flex-grow-1">
+                                            <div class="d-flex align-items-center gap-1 flex-wrap">
+                                                <span class="fw-semibold text-dark text-truncate font-size-13">{{ s.name || 'Service' }}</span>
+                                                <span
+                                                    class="badge font-size-10 fw-semibold rounded-1 px-1 py-0 flex-shrink-0"
+                                                    :style="productTagStyle(s.commission?.source === 'override' ? PRODUCT_TAG_TONES.blue : PRODUCT_TAG_TONES.slate)"
+                                                >
+                                                    {{ s.commission?.source === 'override' ? 'Custom' : 'Default' }}
+                                                </span>
+                                            </div>
+                                            <div class="d-flex align-items-baseline gap-2 flex-wrap font-size-12">
+                                                <span class="fw-bold text-primary">{{ formatRuleLabel(s.commission) }}</span>
+                                                <small v-if="s.selling_price != null" class="text-muted">
+                                                    · Price {{ formatKES(s.selling_price, { decimals: 0 }) }}
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <button
+                                        v-if="canManageRates"
+                                        type="button"
+                                        class="btn btn-sm btn-white border rounded-pill px-2 flex-shrink-0"
+                                        @click="emit('edit-rate', s)"
+                                    >
+                                        Edit
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </template>
@@ -441,7 +474,12 @@ const hoveredNote = ref('')
 const activityPanelRef = ref(null)
 const hoveredColIdx = ref(null)
 const hoverPopover = ref(null)
+const rateCardOpen = ref(false)
 const brokenImages = reactive({})
+
+const customRateCount = computed(() =>
+    (props.services || []).filter((s) => s.commission?.source === 'override').length,
+)
 
 function clearHover() {
     hoveredNote.value = ''
@@ -718,13 +756,25 @@ const weekColumns = computed(() => {
     })
 })
 
+const WEEKDAY_ROWS = [
+    { row: 0, short: '', letter: '', full: 'Sunday' },
+    { row: 1, short: 'Mon', letter: 'M', full: 'Monday' },
+    { row: 2, short: '', letter: '', full: 'Tuesday' },
+    { row: 3, short: 'Wed', letter: 'W', full: 'Wednesday' },
+    { row: 4, short: '', letter: '', full: 'Thursday' },
+    { row: 5, short: 'Fri', letter: 'F', full: 'Friday' },
+    { row: 6, short: '', letter: '', full: 'Saturday' },
+]
+
 const monthLabels = computed(() => {
     const out = []
     let lastMonth = ''
+    const total = weekScaffold.value.weeks.length
     weekScaffold.value.weeks.forEach((wk, idx) => {
         const m = format(wk.weekStart, 'MMM')
         if (m !== lastMonth) {
-            if (!out.length || idx - out[out.length - 1].colIndex >= 3) {
+            // Skip trailing partial month too close to the right edge so text never clips
+            if ((!out.length || idx - out[out.length - 1].colIndex >= 3) && total - idx >= 3) {
                 out.push({ colIndex: idx, text: m })
             }
             lastMonth = m
@@ -853,6 +903,11 @@ const distributionItems = computed(() => {
     padding: 12px 14px;
 }
 
+.service-showcase-card.is-compact {
+    border-radius: 8px;
+    padding: 8px 10px;
+}
+
 .service-thumb {
     width: 44px;
     height: 44px;
@@ -863,6 +918,20 @@ const distributionItems = computed(() => {
     align-items: center;
     justify-content: center;
     overflow: hidden;
+}
+
+.service-thumb-compact {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+}
+
+.rate-toggle-chevron {
+    transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.rate-toggle-chevron.is-open {
+    transform: rotate(180deg);
 }
 
 .service-thumb-lg {
@@ -905,20 +974,55 @@ const distributionItems = computed(() => {
     font-weight: 700;
 }
 
+.dot-matrix-layout {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    container-type: inline-size;
+}
+
+.dot-weekdays {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 2px 0;
+    width: 28px;
+    flex-shrink: 0;
+    user-select: none;
+}
+
+.dot-weekday-slot {
+    height: 8px;
+    line-height: 8px;
+    display: flex;
+    align-items: center;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: #64748b;
+}
+
+.dot-weekday-letter {
+    display: none;
+}
+
 .dot-grid-scroll {
+    flex: 1 1 auto;
+    min-width: 0;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x;
     padding-bottom: 2px;
 }
 
 .dot-grid-inner {
     width: 100%;
-    min-width: 560px;
+    min-width: 520px;
 }
 
 .dot-columns {
     display: grid;
     grid-template-columns: repeat(52, minmax(8px, 1fr));
-    gap: 3px;
+    gap: 2px;
 }
 
 .dot-col {
@@ -926,7 +1030,7 @@ const distributionItems = computed(() => {
     flex-direction: column;
     gap: 3px;
     align-items: center;
-    padding: 2px 1px;
+    padding: 2px 0;
     border-radius: 999px;
     transition: background-color 0.12s ease, box-shadow 0.12s ease;
 }
@@ -945,11 +1049,37 @@ const distributionItems = computed(() => {
 }
 
 .activity-dot {
-    width: 9px;
-    height: 9px;
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
     display: block;
     transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+@container (max-width: 540px) {
+    .dot-weekdays {
+        width: 12px;
+    }
+    .dot-weekday-short {
+        display: none;
+    }
+    .dot-weekday-letter {
+        display: inline;
+        font-size: 10px;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .dot-weekdays {
+        width: 12px;
+    }
+    .dot-weekday-short {
+        display: none;
+    }
+    .dot-weekday-letter {
+        display: inline;
+        font-size: 10px;
+    }
 }
 
 .activity-dot.is-daily {

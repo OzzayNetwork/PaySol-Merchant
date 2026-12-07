@@ -7518,12 +7518,20 @@ body[data-sidebar-size="sm"] .sidebar-business-dropdown-menu {
   gap: 6px;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease, transform 0.1s cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.ps-segmented-btn:hover:not(.is-active) {
-  color: #0f172a;
-  background-color: rgba(255, 255, 255, 0.7);
+.ps-segmented-btn:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ps-segmented-btn:hover:not(.is-active) {
+    color: #0f172a;
+    background-color: rgba(255, 255, 255, 0.7);
+  }
 }
 
 .ps-segmented-btn.is-active {
@@ -7538,9 +7546,19 @@ body[data-sidebar-size="sm"] .sidebar-business-dropdown-menu {
   box-shadow: 0 0 0 2px rgba(33, 100, 243, 0.25);
 }
 
+@media (pointer: coarse) {
+  .ps-segmented {
+    min-height: 44px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ps-segmented-btn {
     transition: none;
+  }
+
+  .ps-segmented-btn:active {
+    transform: none;
   }
 }
 

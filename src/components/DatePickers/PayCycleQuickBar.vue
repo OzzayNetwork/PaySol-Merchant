@@ -1,5 +1,5 @@
 <template>
-    <div class="d-inline-flex flex-wrap align-items-stretch gap-2 staff-dash-toolbar">
+    <div class="d-inline-flex flex-wrap align-items-stretch gap-2 staff-dash-toolbar mw-100">
         <div class="ps-segmented" role="group" aria-label="Quick commission cycle switcher">
             <button
                 type="button"

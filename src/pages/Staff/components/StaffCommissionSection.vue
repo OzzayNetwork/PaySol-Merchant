@@ -14,9 +14,9 @@
             <div class="card-body py-4 px-3 px-md-4">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
                     <div v-if="!showHero">
-                        <h5 class="fw-semibold text-black mb-1">Services &amp; commissions</h5>
+                        <h5 class="fw-semibold text-black mb-1">Earned commissions &amp; activity</h5>
                         <p class="text-muted font-size-13 mb-0">
-                            Agreed service rates, activity trends, and earnings distribution.
+                            Earnings trends, completed jobs heatmap, and agreed service rates.
                         </p>
                     </div>
                     <div class="d-flex flex-wrap align-items-center gap-2 ms-auto staff-dash-toolbar">
@@ -28,11 +28,20 @@
                         <button
                             v-if="dateFrom || dateTo"
                             type="button"
-                            class="btn btn-white border text-nowrap"
+                            class="btn btn-outline-soft-secondary text-nowrap"
                             title="Show full 365-day activity"
                             @click="resetDateRange"
                         >
                             All 365d
+                        </button>
+                        <button
+                            v-if="!showHero"
+                            type="button"
+                            class="btn btn-outline-soft-secondary d-inline-flex align-items-center gap-1 text-nowrap"
+                            @click="emit('view-logs')"
+                        >
+                            <Icon icon="ri:history-line" />
+                            <span>View full logs</span>
                         </button>
                         <button
                             v-if="!showHero && canManageRates"
@@ -102,7 +111,7 @@ const props = defineProps({
     showHero: { type: Boolean, default: true },
 })
 
-const emit = defineEmits(['loaded', 'toast', 'error'])
+const emit = defineEmits(['loaded', 'toast', 'error', 'view-logs'])
 
 const authStore = useAuthStore()
 const canManageRates = computed(() => authStore.hasRole(['owner', 'manager']))

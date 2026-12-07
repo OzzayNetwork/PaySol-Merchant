@@ -2,25 +2,47 @@
     <div class="commission-history-feed">
         <div
             class="d-flex flex-wrap align-items-center justify-content-between gap-2"
-            :class="variant === 'table' ? 'card-body border-bottom py-3' : 'mb-3'"
+            :class="isCardHeader ? 'card-body border-bottom py-3' : 'mb-3'"
         >
             <div>
                 <h6 class="fw-semibold text-dark mb-0">Commission rate history</h6>
                 <small class="text-muted">
-                    Audit log of agreed rate assignments, overrides, reverts to service default, and default updates.
+                    Timeline of rate agreements, custom overrides, resets to service default, and business rate updates.
                 </small>
             </div>
-            <button type="button" class="btn btn-white border d-inline-flex align-items-center gap-1" :disabled="loading" @click="load(1)">
-                <Icon icon="ri:refresh-line" />
-                <span>Refresh</span>
-            </button>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <div class="ps-segmented" role="group" aria-label="History view">
+                    <button
+                        type="button"
+                        class="ps-segmented-btn"
+                        :class="{ 'is-active': displayMode === 'timeline' }"
+                        @click="displayMode = 'timeline'"
+                    >
+                        <Icon icon="ri:git-commit-line" />
+                        <span>Timeline</span>
+                    </button>
+                    <button
+                        type="button"
+                        class="ps-segmented-btn"
+                        :class="{ 'is-active': displayMode === 'table' }"
+                        @click="displayMode = 'table'"
+                    >
+                        <Icon icon="ri:table-line" />
+                        <span>Table</span>
+                    </button>
+                </div>
+                <button type="button" class="btn btn-outline-soft-secondary d-inline-flex align-items-center gap-1" :disabled="loading" @click="load(1)">
+                    <Icon icon="ri:refresh-line" />
+                    <span>Refresh</span>
+                </button>
+            </div>
         </div>
 
         <!-- Table Search & Filters Bar (between header and table/timeline) -->
         <div
             v-if="items.length"
             class="d-flex flex-wrap align-items-stretch gap-2 staff-dash-toolbar"
-            :class="variant === 'table' ? 'px-3 px-md-4 py-3 border-bottom bg-white' : 'mb-3'"
+            :class="isCardHeader ? 'px-3 px-md-4 py-3 border-bottom bg-white' : 'mb-3'"
         >
             <div class="search-box mb-0 me-0 flex-grow-1" style="min-width: 210px;">
                 <div class="position-relative">
@@ -122,7 +144,7 @@
             </button>
         </div>
 
-        <div v-if="loading && !items.length && variant === 'table'" class="table-responsive">
+        <div v-if="loading && !items.length && displayMode === 'table'" class="table-responsive">
             <table class="table verticle-middle mb-0 simple-log-table">
                 <thead class="table-light text-nowrap">
                     <tr>
@@ -167,13 +189,13 @@
 
         <div v-else-if="error" class="text-center py-4">
             <p class="text-danger mb-2">{{ error }}</p>
-            <button type="button" class="btn btn-sm btn-white border" @click="load(1)">Retry</button>
+            <button type="button" class="btn btn-sm btn-outline-soft-secondary" @click="load(1)">Retry</button>
         </div>
 
         <div
             v-else-if="!items.length"
             class="text-center text-muted"
-            :class="variant === 'table' ? 'card-body p-5' : 'border rounded-2 p-4'"
+            :class="isCardHeader ? 'card-body p-5' : 'border rounded-2 p-4'"
         >
             <Icon icon="ri:history-line" class="fs-1 opacity-25 d-block mx-auto mb-2" />
             <div class="fw-semibold text-dark mb-1">No commission rate changes recorded yet</div>
@@ -183,15 +205,15 @@
         <div
             v-else-if="!filteredItems.length"
             class="text-center text-muted"
-            :class="variant === 'table' ? 'card-body p-5' : 'border rounded-2 p-4'"
+            :class="isCardHeader ? 'card-body p-5' : 'border rounded-2 p-4'"
         >
             <Icon icon="ri:search-line" class="fs-1 opacity-25 d-block mx-auto mb-2" />
             <div class="fw-semibold text-dark mb-1">No matching rate changes</div>
             <p class="small mb-3">Adjust your search or filters to inspect other rate updates.</p>
-            <button type="button" class="btn btn-sm btn-white border" @click="clearTableFilters">Clear filters</button>
+            <button type="button" class="btn btn-sm btn-outline-soft-secondary" @click="clearTableFilters">Clear filters</button>
         </div>
 
-        <template v-else-if="variant === 'table'">
+        <template v-else-if="displayMode === 'table'">
             <div class="table-responsive">
                 <table class="table table-hover verticle-middle mb-0 simple-log-table">
                     <thead class="table-light text-nowrap">
@@ -265,59 +287,17 @@
         </template>
 
         <template v-else>
-            <div class="border rounded-2 divide-y bg-white">
-                <div v-for="(c, idx) in filteredItems" :key="c.id" class="p-3" :class="{ 'border-top': idx > 0 }">
-                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
-                        <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <span
-                                class="badge font-size-11 fw-semibold d-inline-flex align-items-center gap-1 px-2 py-1 rounded-1"
-                                :style="productTagStyle(actionMeta(c.action).tone)"
-                            >
-                                <Icon :icon="actionMeta(c.action).icon" class="font-size-12" />
-                                <span>{{ c.action_label || actionMeta(c.action).label }}</span>
-                            </span>
-                            <span class="fw-semibold text-dark">{{ c.product_name }}</span>
-                            <span v-if="!workerId && c.worker_name" class="text-muted font-size-12">· {{ c.worker_name }}</span>
-                        </div>
-                        <small class="text-muted">{{ c.created_at ? formatDateTime(c.created_at) : '—' }}</small>
-                    </div>
-
-                    <div class="font-size-13 text-dark d-flex flex-wrap align-items-center gap-2 mt-1">
-                        <template v-if="c.action === 'rate_updated'">
-                            <span class="text-muted text-decoration-line-through">{{ ruleLabel(c.old_rule) }}</span>
-                            <Icon icon="ri:arrow-right-line" class="text-muted" />
-                            <span class="fw-semibold text-primary">{{ ruleLabel(c.new_rule) }}</span>
-                        </template>
-                        <template v-else-if="c.action === 'assigned'">
-                            <span>Starting rate:</span>
-                            <span class="fw-semibold text-dark">{{ c.new_rule ? ruleLabel(c.new_rule) : 'Service default' }}</span>
-                        </template>
-                        <template v-else-if="c.action === 'override_removed'">
-                            <span class="text-muted text-decoration-line-through">{{ ruleLabel(c.old_rule) }}</span>
-                            <Icon icon="ri:arrow-right-line" class="text-muted" />
-                            <span class="fw-semibold text-dark">Service default</span>
-                        </template>
-                        <template v-else-if="c.action === 'default_updated'">
-                            <span v-if="c.old_rule" class="text-muted text-decoration-line-through">{{ ruleLabel(c.old_rule) }}</span>
-                            <Icon v-if="c.old_rule" icon="ri:arrow-right-line" class="text-muted" />
-                            <span class="fw-semibold text-dark">{{ c.new_rule ? ruleLabel(c.new_rule) : 'Cleared default' }}</span>
-                        </template>
-                        <template v-else-if="c.action === 'unassigned'">
-                            <span class="text-muted">Removed assignment<template v-if="c.old_rule"> (was {{ ruleLabel(c.old_rule) }})</template></span>
-                        </template>
-                    </div>
-
-                    <div v-if="c.note || c.changed_by" class="font-size-12 text-muted mt-1 d-flex flex-wrap gap-2">
-                        <span v-if="c.changed_by"><Icon icon="ri:user-line" class="me-1" />{{ c.changed_by.name }}</span>
-                        <span v-if="c.note">· “{{ c.note }}”</span>
-                    </div>
-                </div>
-            </div>
-
-            <div v-if="page < lastPage" class="text-center mt-3">
-                <button type="button" class="btn btn-sm btn-white border" :disabled="loading" @click="load(page + 1)">
-                    Load older changes
-                </button>
+            <div :class="isCardHeader ? 'card-body p-3 p-md-4' : 'border rounded-2 p-3 p-md-4 bg-white'">
+                <ActivityTimeline
+                    :logs="timelineLogs"
+                    :newest-first="true"
+                    :capitalize="false"
+                    :initial-limit="10"
+                    :page-step="10"
+                    :has-remote-more="page < lastPage"
+                    :loading-more="loading"
+                    @load-more="load(page + 1)"
+                />
             </div>
         </template>
     </div>
@@ -331,7 +311,8 @@ import { ref, computed, watch } from 'vue'
 import { Icon } from '@iconify/vue'
 import CommissionsAPI from '@/api/commissions'
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue'
-import { formatDateTime } from '@/utils/dates'
+import ActivityTimeline from '@/components/historyLogs/ActivityTimeline.vue'
+import { formatDateTime, formatDate, formatTime } from '@/utils/dates'
 import { productTagStyle } from '@/pages/Products/helpers/productMeta'
 import { formatRuleLabel, HISTORY_ACTION_META } from '../helpers/commissionMeta'
 
@@ -339,7 +320,11 @@ const props = defineProps({
     workerId: { type: String, default: '' },
     productId: { type: String, default: '' },
     variant: { type: String, default: 'timeline' },
+    cardShell: { type: Boolean, default: false },
 })
+
+const displayMode = ref(props.variant === 'table' ? 'table' : 'timeline')
+const isCardHeader = computed(() => props.cardShell || props.variant === 'table')
 
 const items = ref([])
 const loading = ref(false)
@@ -382,6 +367,48 @@ const filteredItems = computed(() => {
 
 const actionMeta = (action) => HISTORY_ACTION_META[action] || HISTORY_ACTION_META.rate_updated
 const ruleLabel = (rule) => formatRuleLabel(rule)
+
+const timelineLogs = computed(() =>
+    filteredItems.value.map((c) => {
+        const actor = c.changed_by?.name || 'Manager'
+        const product = c.product_name || 'service'
+        const oldTxt = c.old_rule ? ruleLabel(c.old_rule) : 'service default'
+        const newTxt = c.new_rule ? ruleLabel(c.new_rule) : 'service default'
+        const noteSuffix = c.note ? ` — "${c.note}"` : ''
+
+        let message = `${actor} updated ${product} from ${oldTxt} to ${newTxt}${noteSuffix}`
+        let fields = [product, oldTxt, newTxt]
+
+        if (c.action === 'assigned') {
+            message = `${actor} assigned ${product} starting at ${newTxt}${noteSuffix}`
+            fields = [product, newTxt]
+        } else if (c.action === 'override_removed') {
+            message = `${actor} reset ${product} back to service default (was ${oldTxt})${noteSuffix}`
+            fields = [product, 'service default', oldTxt]
+        } else if (c.action === 'default_updated') {
+            message = c.old_rule
+                ? `${actor} updated ${product} default rate from ${oldTxt} to ${newTxt}${noteSuffix}`
+                : `${actor} set ${product} default rate to ${newTxt}${noteSuffix}`
+            fields = c.old_rule ? [product, oldTxt, newTxt] : [product, newTxt]
+        } else if (c.action === 'unassigned') {
+            message = `${actor} removed ${product} assignment (was ${oldTxt})${noteSuffix}`
+            fields = [product, oldTxt]
+        }
+
+        const userParts = [c.changed_by?.name || 'System']
+        if (!props.workerId && c.worker_name) userParts.push(c.worker_name)
+
+        return {
+            id: c.id,
+            type: c.action,
+            message,
+            fields: [...new Set(fields.filter(Boolean))],
+            date: c.created_at ? formatDate(c.created_at) : '—',
+            time: c.created_at ? formatTime(c.created_at) : '',
+            user: userParts.join(' · '),
+        }
+    }),
+)
 
 async function load(nextPage = 1) {
     loading.value = true

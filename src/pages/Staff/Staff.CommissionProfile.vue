@@ -15,14 +15,14 @@
                 </div>
 
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <router-link to="/staff?tab=commissions" class="btn btn-white border d-inline-flex align-items-center gap-1">
+                    <router-link to="/staff?tab=commissions" class="btn btn-outline-soft-secondary d-inline-flex align-items-center gap-1">
                         <Icon icon="ri:arrow-left-line" />
                         <span>All agreed rates</span>
                     </router-link>
                     <router-link
                         v-if="linkedMembershipId"
                         :to="`/staff/${linkedMembershipId}`"
-                        class="btn btn-white border d-inline-flex align-items-center gap-1"
+                        class="btn btn-outline-soft-secondary d-inline-flex align-items-center gap-1"
                     >
                         <Icon icon="ri:shield-user-line" />
                         <span>Full staff account</span>
@@ -100,6 +100,7 @@
                 :worker-id="workerId"
                 :show-hero="false"
                 @loaded="onCommissionLoaded"
+                @view-logs="onSelectSection('activity')"
                 @toast="({ title, message }) => showToast('success', title, message)"
                 @error="({ title, message }) => showToast('error', title, message)"
             />
@@ -115,36 +116,29 @@
             <div v-else-if="activeSection === 'commission-history'" class="card flat-card mb-0">
                 <CommissionHistoryFeed
                     :worker-id="workerId"
-                    variant="table"
+                    variant="timeline"
+                    card-shell
                 />
             </div>
 
-            <!-- 4. LOGS & ACTIVITY (for providers without a POS login yet) -->
+            <!-- 4. FULL LOGS & ACTIVITY (human-readable timeline for providers without POS login) -->
             <div v-else-if="activeSection === 'activity' && worker" class="d-flex flex-column gap-3">
-                <div class="card flat-card mb-0">
-                    <div class="card-body p-3 p-md-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
-                        <div>
-                            <h5 class="fw-semibold text-black mb-1">Logs &amp; activity</h5>
-                            <p class="text-muted font-size-13 mb-0">
-                                {{ worker.name }} is a service provider without a POS login yet, so sign-in and register logs aren't tracked. Commission rate changes are logged below.
-                            </p>
-                        </div>
-                        <router-link
-                            v-if="canManageRates"
-                            :to="{ path: '/staff/add', query: { name: worker.name, phone: worker.phone, job_title: worker.job_title } }"
-                            class="btn btn-sm btn-primary text-nowrap"
-                        >
-                            <Icon icon="ri:user-add-line" class="me-1" /> Grant POS login
-                        </router-link>
-                    </div>
+                <div v-if="canManageRates" class="border rounded-2 bg-white px-3 px-md-4 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                    <small class="text-muted">
+                        Sign-in and register logs start once {{ worker.name }} gets a Counter POS login.
+                    </small>
+                    <router-link
+                        :to="{ path: '/staff/add', query: { name: worker.name, phone: worker.phone, job_title: worker.job_title } }"
+                        class="btn btn-sm btn-outline-soft-secondary text-nowrap"
+                    >
+                        <Icon icon="ri:user-add-line" class="me-1" /> Grant POS login
+                    </router-link>
                 </div>
 
-                <div class="card flat-card mb-0">
-                    <CommissionHistoryFeed
-                        :worker-id="workerId"
-                        variant="table"
-                    />
-                </div>
+                <ProviderFullLogsPanel
+                    :worker-id="workerId"
+                    :worker-name="worker.name || ''"
+                />
             </div>
 
             <!-- 5. SHIFTS / SALES (for providers without a POS login yet) -->
@@ -275,6 +269,7 @@ import StaffPersonalInfoSection from './components/StaffPersonalInfoSection.vue'
 import StaffCommissionSection from './components/StaffCommissionSection.vue'
 import StaffCommissionLedger from './components/StaffCommissionLedger.vue'
 import CommissionHistoryFeed from './components/CommissionHistoryFeed.vue'
+import ProviderFullLogsPanel from './components/ProviderFullLogsPanel.vue'
 import StaffHomeDashboard from './components/StaffHomeDashboard.vue'
 
 // Utils

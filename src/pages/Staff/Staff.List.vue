@@ -1585,7 +1585,7 @@
 // with filters (type, role, status) and confirmed deactivation for both.
 // ---------------------------------------------------------------
 import { Icon } from '@iconify/vue'
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 
 // API
@@ -2200,7 +2200,7 @@ function openRosterSection(r, section) {
     }
 }
 
-function openWorkerDrawer(w, tabName = 'rules') {
+function openWorkerDrawer(w, tabName = 'earnings') {
     if (!w) return
     const linkedMembership = w.user_id ? membershipByUserId.value[w.user_id] : null
     servicesDrawer.value?.open({
@@ -2216,7 +2216,7 @@ function openWorkerDrawer(w, tabName = 'rules') {
     }, { tab: tabName })
 }
 
-function openStaffDrawer(p, tabName = 'rules') {
+function openStaffDrawer(p, tabName = 'earnings') {
     if (!p) return
     const linked = p.user_id ? workerByUserId.value[p.user_id] : null
     servicesDrawer.value?.open({
@@ -2545,7 +2545,7 @@ function onStaffMenuAction(p, key) {
     else if (key === 'commission-profile') {
         const linked = p?.user_id ? workerByUserId.value[p.user_id] : null
         if (linked?.id) router.push(`/staff/commissions/${workerRef(linked)}`)
-    } else if (key === 'services') openStaffDrawer(p, 'rules')
+    } else if (key === 'services') openStaffDrawer(p, 'earnings')
     else if (key === 'access') router.push({ path: `/staff/${staffRef(p)}`, query: { tab: 'access' } })
     else if (key === 'enable-provider') enableAsProvider(p)
     else if (key === 'deactivate-worker' || key === 'reactivate-worker') {
@@ -2843,6 +2843,20 @@ async function getWorkers() {
 }
 
 // ---- Lifecycle ----
+watch(
+    () => route.query.tab,
+    (nextQueryTab) => {
+        const next = String(nextQueryTab || 'all')
+        if (next === 'commissions' && !canManageCommissions.value) {
+            tab.value = 'all'
+            return
+        }
+        if (VALID_TABS.includes(next) && tab.value !== next) {
+            tab.value = next
+        }
+    },
+)
+
 onMounted(() => {
     if (VALID_TABS.includes(String(route.query.tab || ''))) {
         tab.value = String(route.query.tab)

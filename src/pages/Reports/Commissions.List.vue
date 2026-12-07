@@ -71,7 +71,7 @@
                     <div class="d-flex align-items-center">
                         <div class="flex-grow-1 min-w-0">
                             <p class="text-muted fw-medium mb-1 text-truncate font-size-13">Total commission owed</p>
-                            <template v-if="loading && !rows.length">
+                            <template v-if="loading">
                                 <SkeletonLoader type="text" width="75%" height="22px" class="my-1" />
                                 <SkeletonLoader type="text" width="55%" height="11px" />
                             </template>
@@ -102,7 +102,7 @@
                     <div class="d-flex align-items-center">
                         <div class="flex-grow-1 min-w-0">
                             <p class="text-muted fw-medium mb-1 text-truncate font-size-13">Service sales value</p>
-                            <template v-if="loading && !rows.length">
+                            <template v-if="loading">
                                 <SkeletonLoader type="text" width="75%" height="22px" class="my-1" />
                                 <SkeletonLoader type="text" width="55%" height="11px" />
                             </template>
@@ -133,7 +133,7 @@
                     <div class="d-flex align-items-center">
                         <div class="flex-grow-1 min-w-0">
                             <p class="text-muted fw-medium mb-1 text-truncate font-size-13">Services completed</p>
-                            <template v-if="loading && !rows.length">
+                            <template v-if="loading">
                                 <SkeletonLoader type="text" width="50%" height="22px" class="my-1" />
                                 <SkeletonLoader type="text" width="60%" height="11px" />
                             </template>
@@ -168,7 +168,7 @@
                     <div class="d-flex align-items-center">
                         <div class="flex-grow-1 min-w-0">
                             <p class="text-muted fw-medium mb-1 text-truncate font-size-13">Top earner</p>
-                            <template v-if="loading && !rows.length">
+                            <template v-if="loading">
                                 <SkeletonLoader type="text" width="75%" height="22px" class="my-1" />
                                 <SkeletonLoader type="text" width="60%" height="11px" />
                             </template>
@@ -208,7 +208,7 @@
 
     <!-- Clickable KPI strip + Meta-style smooth trend line graph (when Chart toggle is active) -->
     <div v-else class="mb-3">
-        <div v-if="loading && !rows.length && !dailyRows.length" class="metric-pill-card">
+        <div v-if="loading" class="metric-pill-card">
             <div class="metric-pill-strip">
                 <div v-for="n in 5" :key="`cmp-${n}`" class="metric-pill-item d-flex flex-column align-items-center">
                     <SkeletonLoader width="20px" height="20px" custom-radius="6px" class="mb-2" />
@@ -480,7 +480,7 @@
                 <!-- Totals & include_zero row -->
                 <div class="card-body py-2 border-bottom d-flex flex-wrap align-items-center justify-content-between gap-2 font-size-13">
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div v-if="loading && !rows.length">
+                        <div v-if="loading">
                             <SkeletonLoader type="text" :lines="1" height="10px" width="160px" />
                         </div>
                         <span v-else-if="reportViewMode === 'table'" class="text-muted">
@@ -583,7 +583,7 @@
                                         <th class="text-end">Actions</th>
                                     </tr>
                                 </thead>
-                                <tbody v-if="loading && !rows.length">
+                                <tbody v-if="loading">
                                     <tr v-for="n in 5" :key="`csk-${n}`">
                                         <td v-for="c in 7" :key="c"><SkeletonLoader type="text" :lines="1" height="12px" width="90px" /></td>
                                     </tr>
@@ -659,15 +659,16 @@
 
                         <!-- Mobile cards -->
                         <div class="d-md-none">
-                            <template v-if="loading && !rows.length">
+                            <template v-if="loading">
                                 <div v-for="n in 4" :key="`cmk-${n}`" class="p-3 border-bottom"><SkeletonLoader type="text" :lines="2" height="12px" /></div>
                             </template>
-                            <div
-                                v-for="r in sortedRows"
-                                :key="`cm-${r.worker_id}`"
-                                class="staff-card"
-                                @click="openBreakdown(r, 'earnings')"
-                            >
+                            <template v-else>
+                                <div
+                                    v-for="r in sortedRows"
+                                    :key="`cm-${r.worker_id}`"
+                                    class="staff-card"
+                                    @click="openBreakdown(r, 'earnings')"
+                                >
                                 <div class="avatar-sm flex-shrink-0">
                                     <img
                                         v-if="r.profile_photo_url"
@@ -693,7 +694,8 @@
                                     :label="`Actions for ${r.worker_name}`"
                                     @select="onRowAction(r, $event)"
                                 />
-                            </div>
+                                </div>
+                            </template>
                         </div>
                     </template>
                 </div>
@@ -1035,11 +1037,14 @@ function buildParams(extra = {}) {
     return params
 }
 
+let loadSeq = 0
 async function loadReport() {
+    const seq = ++loadSeq
     loading.value = true
     loadError.value = ''
     try {
         const { data } = await CommissionsAPI.list(buildParams({ include_daily: 1 }))
+        if (seq !== loadSeq) return
         rows.value = data.data || []
         summary.value = data.summary || {
             workers_count: 0,
@@ -1052,10 +1057,11 @@ async function loadReport() {
         dailyRows.value = data.meta?.daily || []
         jobTitles.value = data.meta?.job_titles || []
     } catch (err) {
+        if (seq !== loadSeq) return
         console.error('Error fetching commissions report:', err)
         loadError.value = err.response?.data?.message || 'Please check your connection and try again.'
     } finally {
-        loading.value = false
+        if (seq === loadSeq) loading.value = false
     }
 }
 
@@ -1158,6 +1164,8 @@ function onSearchInput() {
 let dateTimer = null
 watch([dateFrom, dateTo], () => {
     clearTimeout(dateTimer)
+    loading.value = true
+    loadError.value = ''
     dateTimer = setTimeout(loadReport, 60)
 })
 
