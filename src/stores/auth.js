@@ -10,6 +10,7 @@
 import { defineStore } from "pinia";
 import { setAuthToken, setActiveBranchHeader } from "@/api/index";
 import { DEFAULT_SCHEDULE, normalizeSchedule, resolveWeekStartsOn } from "@/utils/payCycles";
+import { applyTenantLocale } from "@/utils/dates";
 
 // Storage keys (separate from the admin console's, which uses authToken/authUser)
 const TOKEN_KEY = "psBizToken";
@@ -96,6 +97,7 @@ export const useAuthStore = defineStore("auth", {
     applyMe(me) {
       if (me.user) this.user = { ...this.user, ...me.user };
       if (me.tenant) this.tenant = { ...this.tenant, ...me.tenant };
+      if (this.tenant?.locale) applyTenantLocale(this.tenant.locale);
       if (me.membership) this.membership = { ...me.membership };
       this.otherBusinesses = me.other_businesses ?? [];
 
@@ -209,6 +211,7 @@ export const useAuthStore = defineStore("auth", {
         this.accessibleBranches = Array.isArray(s.accessibleBranches) ? s.accessibleBranches : [];
         this.activeBranchId = s.activeBranchId ? Number(s.activeBranchId) : null;
         setActiveBranchHeader(this.activeBranchId);
+        if (this.tenant?.locale) applyTenantLocale(this.tenant.locale);
       } catch {
         // A damaged session copy: keep the token, /auth/me fills the rest
       }

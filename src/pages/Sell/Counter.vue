@@ -871,25 +871,11 @@
                       ]"
                     >
                       <div>
-                        <div
-                          style="height: 160px;"
-                          class="img-cont d-flex align-items-center justify-content-center overflow-hidden rounded w-100 bg-white"
-                        >
-                          <img
-                            v-if="product.image_url"
-                            class="img h-auto"
-                            style="width: 100%; max-height: 150px; object-fit: contain;"
-                            :src="product.image_url"
-                            :alt="product.name"
-                          />
-                          <img
-                            v-else
-                            class="img h-auto"
-                            style="width: 100%; max-height: 120px; object-fit: contain; opacity: 0.6;"
-                            :src="emptyImage"
-                            :alt="product.name"
-                          />
-                        </div>
+                        <ProductThumbnail
+                          :product="product"
+                          size="lg"
+                          class="img-cont"
+                        />
                       </div>
 
                       <div class="pt-4">
@@ -946,10 +932,7 @@
                     <tbody>
                       <tr v-for="product in filteredProducts" :key="product.id">
                         <td>
-                          <div class="rounded bg-light d-flex align-items-center justify-content-center overflow-hidden" style="width: 36px; height: 36px;">
-                            <img v-if="product.image_url" :src="product.image_url" style="max-height: 32px; object-fit: contain;" />
-                            <img v-else :src="emptyImage" style="max-height: 32px; object-fit: contain;" />
-                          </div>
+                          <ProductThumbnail :product="product" size="xs" />
                         </td>
                         <td>
                           <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -1154,13 +1137,11 @@
                     >
                       <th class="verticle-align-middle pl-0 d-none" style="width: 10px;">{{ index + 1 }}.</th>
                       <th class="verticle-align-middle d-flex gap-2 align-items-center pl-0">
-                        <div class="product-img bg-light d-flex align-items-center justify-content-center">
-                          <img
-                            :src="cartItem.product.image_url || emptyImage"
-                            class="img-fluid product-image"
-                            alt="Product Icon"
-                          />
-                        </div>
+                        <ProductThumbnail
+                          :product="cartItem.product"
+                          size="md"
+                          class="product-img"
+                        />
                         <div>
                           <div class="d-flex align-items-center gap-1">
                             <p class="m-0 fw-bold text-black">{{ cartItem.product.name }}</p>
@@ -1831,12 +1812,12 @@ import { PRODUCT_TAG_TONES, productTagStyle } from '@/pages/Products/helpers/pro
 import TabDetailsModal from './components/TabDetailsModal.vue';
 import SplitTabModal from './components/SplitTabModal.vue';
 import HeaderAlertBanner from '@/components/HeaderAlertBanner.vue';
+import ProductThumbnail from '@/components/Products/ProductThumbnail.vue';
 import SkeletonLoader from '@/components/Loaders/SkeletonLoader.vue';
 import ImageToast from '@/components/ImageToast.vue';
 import successImage from '@/assets/images/icons/check.png';
 import errorImage from '@/assets/images/icons/error.png';
 import emptyCart from '@/assets/images/icons/POS/empty-cart.svg';
-import emptyImage from '@/assets/images/icons/packaging.svg';
 
 const route = useRoute();
 const router = useRouter();
@@ -2718,6 +2699,7 @@ function openProviderModalForCartItem(cartItem) {
   providerModalProduct.value = cartItem.product || {
     id: cartItem.id,
     name: 'Service',
+    type: 'service',
     selling_price: cartItem.unit_price,
     needs_provider: true,
   };
@@ -3120,21 +3102,6 @@ onBeforeUnmount(() => {
 <style scoped>
 .cart-container {
   overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #c1c1c1 transparent;
-}
-
-.cart-container::-webkit-scrollbar {
-  width: 6px;
-}
-
-.cart-container::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.cart-container::-webkit-scrollbar-thumb {
-  background-color: #c1c1c1;
-  border-radius: 10px;
 }
 
 .cursor-pointer {
@@ -3286,35 +3253,42 @@ onBeforeUnmount(() => {
   }
 }
 
-/* Cart scrollbar: hidden until hovered */
-.counter-cart-card .cart-container {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-}
+/* Cart scrollbar: sidebar-style 4px pill, hidden until hovered on pointer devices */
+@supports not selector(::-webkit-scrollbar) {
+  .counter-cart-card .cart-container {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
 
-.counter-cart-card .cart-container:hover {
-  scrollbar-color: rgba(100, 116, 139, 0.4) transparent;
-}
+  .counter-cart-card .cart-container:hover,
+  .counter-cart-card .cart-container:focus-within {
+    scrollbar-color: var(--ps-scrollbar-thumb) transparent;
+  }
 
-.counter-cart-card .cart-container::-webkit-scrollbar {
-  width: 6px;
-}
-
-.counter-cart-card .cart-container::-webkit-scrollbar-track {
-  background: transparent;
+  @media (hover: none) and (pointer: coarse) {
+    .counter-cart-card .cart-container {
+      scrollbar-color: var(--ps-scrollbar-thumb) transparent;
+    }
+  }
 }
 
 .counter-cart-card .cart-container::-webkit-scrollbar-thumb {
   background-color: transparent;
-  border-radius: 999px;
 }
 
-.counter-cart-card .cart-container:hover::-webkit-scrollbar-thumb {
-  background-color: rgba(100, 116, 139, 0.38);
+.counter-cart-card .cart-container:hover::-webkit-scrollbar-thumb,
+.counter-cart-card .cart-container:focus-within::-webkit-scrollbar-thumb {
+  background-color: var(--ps-scrollbar-thumb);
 }
 
 .counter-cart-card .cart-container:hover::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(100, 116, 139, 0.62);
+  background-color: var(--ps-scrollbar-thumb-hover);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .counter-cart-card .cart-container::-webkit-scrollbar-thumb {
+    background-color: var(--ps-scrollbar-thumb);
+  }
 }
 
 .cart-summary-table td,

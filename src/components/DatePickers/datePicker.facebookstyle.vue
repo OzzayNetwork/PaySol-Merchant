@@ -100,6 +100,12 @@ const props = defineProps({
   payCycleMode: {
     type: Boolean,
     default: false
+  },
+  // Adds "Last 3 / 6 / 12 months" at the top (9 Dec 2026, Customers › Insights). Whole calendar
+  // months, this one included: Last 6 months on 9 Dec = 1 Jul – 9 Dec.
+  monthPresets: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -159,6 +165,11 @@ const presets = computed(() => {
         { label: "Last 60 days", value: [subDays(now, 59), now] },
         { label: "Last 90 days", value: [subDays(now, 89), now] },
     ];
+
+    if (props.monthPresets) {
+        const months = [3, 6, 12].map((n) => ({ label: `Last ${n} months`, value: [startOfMonth(subMonths(now, n - 1)), now] }));
+        return [...months, ...base];
+    }
 
     if (!props.payCycleMode) return base;
 

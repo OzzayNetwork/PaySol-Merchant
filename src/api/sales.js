@@ -42,4 +42,8 @@ export default {
   emailReport(payload) {
     return tenantClient.post("/sales/orders/export-email", payload);
   },
+
+  issueCreditNote(orderId, payload) {
+    return tenantClient.post(`/sales/orders/${orderId}/credit-notes`, payload);
+  },
 };

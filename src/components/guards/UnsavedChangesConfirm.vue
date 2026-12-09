@@ -36,7 +36,7 @@
         </div>
 
         <!-- Footer -->
-        <div class="modal-footer border-0 pt-0 px-3 pb-4 gap-2">
+        <div class="modal-footer border-0 pt-0 px-3 pb-4 gap-2" :class="{ 'flex-wrap': draftText }">
           <button
             type="button"
             class="btn btn-link waves-effect fw-bold btn-lg"
@@ -47,14 +47,28 @@
             {{ stayText }}
           </button>
 
+          <!-- With drafts enabled, leaving without saving becomes the secondary (discard) action -->
           <button
             type="button"
-            class="btn btn-primary fw-semibold btn-lg"
+            class="btn fw-semibold btn-lg"
+            :class="draftText ? 'btn-light text-danger' : 'btn-primary'"
             @click="handleConfirm"
             :disabled="loading"
           >
-            <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+            <span v-if="loading && !draftText" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
             {{ leaveText }}
+          </button>
+
+          <!-- Optional: keep the work as a draft that can be restored on return -->
+          <button
+            v-if="draftText"
+            type="button"
+            class="btn btn-primary fw-semibold btn-lg d-inline-flex align-items-center gap-2"
+            @click="handleDraft"
+            :disabled="loading"
+          >
+            <i class="mdi mdi-content-save-outline"></i>
+            {{ draftText }}
           </button>
         </div>
 
@@ -75,10 +89,12 @@ const props = defineProps({
   },
   stayText: { type: String, default: "Stay on Page" },
   leaveText: { type: String, default: "Leave Page" },
+  // Set to show a third "save a draft" action (e.g. "Save draft & leave"); emits "draft"
+  draftText: { type: String, default: "" },
   loading: { type: Boolean, default: false }
 });
 
-const emit = defineEmits(["confirm", "cancel", "opened", "closed"]);
+const emit = defineEmits(["confirm", "cancel", "draft", "opened", "closed"]);
 
 const unsavedModal = ref(null);
 
@@ -104,6 +120,12 @@ function close() {
 const handleConfirm = () => {
   // Parent will proceed with navigation
   emit("confirm");
+  close();
+};
+
+const handleDraft = () => {
+  // Parent saves the draft, then proceeds with navigation
+  emit("draft");
   close();
 };
 

@@ -32,6 +32,8 @@ const StaffCommissionProfile = () => import("@/pages/Staff/Staff.CommissionProfi
 const RolesList = () => import("@/pages/Staff/Roles.List.vue");
 // People › Riders & Delivery Fleet (6 Dec 2026)
 const RidersList = () => import("@/pages/Riders/Riders.List.vue");
+// People › Customers (8 Dec 2026)
+const CustomersList = () => import("@/pages/Customers/Customers.List.vue");
 // Products & stock › Products & Prices (12 Nov 2026)
 const ProductsList = () => import("@/pages/Products/Products.List.vue");
 const ProductsAdd = () => import("@/pages/Products/Products.Add.vue");
@@ -49,8 +51,12 @@ const SuppliersPrices = () => import("@/pages/Suppliers/Suppliers.Prices.vue");
 const BranchesList = () => import("@/pages/Branches/Branches.List.vue");
 // Business › Business Details (§5.1)
 const BusinessDetails = () => import("@/pages/Business/Business.Details.vue");
-// Selling › Receipts (26 Nov 2026)
+// Selling › Receipts & Credit Notes (26 Nov / 8 Dec 2026)
 const ReceiptsList = () => import("@/pages/Sell/Receipts.List.vue");
+const CreditNotesList = () => import("@/pages/Sell/CreditNotes.List.vue");
+// Selling › Quotations (priced offers, Sales Documents phase 1, 8 Dec 2026)
+const QuotationsList = () => import("@/pages/Sell/Quotations.List.vue");
+const QuotationsBuilder = () => import("@/pages/Sell/Quotations.Builder.vue");
 // Money › How You Get Paid (§10.2)
 const PaymentMethodsList = () => import("@/pages/PaymentMethods/PaymentMethods.List.vue");
 // Selling › Counter Shifts & History (22 Nov 2026)
@@ -136,6 +142,35 @@ const routes = [
     name: "ReceiptsList",
     component: ReceiptsList,
     meta: { requiresAuth: true, roles: ["owner", "manager", "cashier", "waiter"], title: "Receipts" },
+  },
+
+  // ---- Selling › Sales (owner, manager) › Credit Notes & Returns (8 Dec 2026) ----
+  {
+    path: "/sell/credit-notes",
+    name: "CreditNotesList",
+    component: CreditNotesList,
+    meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Credit Notes" },
+  },
+
+  // ---- Selling › Sales › Quotations (priced offers, 8 Dec 2026) ----
+  {
+    path: "/sell/quotations",
+    name: "QuotationsList",
+    component: QuotationsList,
+    meta: { requiresAuth: true, roles: ["owner", "manager", "cashier", "waiter"], title: "Quotations" },
+  },
+  // /new must precede /:id/edit
+  {
+    path: "/sell/quotations/new",
+    name: "QuotationNew",
+    component: QuotationsBuilder,
+    meta: { requiresAuth: true, roles: ["owner", "manager", "cashier", "waiter"], title: "New Quotation" },
+  },
+  {
+    path: "/sell/quotations/:id/edit",
+    name: "QuotationEdit",
+    component: QuotationsBuilder,
+    meta: { requiresAuth: true, roles: ["owner", "manager", "cashier", "waiter"], title: "Edit Quotation" },
   },
 
   // ---- Selling (owner, manager, cashier) › Counter Shifts & History ----
@@ -272,6 +307,13 @@ const routes = [
     name: "RidersList",
     component: RidersList,
     meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Riders & Fleet" },
+  },
+  // ---- People › Customers (8 Dec 2026) ----
+  {
+    path: "/customers",
+    name: "CustomersList",
+    component: CustomersList,
+    meta: { requiresAuth: true, roles: ["owner", "manager"], title: "Customers" },
   },
   // ---- Money › How You Get Paid (§10.2) ----
   {

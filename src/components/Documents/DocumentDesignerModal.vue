@@ -512,6 +512,13 @@
                                     :detail-rows="p.rows"
                                     :detail-total-amount="detailTotalAmount"
                                     :detail-total-label="detailTotalLabel"
+                                    :document-mode="documentMode"
+                                    :detail-heading="detailHeading"
+                                    :before-detail-html="beforeDetailHtml"
+                                    :after-detail-html="afterDetailHtml"
+                                    :detail-total-row="detailTotalRow"
+                                    :show-signature="styleState.showSignature"
+                                    :signature-labels="styleState.signatureLabels"
                                 />
                             </div>
                         </div>
@@ -580,6 +587,13 @@
                                 :detail-rows="p.rows"
                                 :detail-total-amount="detailTotalAmount"
                                 :detail-total-label="detailTotalLabel"
+                                    :document-mode="documentMode"
+                                    :detail-heading="detailHeading"
+                                    :before-detail-html="beforeDetailHtml"
+                                    :after-detail-html="afterDetailHtml"
+                                    :detail-total-row="detailTotalRow"
+                                    :show-signature="styleState.showSignature"
+                                    :signature-labels="styleState.signatureLabels"
                             />
                         </div>
                     </div>
@@ -719,6 +733,13 @@
                                                 :detail-columns="thumbDetailColumns"
                                                 :detail-rows="thumbDetailRows"
                                                 :detail-total-label="detailTotalLabel"
+                                    :document-mode="documentMode"
+                                    :detail-heading="detailHeading"
+                                    :before-detail-html="beforeDetailHtml"
+                                    :after-detail-html="afterDetailHtml"
+                                    :detail-total-row="detailTotalRow"
+                                    :show-signature="styleState.showSignature"
+                                    :signature-labels="styleState.signatureLabels"
                                             />
                                         </div>
                                     </div>
@@ -853,18 +874,62 @@
                                 </div>
 
                                 <div class="d-flex flex-wrap gap-3 mt-2">
-                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                    <label class="form-check form-switch design-switch mb-0 font-size-12 cursor-pointer">
                                         <input v-model="styleState.showBranch" class="form-check-input mt-0" type="checkbox" />
                                         <span>Branch</span>
                                     </label>
-                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                    <label class="form-check form-switch design-switch mb-0 font-size-12 cursor-pointer">
                                         <input v-model="styleState.showKraPin" class="form-check-input mt-0" type="checkbox" />
                                         <span>KRA PIN</span>
                                     </label>
-                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                    <label class="form-check form-switch design-switch mb-0 font-size-12 cursor-pointer">
                                         <input v-model="styleState.showTagline" class="form-check-input mt-0" type="checkbox" />
                                         <span>Tagline</span>
                                     </label>
+                                    <!-- One tick for every printed document (9 Dec 2026) -->
+                                    <label
+                                        v-if="!menuMode"
+                                        class="form-check form-switch design-switch mb-0 font-size-12 cursor-pointer"
+                                        title="Name, signature and date lines at the bottom of every printed document"
+                                    >
+                                        <input v-model="styleState.showSignature" class="form-check-input mt-0" type="checkbox" />
+                                        <span>Signature lines</span>
+                                    </label>
+                                </div>
+
+                                <!-- Who signs is the business's choice (Kelvin, 9 Dec 2026): name each box, 1–3 boxes -->
+                                <div v-if="!menuMode && styleState.showSignature" class="mt-2">
+                                    <label class="form-label font-size-12 fw-semibold text-muted mb-1">Signature boxes</label>
+                                    <div class="d-flex flex-column gap-2">
+                                        <div v-for="(label, i) in styleState.signatureLabels" :key="i" class="d-flex align-items-center gap-2">
+                                            <input
+                                                v-model="styleState.signatureLabels[i]"
+                                                type="text"
+                                                maxlength="40"
+                                                class="form-control form-control-sm font-size-12"
+                                                placeholder="e.g. Approved by"
+                                                :aria-label="`Signature box ${i + 1} name`"
+                                            />
+                                            <button
+                                                v-if="styleState.signatureLabels.length > 1"
+                                                type="button"
+                                                class="btn btn-sm btn-white border px-2"
+                                                :aria-label="`Remove signature box ${i + 1}`"
+                                                @click="styleState.signatureLabels.splice(i, 1)"
+                                            >
+                                                <Icon icon="ri:close-line" />
+                                            </button>
+                                        </div>
+                                        <button
+                                            v-if="styleState.signatureLabels.length < 3"
+                                            type="button"
+                                            class="btn btn-sm btn-white border align-self-start font-size-12 d-inline-flex align-items-center gap-1"
+                                            @click="styleState.signatureLabels.push('')"
+                                        >
+                                            <Icon icon="ri:add-line" /> Add a box
+                                        </button>
+                                    </div>
+                                    <small class="text-muted font-size-11 d-block mt-1">Each box gets Name, Signature and Date lines. The same boxes print on every document.</small>
                                 </div>
                             </div>
 
@@ -872,27 +937,27 @@
                             <div v-if="menuMode" class="mt-3 pt-3 border-top">
                                 <label class="form-label font-size-12 fw-semibold text-muted mb-2">Menu &amp; Poster Content</label>
                                 <div class="d-flex flex-wrap gap-3">
-                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                    <label class="form-check form-switch design-switch mb-0 font-size-12 cursor-pointer">
                                         <input v-model="styleState.showPrices" class="form-check-input mt-0" type="checkbox" />
                                         <span>Selling Prices</span>
                                     </label>
-                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                    <label class="form-check form-switch design-switch mb-0 font-size-12 cursor-pointer">
                                         <input v-model="styleState.showDescriptions" class="form-check-input mt-0" type="checkbox" />
                                         <span>Descriptions</span>
                                     </label>
-                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                    <label class="form-check form-switch design-switch mb-0 font-size-12 cursor-pointer">
                                         <input v-model="styleState.showPackPrices" class="form-check-input mt-0" type="checkbox" />
                                         <span>Packs &amp; Tots</span>
                                     </label>
-                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                    <label class="form-check form-switch design-switch mb-0 font-size-12 cursor-pointer">
                                         <input v-model="styleState.showPriceRanges" class="form-check-input mt-0" type="checkbox" />
                                         <span>Qty Tiers</span>
                                     </label>
-                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                    <label class="form-check form-switch design-switch mb-0 font-size-12 cursor-pointer">
                                         <input v-model="styleState.showImages" class="form-check-input mt-0" type="checkbox" />
                                         <span>Photos</span>
                                     </label>
-                                    <label class="form-check form-switch d-inline-flex align-items-center gap-1 mb-0 font-size-12 cursor-pointer">
+                                    <label class="form-check form-switch design-switch mb-0 font-size-12 cursor-pointer">
                                         <input v-model="styleState.showVatNote" class="form-check-input mt-0" type="checkbox" />
                                         <span>VAT Note</span>
                                     </label>
@@ -1020,6 +1085,19 @@ const props = defineProps({
     detailRows: { type: Array, default: () => [] },
     detailTotalAmount: { type: Number, default: null },
     detailTotalLabel: { type: String, default: "RECEIPTS" },
+
+    // Customer documents (9 Dec 2026: quotations first; see utils/lineItemsPrint.js). documentMode
+    // drops the sample rows and keeps report-only wording (footer, bottom note) out of the saved design.
+    documentMode: { type: Boolean, default: false },
+    detailHeading: { type: String, default: "DETAILED REPORT" },
+    beforeDetailHtml: { type: String, default: "" },
+    afterDetailHtml: { type: String, default: "" },
+    detailTotalRow: { type: Boolean, default: true },
+    // Fallback box names only; the business's saved names (branding.report.signature_labels) win
+    signatureLabels: { type: Array, default: () => [] },
+    // The document's own footer and bottom note (a quotation's "Thank you…"), used for this print
+    documentFooterLabel: { type: String, default: "" },
+    documentDisclaimer: { type: String, default: "" },
 });
 
 const emit = defineEmits(["close", "printed", "preferences-saved", "style-change", "title-change"]);
@@ -1059,6 +1137,8 @@ const styleState = reactive({
     showBranch: true,
     showKraPin: true,
     showTagline: true,
+    showSignature: false,
+    signatureLabels: ["Authorised by", "Received by"],
     showPrices: true,
     showDescriptions: true,
     showPackPrices: true,
@@ -1402,11 +1482,20 @@ function hydrateFromBranding() {
     styleState.showBranch = r.show_branch !== false;
     styleState.showKraPin = r.show_kra_pin !== false;
     styleState.showTagline = r.show_tagline !== false;
-    styleState.footerLabel = props.menuMode
+    styleState.showSignature = r.show_signature === true;
+    styleState.signatureLabels = Array.isArray(r.signature_labels) && r.signature_labels.length
+        ? [...r.signature_labels]
+        : props.signatureLabels.length
+          ? [...props.signatureLabels]
+          : ["Authorised by", "Received by"];
+    styleState.footerLabel = props.documentMode && props.documentFooterLabel
+        ? props.documentFooterLabel
+        : props.menuMode
         ? m.footer_label ?? "Prices effective today · Subject to change without prior notice"
         : r.footer_label ?? "Confidential · Internal Management Report";
-    styleState.disclaimer =
-        r.disclaimer ??
+    styleState.disclaimer = props.documentMode && props.documentDisclaimer
+        ? props.documentDisclaimer
+        : r.disclaimer ??
         "The amounts shown on this report reflect recorded POS transactions as at this report generation date.";
     styleState.menuLayout = props.initialMenuLayout || m.layout || "corporate_table";
     styleState.paperSize = props.initialPaperSize || m.paper_size || "a4";
@@ -1460,8 +1549,12 @@ async function handleSavePreferences() {
             report_show_branch: styleState.showBranch,
             report_show_kra_pin: styleState.showKraPin,
             report_show_tagline: styleState.showTagline,
-            report_disclaimer: styleState.disclaimer,
+            report_show_signature: styleState.showSignature,
+            report_signature_labels: styleState.signatureLabels.map((l) => String(l || "").trim()).filter(Boolean),
         };
+        // A customer document's footer and bottom note are its own (e.g. the quotation's from
+        // Business › Documents), so only reports save them into the shared design (9 Dec 2026)
+        if (!props.documentMode) payload.report_disclaimer = styleState.disclaimer;
         if (props.menuMode) {
             payload.menu_layout = styleState.menuLayout;
             payload.menu_paper_size = styleState.paperSize;
@@ -1472,7 +1565,7 @@ async function handleSavePreferences() {
             payload.menu_show_pack_prices = styleState.showPackPrices;
             payload.menu_show_images = styleState.showImages;
             payload.menu_sidebar_image = styleState.sidebarImage || null;
-        } else {
+        } else if (!props.documentMode) {
             payload.report_footer_label = styleState.footerLabel;
         }
         if (!props.demoMode) {
@@ -1526,6 +1619,12 @@ function handlePrintPdf() {
         detailRows: props.detailRows,
         detailTotalAmount: props.detailTotalAmount,
         detailTotalLabel: props.detailTotalLabel,
+        detailHeading: props.detailHeading,
+        beforeDetailHtml: props.beforeDetailHtml,
+        afterDetailHtml: props.afterDetailHtml,
+        detailTotalRow: props.detailTotalRow,
+        showSignature: styleState.showSignature,
+        signatureLabels: styleState.signatureLabels.map((l) => String(l || "").trim()).filter(Boolean),
     });
     emit("printed", { style: { ...styleState }, title: editableTitle.value, totalPages: totalPages.value });
 }
@@ -1578,6 +1677,49 @@ watch(
 </script>
 
 <style scoped>
+/* Switches sized as on the design board (Kelvin, 28 Nov 2026; here 9 Dec 2026): a 44 x 24 track,
+   fully rounded, an 18px white knob 3px in; blue #2164F3 on, grey #CED4DA off.
+   Same block as Products.Add.vue (scoped styles, so each component carries its own copy). */
+.design-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+    padding-left: 0;
+}
+.design-switch .form-check-input {
+    flex-shrink: 0;
+    float: none;
+    width: 44px;
+    height: 24px;
+    margin: 0;
+    cursor: pointer;
+    background-color: #ced4da;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='4' fill='%23fff'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-size: 18px 18px;
+    background-position: left 3px center;
+    border: 0;
+    border-radius: 12px;
+    transition: background-color 0.15s ease, background-position 0.15s ease;
+}
+.design-switch .form-check-input:checked,
+.design-switch .form-check-input:focus {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='4' fill='%23fff'/%3e%3c/svg%3e");
+}
+.design-switch .form-check-input:checked {
+    background-color: #2164f3;
+    background-position: right 3px center;
+}
+.design-switch .form-check-input:focus {
+    border: 0;
+    box-shadow: 0 0 0 3px rgba(33, 100, 243, 0.2);
+}
+.design-switch .form-check-input:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
 /* Branded PaySol Design Studio Splash Loader */
 .dd-studio-loader {
     z-index: 50;

@@ -269,7 +269,15 @@
                                     </span>
 
                                     <span class="flex-grow-1 min-w-0">
-                                        <span class="d-block fw-medium text-dark text-truncate">{{ item.product_name }}</span>
+                                        <span class="d-block fw-medium text-dark text-truncate">
+                                            {{ item.product_name }}
+                                            <span
+                                                v-if="Number(item.returned_quantity) > 0"
+                                                class="badge bg-danger-subtle text-danger font-size-10 ms-1"
+                                            >
+                                                Returned {{ item.returned_quantity }}
+                                            </span>
+                                        </span>
                                         <span class="d-block font-size-12 text-muted rcp-num">
                                             {{ formatQty(item.quantity) }} × {{ formatKES(item.unit_price) }}
                                         </span>
@@ -499,6 +507,46 @@
                                 </div>
                             </div>
                         </div>
+
+                        <!-- Credit Notes Issued against this Receipt (8 Dec 2026) -->
+                        <div
+                            v-if="order.credit_notes && order.credit_notes.length"
+                            class="bg-white rounded-3 rcp-section-border p-3"
+                        >
+                            <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                                <span class="font-size-11 fw-bold text-uppercase text-danger d-inline-flex align-items-center gap-1" style="letter-spacing: 0.35px;">
+                                    <Icon icon="ri:refund-2-line" class="font-size-13" />
+                                    <span>Credit Notes Issued ({{ order.credit_notes.length }})</span>
+                                </span>
+                                <span class="font-size-12 fw-bold text-danger rcp-num">
+                                    Refunded: −{{ formatKES(order.refunded_amount) }}
+                                </span>
+                            </div>
+                            <div class="d-flex flex-column gap-2">
+                                <div
+                                    v-for="cn in order.credit_notes"
+                                    :key="cn.id"
+                                    class="p-2 rounded-2 bg-light border d-flex flex-wrap justify-content-between align-items-center gap-2 font-size-12"
+                                >
+                                    <div class="min-w-0">
+                                        <router-link
+                                            :to="{ path: '/sell/credit-notes', query: { search: cn.credit_note_number } }"
+                                            class="fw-bold font-monospace text-primary text-decoration-none"
+                                            @click="$emit('close')"
+                                        >
+                                            {{ cn.credit_note_number }}
+                                        </router-link>
+                                        <span class="text-muted ms-2">
+                                            By {{ cn.processed_by?.name || 'Manager' }} · {{ formatEventTime(cn.processed_at) }}
+                                        </span>
+                                        <div v-if="cn.reason_notes" class="text-muted font-size-11 mt-1">
+                                            {{ cn.reason_notes }}
+                                        </div>
+                                    </div>
+                                    <span class="fw-bold text-danger rcp-num">−{{ formatKES(cn.total_refunded) }}</span>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- TAB 2: Customer Receipt — the paper (58mm / 80mm / A4) with a short note beside it -->
@@ -550,14 +598,22 @@
                                 v-if="selectedFormat === 'a4'"
                                 class="text-end flex-shrink-0"
                             >
-                                <div class="text-uppercase fw-bold text-primary font-size-12" style="letter-spacing: 0.6px;">
-                                    Official Receipt
+                                <div class="text-uppercase fw-bold font-size-12" :class="hasReturns ? 'text-danger' : 'text-primary'" style="letter-spacing: 0.6px;">
+                                    {{ isFullyRefunded ? "Official Receipt · Fully Refunded" : (hasReturns ? "Official Receipt · Adjusted" : "Official Receipt") }}
                                 </div>
                                 <div class="font-monospace fw-bold text-dark font-size-15 mt-1">
                                     {{ order.receipt_number || order.order_number }}
                                 </div>
                                 <div class="font-size-11 text-muted mt-1">{{ formattedDateTime }}</div>
                             </div>
+                        </div>
+
+                        <div
+                            v-if="hasReturns"
+                            class="text-center fw-bold text-uppercase font-size-11 py-1 px-2 rounded-1 mb-3"
+                            style="background: #fef2f2; color: #b91c1c; border: 1px dashed #fca5a5; letter-spacing: 0.5px;"
+                        >
+                            {{ isFullyRefunded ? "*** FULLY REFUNDED RECEIPT ***" : "*** ADJUSTED RECEIPT (AFTER RETURN) ***" }}
                         </div>
 
                         <!-- Transaction Metadata -->
@@ -636,6 +692,9 @@
                                         <span class="text-muted">{{ formatQty(item.quantity) }} × {{ formatKES(item.unit_price) }}</span>
                                         <span class="text-dark">{{ formatKES(item.subtotal) }}</span>
                                     </div>
+                                    <div v-if="Number(item.returned_quantity) > 0" class="text-danger ps-2" style="font-size: 11px;">
+                                        Returned: {{ formatQty(item.returned_quantity) }} · Kept: {{ formatQty(Math.max(0, Number(item.quantity || 0) - Number(item.returned_quantity || 0))) }}
+                                    </div>
                                     <div v-if="Number(item.discount_amount) > 0" class="d-flex justify-content-between rcp-num text-success ps-2">
                                         <span>{{ discountInfo(item).reason || 'Discount' }}<template v-if="discountPercent(item)"> {{ discountPercent(item) }}%</template></span>
                                         <span>-{{ formatKES(item.discount_amount) }}</span>
@@ -656,6 +715,9 @@
                                     <tr v-for="(item, idx) in (order.items || [])" :key="item.id || idx">
                                         <td class="ps-0 py-1">
                                             <div class="fw-semibold text-dark">{{ item.product_name }}</div>
+                                            <div v-if="Number(item.returned_quantity) > 0" class="text-danger" style="font-size: 10px;">
+                                                Returned {{ formatQty(item.returned_quantity) }} · Kept {{ formatQty(Math.max(0, Number(item.quantity || 0) - Number(item.returned_quantity || 0))) }}
+                                            </div>
                                             <div v-if="Number(item.discount_amount) > 0" class="text-success" style="font-size: 10px;">
                                                 Discount: -{{ formatKES(item.discount_amount) }}
                                             </div>
@@ -691,8 +753,31 @@
                             </div>
 
                             <div class="d-flex justify-content-between fw-bold text-dark font-size-14 pt-2 mt-1 rcp-dashed-top">
-                                <span>Total Payable</span>
+                                <span>{{ hasReturns ? "Original Total" : "Total Payable" }}</span>
                                 <span class="rcp-num">{{ formatKES(order.total_amount) }}</span>
+                            </div>
+
+                            <!-- Less Returns / Credit Notes (8 Dec 2026) -->
+                            <div v-if="hasReturns" class="mt-2 pt-2 rcp-dashed-top">
+                                <div class="text-uppercase fw-bold text-danger mb-1" style="font-size: 10px; letter-spacing: 0.4px;">
+                                    Less Returns / Credit Notes
+                                </div>
+                                <div
+                                    v-for="cn in (order.credit_notes || [])"
+                                    :key="cn.id"
+                                    class="d-flex justify-content-between text-danger font-size-11 py-1"
+                                >
+                                    <span class="font-monospace">{{ cn.credit_note_number }}</span>
+                                    <span class="rcp-num">-{{ formatKES(cn.total_refunded) }}</span>
+                                </div>
+                                <div v-if="!(order.credit_notes && order.credit_notes.length)" class="d-flex justify-content-between text-danger font-size-11">
+                                    <span>Refunded</span>
+                                    <span class="rcp-num">-{{ formatKES(refundedAmount) }}</span>
+                                </div>
+                                <div class="d-flex justify-content-between fw-bold text-dark font-size-14 pt-2 mt-1 rcp-dashed-top">
+                                    <span>{{ isFullyRefunded ? "Net Kept (Refunded)" : "Net Adjusted Total" }}</span>
+                                    <span class="rcp-num">{{ formatKES(netKeptTotal) }}</span>
+                                </div>
                             </div>
 
                             <!-- How it was paid, as the customer should see it: method, M-PESA code, cash given and
@@ -799,6 +884,23 @@
                     </button>
 
                     <div v-if="order" class="d-flex align-items-center gap-2 ms-auto flex-wrap">
+                        <button
+                            v-if="canVerifyPayments && canOrderBeReturned(order)"
+                            type="button"
+                            class="btn btn-soft-danger border border-danger-subtle d-inline-flex align-items-center gap-1 fw-semibold"
+                            :disabled="isPrinting || loading"
+                            @click="showReturnModal = true"
+                        >
+                            <Icon icon="ri:refund-2-line" class="fs-5" />
+                            <span>Return / Credit Note</span>
+                        </button>
+                        <span
+                            v-else-if="canVerifyPayments && order.return_policy && !order.return_policy.within_window && !order.return_policy.can_return && Number(order.total_amount || 0) > Number(order.refunded_amount || 0)"
+                            class="badge bg-light text-muted border font-size-11 px-2 py-1"
+                            :title="order.return_policy.blocked_reason || ''"
+                        >
+                            Past {{ order.return_policy.window_days }}d return limit
+                        </span>
                         <!-- One paper choice for both buttons, whichever tab is open (saved on this terminal) -->
                         <label for="rcp-paper-size" class="font-size-12 text-muted mb-0">Paper</label>
                         <select
@@ -833,6 +935,13 @@
                 </div>
             </div>
         </div>
+        <CreateReturnNoteModal
+            :open="showReturnModal"
+            :order="order"
+            @close="showReturnModal = false"
+            @created="onCreditNoteCreated"
+            @open-receipt="onOpenUpdatedReceiptFromReturn"
+        />
     </div>
 </template>
 
@@ -854,6 +963,8 @@ import { formatKES } from "@/utils/currency";
 import { getOrderTypeBadge } from "@/utils/orderTypes";
 import { verificationMeta, cashCheckMeta } from "@/utils/paymentStatus";
 import PaymentStatusBadges from "@/components/Payments/PaymentStatus.Badges.vue";
+import CreateReturnNoteModal from "./CreateReturnNoteModal.vue";
+import { canOrderBeReturned } from "@/pages/Sell/helpers/creditNoteMeta";
 import {
     PRINTER_PROFILES,
     detectActivePrinter,
@@ -869,10 +980,37 @@ const props = defineProps({
     autoPrintMode: { type: String, default: null }, // null | 'print' | 'pdf'
 });
 
-const emit = defineEmits(["close", "retry", "printed", "order-updated", "verify-error"]);
+const emit = defineEmits(["close", "retry", "printed", "order-updated", "verify-error", "returned"]);
 
 const authStore = useAuthStore();
 const activeView = ref("details"); // 'details' | 'preview'
+const showReturnModal = ref(false);
+
+function onCreditNoteCreated(cn) {
+    emit("returned", cn);
+}
+
+function onOpenUpdatedReceiptFromReturn({ order: freshOrder, mode }) {
+    showReturnModal.value = false;
+    activeView.value = "preview";
+    const targetOrder = freshOrder || props.order;
+    if (mode === "print" && targetOrder?.id) {
+        setTimeout(() => {
+            if (props.open && targetOrder?.id) {
+                handlePrint(selectedFormat.value);
+            }
+        }, 120);
+    }
+}
+
+const hasReturns = computed(() =>
+    Number(props.order?.refunded_amount || 0) > 0 || (Array.isArray(props.order?.credit_notes) && props.order.credit_notes.length > 0)
+);
+const refundedAmount = computed(() => Number(props.order?.refunded_amount || 0));
+const netKeptTotal = computed(() => Math.max(0, Number(props.order?.total_amount || 0) - refundedAmount.value));
+const isFullyRefunded = computed(() =>
+    String(props.order?.order_status || "").toLowerCase() === "refunded" || (hasReturns.value && netKeptTotal.value <= 0.009)
+);
 const selectedFormat = ref("thermal_58");
 const printerSourceLabel = ref("");
 const isPrinting = ref(false);
@@ -1012,6 +1150,7 @@ const HISTORY_KINDS = {
     confirm: { icon: "ri:check-line", color: "#198754", tint: "#e8f5ee" },
     flag: { icon: "ri:flag-line", color: "#dc3545", tint: "#fcebec" },
     print: { icon: "ri:printer-line", color: "#495057", tint: "#f1f2f4" },
+    credit_note: { icon: "ri:refund-2-line", color: "#dc3545", tint: "#fcebec" },
     loyalty: { icon: "ri:star-smile-line", color: "#b7791f", tint: "#fff6da" },
 };
 const historyEvents = computed(() =>
@@ -1119,7 +1258,7 @@ watch(
         if (isOpen && !printerSourceLabel.value) {
             await initPrinterFormat();
         }
-        if (isOpen && orderId && !isLoading && props.autoPrintMode) {
+        if (isOpen && orderId && !isLoading && props.autoPrintMode && props.autoPrintMode !== "preview") {
             const mode = props.autoPrintMode;
             setTimeout(() => {
                 if (props.open && props.order?.id === orderId) {
@@ -1183,6 +1322,11 @@ function buildPrintableHtml(order, format) {
     const profileKey = isPdf ? "a4" : format;
     const profile = PRINTER_PROFILES[profileKey] || PRINTER_PROFILES.thermal_58;
     const isThermal = profileKey !== "a4";
+    const hasReturnsHtml = Number(order.refunded_amount || 0) > 0 || (Array.isArray(order.credit_notes) && order.credit_notes.length > 0);
+    const refundedHtmlTotal = Number(order.refunded_amount || 0);
+    const netKeptHtmlTotal = Math.max(0, Number(order.total_amount || 0) - refundedHtmlTotal);
+    const isFullyRefundedHtml = String(order.order_status || "").toLowerCase() === "refunded" || (hasReturnsHtml && netKeptHtmlTotal <= 0.009);
+
     // Thermal: name on its own line, then qty × price and the line total, discount under it
     const thermalItems = (order.items || [])
         .map(
@@ -1190,6 +1334,7 @@ function buildPrintableHtml(order, format) {
             <div class="item">
                 <div class="bold">${escapeHtml(item.product_name)}</div>
                 <div class="row"><span>${escapeHtml(formatQty(item.quantity))} x ${escapeHtml(formatKES(item.unit_price))}</span><span class="num">${escapeHtml(formatKES(item.subtotal))}</span></div>
+                ${Number(item.returned_quantity) > 0 ? `<div class="sub" style="padding-left:6px;">Returned: ${escapeHtml(formatQty(item.returned_quantity))} | Kept: ${escapeHtml(formatQty(Math.max(0, Number(item.quantity || 0) - Number(item.returned_quantity || 0))))}</div>` : ""}
                 ${Number(item.discount_amount) > 0 ? `<div class="row sub" style="padding-left:6px;"><span>${escapeHtml(discountInfo(item).reason || "Discount")}${discountPercent(item) ? ` ${discountPercent(item)}%` : ""}</span><span class="num">-${escapeHtml(formatKES(item.discount_amount))}</span></div>` : ""}
             </div>`
         )
@@ -1201,6 +1346,7 @@ function buildPrintableHtml(order, format) {
             <tr>
                 <td class="item-name">
                     ${escapeHtml(item.product_name)}
+                    ${Number(item.returned_quantity) > 0 ? `<div class="sub">Returned ${escapeHtml(formatQty(item.returned_quantity))} · Kept ${escapeHtml(formatQty(Math.max(0, Number(item.quantity || 0) - Number(item.returned_quantity || 0))))}</div>` : ""}
                     ${Number(item.discount_amount) > 0 ? `<div class="sub">Disc: -${escapeHtml(formatKES(item.discount_amount))}</div>` : ""}
                 </td>
                 <td class="num center">${escapeHtml(formatQty(item.quantity))}</td>
@@ -1279,6 +1425,7 @@ th { border-bottom: 1px solid #d1d5db; font-size: 9px; text-transform: uppercase
         ${businessContact.value ? `<div class="sub">${escapeHtml(businessContact.value)}</div>` : ""}
         ${businessTaxPin.value ? `<div class="sub">PIN: ${escapeHtml(businessTaxPin.value)}</div>` : ""}
         ${props.isReprint ? `<div class="sub bold" style="margin-top:4px;">*** REPRINT COPY ***</div>` : ""}
+        ${hasReturnsHtml ? `<div class="bold" style="margin-top:4px;font-size:10px;">${isFullyRefundedHtml ? "*** FULLY REFUNDED RECEIPT ***" : "*** ADJUSTED RECEIPT (AFTER RETURN) ***"}</div>` : ""}
     </div>
 
     <div class="section">
@@ -1309,8 +1456,15 @@ th { border-bottom: 1px solid #d1d5db; font-size: 9px; text-transform: uppercase
         ${Number(order.discount_amount) > 0 ? `<div class="row"><span>Discounts</span><span class="num">-${escapeHtml(formatKES(order.discount_amount))}</span></div>` : ""}
         ${Number(order.tax_amount) > 0 ? `<div class="row"><span>VAT (Incl.)</span><span class="num">${escapeHtml(formatKES(order.tax_amount))}</span></div>` : ""}
         ${Number(order.delivery_fee) > 0 ? `<div class="row"><span>Delivery Fee</span><span class="num">${escapeHtml(formatKES(order.delivery_fee))}</span></div>` : ""}
-        <div class="row total-row"><span>TOTAL PAYABLE</span><span class="num">${escapeHtml(formatKES(order.total_amount))}</span></div>
+        <div class="row total-row"><span>${hasReturnsHtml ? "ORIGINAL TOTAL" : "TOTAL PAYABLE"}</span><span class="num">${escapeHtml(formatKES(order.total_amount))}</span></div>
     </div>
+    ${hasReturnsHtml ? `<div class="section">
+        <div class="label">LESS RETURNS / CREDIT NOTES</div>
+        ${(order.credit_notes || []).length > 0
+            ? order.credit_notes.map((cn) => `<div class="row sub"><span>${escapeHtml(cn.credit_note_number)}</span><span class="num">-${escapeHtml(formatKES(cn.total_refunded))}</span></div>`).join("")
+            : `<div class="row sub"><span>Refunded</span><span class="num">-${escapeHtml(formatKES(refundedHtmlTotal))}</span></div>`}
+        <div class="row total-row"><span>${isFullyRefundedHtml ? "NET KEPT (REFUNDED)" : "NET ADJUSTED TOTAL"}</span><span class="num">${escapeHtml(formatKES(netKeptHtmlTotal))}</span></div>
+    </div>` : ""}
     <div class="section">
         <div class="label">${(order.payments || []).length > 1 ? "SPLIT PAYMENTS" : "PAYMENT"}</div>
         ${paymentRows}

@@ -95,7 +95,9 @@ export function printReportDocument(cfg = {}) {
     };
 
     const activePaper = getPaperSize(cfg.paperSize || "a4");
-    const isLandscape = (cfg.orientation === "landscape" || detailColumns.length >= 7) && activePaper.supportsLandscape;
+    // Read the column count from cfg: `detailColumns` is declared further down, and touching it
+    // here threw "Cannot access before initialization" on every portrait print (fixed 9 Dec 2026)
+    const isLandscape = (cfg.orientation === "landscape" || (Array.isArray(cfg.detailColumns) ? cfg.detailColumns.length : 0) >= 7) && activePaper.supportsLandscape;
     const pageSizeCss = ["a4", "a5", "a3", "letter"].includes(activePaper.id)
         ? `${activePaper.id === "letter" ? "letter" : activePaper.id.toUpperCase()} ${isLandscape ? "landscape" : "portrait"}`
         : `${isLandscape ? activePaper.heightMm : activePaper.widthMm}mm ${isLandscape ? activePaper.widthMm : activePaper.heightMm}mm`;
@@ -104,6 +106,15 @@ export function printReportDocument(cfg = {}) {
     const showBranch = cfg.showBranch !== false;
     const showKraPin = cfg.showKraPin !== false;
     const showTagline = cfg.showTagline !== false;
+    // Signature lines (9 Dec 2026): one tick in the document design ("Show signature lines"), the
+    // same boxes on every printed document. The business names them (the signer isn't always who
+    // prepared it); default "Authorised by" / "Received by".
+    const showSignature = cfg.showSignature === true && !menuMode;
+    const namedLabels = (Array.isArray(cfg.signatureLabels) ? cfg.signatureLabels : [])
+        .map((l) => String(l || "").trim())
+        .filter(Boolean)
+        .slice(0, 3);
+    const signatureLabels = namedLabels.length ? namedLabels : ["Authorised by", "Received by"];
     const footerLabel = cfg.footerLabel || "Confidential · Internal Management Report";
     const disclaimer =
         cfg.disclaimer ||
@@ -115,6 +126,17 @@ export function printReportDocument(cfg = {}) {
     const detailColumns = Array.isArray(cfg.detailColumns) ? cfg.detailColumns : [];
     const detailRows = Array.isArray(cfg.detailRows) ? cfg.detailRows : [];
     const detailTotalLabel = cfg.detailTotalLabel || (detailRows.length === 1 ? "RECORD" : "RECORDS");
+    // Customer documents (9 Dec 2026: quotations, later receipts/invoices/credit notes) reuse the
+    // same header and sign-off, with their own pieces around the lines table:
+    //  detailHeading   – heading over the table ("ITEMS"); "" hides it; default "DETAILED REPORT"
+    //  beforeDetailHtml / afterDetailHtml – trusted HTML the caller has already escaped
+    //                    (who it's for, totals, notes and terms)
+    //  detailTotalRow  – false hides the "N RECORDS · total" row (the document prints its own totals)
+    //  column.html     – the cell value is trusted HTML (e.g. name + a small detail line)
+    const detailHeading = cfg.detailHeading === undefined ? "DETAILED REPORT" : String(cfg.detailHeading || "");
+    const beforeDetailHtml = cfg.beforeDetailHtml || "";
+    const afterDetailHtml = cfg.afterDetailHtml || "";
+    const showDetailTotalRow = cfg.detailTotalRow !== false;
     const totalSummaryCount = summaryRows.reduce((acc, r) => acc + Number(r.count || 0), 0);
     const totalSummaryAmount = summaryRows.reduce((acc, r) => acc + Number(r.amount || 0), 0);
     const detailTotalAmount =
@@ -317,7 +339,7 @@ export function printReportDocument(cfg = {}) {
                 detailColumns
                     .map((c) => {
                         const cls = c.align === "right" ? "num right bold" : c.mono ? "mono" : "";
-                        return `<td class="${cls}">${escapeHtml(formatCellValue(row, c))}</td>`;
+                        return `<td class="${cls}">${c.html ? String(row?.[c.key] ?? "") : escapeHtml(formatCellValue(row, c))}</td>`;
                     })
                     .join("");
             return `<tr class="${idx % 2 === 1 ? "alt" : ""}">${tds}</tr>`;
@@ -1076,18 +1098,34 @@ export function printReportDocument(cfg = {}) {
                 : formatKES(detailTotalAmount);
 
         bodySectionHtml = `
-            ${menuMode ? "" : '<div class="section-heading">DETAILED REPORT</div>'}
+            ${beforeDetailHtml}
+            ${menuMode || !detailHeading ? "" : `<div class="section-heading">${escapeHtml(detailHeading)}</div>`}
             <table>
                 <thead><tr>${detailHeaderCells}</tr></thead>
                 <tbody>
                     ${detailBodyRows || `<tr><td colspan="${detailColumns.length + 1}" style="text-align:center;padding:18px;color:#64748b;">No records found for the selected filters.</td></tr>`}
-                    <tr class="total-row">
+                    ${showDetailTotalRow ? `<tr class="total-row">
                         <td colspan="${Math.max(1, detailColumns.length)}">${detailRows.length.toLocaleString()} ${escapeHtml(detailTotalLabel)}</td>
                         <td class="num right">${escapeHtml(footerTotalCell)}</td>
-                    </tr>
+                    </tr>` : ""}
                 </tbody>
-            </table>`;
+            </table>
+            ${afterDetailHtml}`;
     }
+
+    const signatureHtml = showSignature
+        ? `<div class="sig-row">${signatureLabels
+              .map(
+                  (label) => `
+            <div class="sig-box">
+                <div class="sig-label">${escapeHtml(label)}</div>
+                <div class="sig-line"><span>Name</span></div>
+                <div class="sig-line"><span>Signature</span></div>
+                <div class="sig-line"><span>Date</span></div>
+            </div>`
+              )
+              .join("")}</div>`
+        : "";
 
     const signoffSectionHtml = isEdgeSidebar
         ? ""
@@ -1239,6 +1277,11 @@ tr.total-row td { font-family: ${thFontStack}; background: ${palette.totalBg}; f
 .left-edge-bar { position: fixed; top: 0; bottom: 0; left: 0; width: 10px; background: ${palette.primary}; }
 .left-corner-fold { position: absolute; top: 0; left: -14mm; width: 76px; height: 90px; pointer-events: none; }
 .bottom-accent-bar { display: block; width: calc(100% + 28mm); margin: 14px -14mm 0 -14mm; }
+.sig-row { display: flex; gap: 28px; margin-top: 26px; page-break-inside: avoid; break-inside: avoid; }
+.sig-box { flex: 1; }
+.sig-label { font-family: ${fontPairing.headingStack}; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: ${palette.primary}; margin-bottom: 4px; }
+.sig-line { border-bottom: 1px solid #94a3b8; height: 26px; display: flex; align-items: flex-end; }
+.sig-line span { font-size: 9px; color: #64748b; padding-bottom: 2px; }
 .signoff-panel { margin-top: 22px; background: ${palette.totalBg}; padding: 16px 20px 14px 20px; border-radius: 4px; page-break-inside: avoid; break-inside: avoid; }
 .signoff-meta { font-size: 10.5px; color: #1e293b; line-height: 1.75; }
 .signoff-meta strong { color: #0f172a; }
@@ -1455,6 +1498,7 @@ tr.total-row td { font-family: ${thFontStack}; background: ${palette.totalBg}; f
         ${printHeaderHtml}
         ${summarySectionHtml}
         ${bodySectionHtml}
+        ${signatureHtml}
         ${signoffSectionHtml}
         ${printBottomBarHtml}
     </div>

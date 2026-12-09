@@ -178,6 +178,8 @@ Each page, route, file, API module and role gets a row here when it is built:
 | Counts & Adjustments | `/stock/adjust` | Manage | `pages/Stock/StockAdjustments.List.vue` | `stock.movements`, `stock.adjust`, `branches.list` | owner, manager |
 | Stock Transfers | `/stock/transfers` | Manage | `pages/Stock/StockTransfers.List.vue` | `stock.transfers`, `stock.dispatchTransfer`, `stock.receiveTransfer`, `branches.list` | owner, manager |
 | Suppliers | `/suppliers` | Manage | `pages/Suppliers/Suppliers.List.vue` | `suppliers.list`, `suppliers.get`, `suppliers.create`, `suppliers.update`, `suppliers.remove` | owner, manager |
+| Receipts | `/sell/receipts` | Manage | `pages/Sell/Receipts.List.vue` | `sales.list`, `sales.get`, `sales.reprint`, `sales.verifyPayment`, `sales.issueCreditNote`, `sales.emailReport` | owner, manager, cashier, waiter |
+| Credit Notes | `/sell/credit-notes` | Manage | `pages/Sell/CreditNotes.List.vue` | `creditNotes.list`, `creditNotes.get`, `creditNotes.createForOrder`, `sales.list`, `sales.get` | owner, manager |
 | Branches | `/branches` | Manage | `pages/Branches/Branches.List.vue` | `branches.list`, `branches.get`, `branches.create`, `branches.update`, `branches.setMain`, `branches.delete` | owner, manager |
 | Commissions Report | `/reports/commissions` | Manage | `pages/Reports/Commissions.List.vue` | `commissions.list`, `commissions.workerBreakdown`, `commissions.exportCsv`, `serviceWorkers.get`, `serviceWorkers.update`, `branches.list` | owner, manager |
 | Not allowed / Not found | `/403`, anything else | — | `pages/ErrorPages/*` | — | — |
@@ -385,6 +387,80 @@ then moves to §8.
 
 Newest first. One entry per session that changes this app; the matching backend entry has the
 same date in the backend README.
+
+### 9 Dec 2026 - Customers Insights Finished, Line-Items Standard, Shared Chart Rules (`Customers.Insights.vue`, `LineItemsTable.vue`, `chartTips.js`, `DESIGN.md`)
+- **Customers › Insights (`Customers.List.vue`, `Customers.Insights.vue`):**
+  - The shared `DateRangePicker` (far right, new `month-presets`: Last 3/6/12 months) replaces the period buttons. It defaults to Last 12 months.
+  - Charts adapt to the range: by day up to 31 days (with a Days/Weekdays switch), by week up to 92 days, by month beyond that. The cohort grid follows (7 days / 8 weeks / 6 months).
+  - The headline cards reuse the stat-card look and `FieldHelpTip`, and compare with the previous same-length period.
+  - Walk-ins chart: primary + subtle colours, better-spaced figures.
+  - New Loyalty tiers card (clicking a tier filters the list via `loyalty_tier`).
+  - The birthdays list shows tier · gender under each name.
+  - Tooltips are short: title on top, one line per item.
+  - The acquisition and top-customers cards are gone.
+- **Line-items standard (`components/Documents/LineItemsTable.vue`, `utils/lineItems.js`):** the quotation details table, adopted as the standard for every document with lines. Each line has a #, a photo (falling back to an icon by type, or a dashed pencil for custom lines), "type · VAT", a discount chip, the qty with its unit, and a "VAT included" totals panel. `QuotationDetailsModal.vue` uses it. The printout is covered next.
+- **Printed documents use the business header (`utils/lineItemsPrint.js`, `utils/documentPrint.js`):**
+  - A quotation now prints through the shared document engine, with the business's header and saved design, a "Quotation for" block, # indexed lines without photos, totals, notes/terms and the sign-off.
+  - The engine gained `detailHeading`, `beforeDetailHtml`, `afterDetailHtml`, `detailTotalRow` and column `html`. These are opt-in, so existing reports are unchanged.
+  - **Bug fixed:** the engine read `detailColumns` before declaring it, so every portrait print threw "Cannot access before initialization".
+  - The quotation pop-up's action buttons are now 44 px.
+- **Customising the quotation (backend 192nd):**
+  - **Customise** beside Print opens the Design Studio (`DocumentDesignerModal` in the new `documentMode`) on the real quotation: header design, fonts, colours, paper size and signature lines, previewed before printing. Saving keeps the design for every printed document. A document's own footer and note are not written into the reports' wording.
+  - `ReportDocumentPreview` gained the same document pieces, with no sample rows in document mode.
+  - **Business › Documents › Quotations** sets:
+    - how long a quote stays valid (number + 7/14/30/60 chips);
+    - the footer message, default terms and default notes;
+    - what prints: type and VAT under each item, descriptions, line discounts, signature lines.
+  - The quotation builder starts new quotes from these defaults.
+  - All switches in the Design Studio and in Business › Documents now use the larger `.design-switch` (44 × 24) instead of Bootstrap's small switch.
+  - **Signature lines** are one switch shared by every printed document (Report headers, the Design Studio and the Quotations section).
+    - **The boxes are the business's own:** 1–3 names, default "Authorised by" and "Received by". They can be edited (and boxes added or removed) under the switch in the Studio and in Report headers (backend 193rd).
+    - No document fixes "Prepared by". Each box has Name, Signature and Date lines.
+    - **Print asks first:** Print opens a small "Print quotation" box with the Signature lines switch (set to the business default) and the box names. Its choice affects only that printout (`printLineItemsDocument({ showSignature })`). Prints are logged through `QuotationsAPI.printed`.
+- **Quotation pop-up tabs (backend 194th):**
+  - **Details:** the lines, totals, notes and terms.
+  - **History:** every step newest first, in the receipt pop-up's timeline look: created, edited, sent, accepted, declined, converted, printed, expired.
+  - **Customer**, simplified later that evening (canvas board "Quotations: Customer tab"). The busy first version (About this quote, tiles, habits, document tables) was replaced by:
+    - **a centred profile:** initials inside a **progress ring** that fills from the current tier toward the next, in the tier's colours, with a small tier-emblem badge. Under the name: the who-line, "64% of the way to Gold", the standing badge and the **streak chip** ("6 weeks in a row"; amber when not seen yet this week; grey "Missed last week after 5 in a row" when just broken);
+    - **three figures:** Spent, Visits, Owes;
+    - **the loyalty card:** a flat gradient in the tier's own colour (no dark tones, no shadows) with the tier's emblem (`components/Loyalty/TierEmblem.vue`: Bronze medal, Silver shield, Gold crown, Platinum diamond), the points, "Silver member", customer no., next tier, best streak, and a frosted pill "540 points to Gold" whose fill matches the ring, with an arrow to the full profile;
+    - **contact at the bottom:** phone (Call, WhatsApp), email, contact person, KRA PIN, last visit, then "Open full profile".
+
+    - **visits grid** (between the figures and the card): `components/Customers/VisitWeeksGrid.vue`, GitHub's contribution grid with **one square per week**. Columns are months and rows are the weeks of the month; shade = paid visits that week (none, 1, 2, 3, 4+, one blue hue); the current week is outlined. A summary reads "44 of 52 weeks · best streak 9 weeks", there's a No visit → 4+ legend, and hovering shows "Week of 2 Dec 2026 · 2 visits · KES 3,400". Data: `streak.weeks` (backend 196th). **It sits behind a "Visits by week" switch** (`.design-switch`, off by default so the tab doesn't feel crowded); the choice is remembered in this browser (`localStorage` `paysol.quotation.showVisits`, guarded).
+
+    It loads on first open (one call, `CustomersAPI.get`, which now returns `streak`; backend 195th). The backend's customer show also returns `created_at` (customer since).
+  - `/test-page` gains cards for `TierEmblem` and `VisitWeeksGrid`.
+  - **`vite build` passes** (after space was freed on the laptop). Not yet checked in the browser.
+- **Chart rules shared (`utils/chartTips.js`):** validated colours, a heat ramp and tooltip helpers, now imported by Insights.
+- **Reference:**
+  - `DESIGN.md` gains the line-items and chart rules, headline cards and date presets.
+  - `/test-page` gains cards for LineItemsTable, chart hover text and month presets.
+  - `vite build` passes. Not yet checked in the browser.
+
+### 8 Dec 2026 (evening) - Intentional Return Item Selection, Success Print Confirmation, Return Window Policy & Adjusted Customer Receipt (`CreateReturnNoteModal.vue`, `ReceiptDetailsModal.vue`, `Business.Details.vue`)
+- **Opt-In Return Item Selection & Uniform Grid (`CreateReturnNoteModal.vue`):** Initialized line items unselected (`return_qty = 0`) in default *Pick items & qty* mode with per-row checkboxes, selection count badge, **Clear selection** control, fixed-column grid alignment (`34px` row controls / `40px` form fields), and strict/override handling of the business's `return_policy` (`7-day` default window; blocks expired receipts for managers, requires Owner override + explanation note when enabled).
+- **Business Return Policy Settings (`Business.Details.vue`):** Added **Returns & credit note limits** inside **Tabs & credit rules** for `return_window_days` (default `7 days`, presets `1 / 7 / 14 / 30 days / No limit`) and `return_allow_owner_override`.
+- **Post-Return Success & Adjusted Customer Receipt (`CreateReturnNoteModal.vue`, `CreditNoteDetailsModal.vue`, `creditNoteMeta.js`, `ReceiptDetailsModal.vue`, `Receipts.List.vue`, `CreditNotes.List.vue`):** Extracted shared `printCreditNoteDocument()` helper, added an in-modal success screen with **Print Return Note**, **Print Updated Receipt**, and **Preview updated receipt paper first**, and updated Customer Receipt `58mm`/`80mm`/`A4`/PDF output to display `*** ADJUSTED RECEIPT (AFTER RETURN) ***` / `*** FULLY REFUNDED RECEIPT ***`, per-item `Returned · Kept`, `LESS RETURNS / CREDIT NOTES`, and `Net Adjusted Total`.
+
+### 8 Dec 2026 (afternoon) - Coastal Mascot Login Hero Background (`Auth.login.vue`, `custom.css`)
+- **Exact `1200×1200` Login Hero Backdrop (`src/assets/images/modern-bg/login-beach-waves.jpg`):** Extended the coastal Tausi mascot + liquid-glass wave artwork vertically to a balanced 1:1 `1200×1200` canvas matching `waves.png` without cropping any subject detail, scoped `.auth-login-bg .bg-overlay` (`background-size: cover`, `opacity: 1`) on `src/pages/Authentication/Auth.login.vue` + `src/assets/css/custom.css` while preserving `waves.png` for staff cards and error pages.
+
+### 8 Dec 2026 - Sales Sidebar Grouping & Return / Credit Notes (`CreditNotes.List.vue`, `CreateReturnNoteModal.vue`, `Receipts.List.vue`)
+- **Sidebar Navigation & Routing (`src/nav/manageMenu.js`, `src/router/index.js`):** Grouped **Receipts** (`/sell/receipts`, all sellers) and **Credit Notes** (`/sell/credit-notes`, `owner, manager` only) under a collapsible **Sales** menu item inside *Selling* cleanly ready for Invoices & Quotes later.
+- **Return / Credit Note Workflow (`src/api/creditNotes.js`, `src/api/sales.js`, `src/pages/Sell/helpers/creditNoteMeta.js`, `CreateReturnNoteModal.vue`, `CreditNoteDetailsModal.vue`):** Owners and managers can issue whole or partial receipt returns straight from **Receipts** (`Receipts.List.vue` row/mobile actions and `ReceiptDetailsModal.vue` footer) or via the receipt picker inside **Sales › Credit Notes** (`CreditNotes.List.vue`), choosing **Restock to shelf** vs **Dispose — Damaged** / **Dispose — Expired**, reason code, notes, and refund channel, with live reversed totals and printable Credit Note view.
+- **Receipt Details, Universal Search & Reference (`ReceiptDetailsModal.vue`, `src/nav/searchDestinations.js`, `src/pages/Search/helpers/searchMeta.js`, `src/components/testing.vue`):** Receipt Details shows `"Returned"` line badges, linked `CRN-...` Credit Notes, and `credit_note` events in its History tab; wired `credit_notes` into Universal Search and added a `/test-page` badge showcase card.
+
+### 7 Dec 2026 - Menu-Sidebar Style Element Scrollbars (`custom.css`, `Counter.vue`, `Shifts.List.vue`)
+- **Unified Thin Pill Scrollbars (`src/assets/css/custom.css`):** Added global SimpleBar-matched element scrollbar rules (`8px` track slot with `2px` transparent border inset -> crisp `4px` rounded `rgba(162, 173, 183, 0.5)` pill, transparent track, no stepper buttons), scoped Firefox `scrollbar-width: thin` behind `@supports not selector(::-webkit-scrollbar)` so Chromium 121+ retains full rounded capsule geometry, added `.ps-scrollbar-autohide` (hover/focus fade-in on pointer devices, always visible on touch), removed duplicate/square `.email-overlay` overrides, aligned Counter cart hover scrollbars in `src/pages/Sell/Counter.vue`, cleaned `src/pages/Shifts/Shifts.List.vue`, added a preview card in `src/components/testing.vue`, and verified clean Vite production build (`845` modules transformed, `31.83s`).
+
+### 7 Dec 2026 - Counter Service & Product Placeholders (`ProductThumbnail.vue`, `Counter.vue`, `cart.js`)
+- **Service-Aware Counter Thumbnails (`src/pages/Products/helpers/productMeta.js`, `src/components/Products/ProductThumbnail.vue`):** Added `isServiceProduct()` and `getProductPlaceholder()` plus reusable `<ProductThumbnail>` (`xs`, `sm`, `md`, `lg` sizes with automatic `onerror` fallback) so items where `type === 'service'` or `needs_provider` render soft-tinted category/name-matched Remix Icon tiles (`ri:scissors-2-line` grooming/salon, `ri:sparkling-2-line` spa/beauty, `ri:car-line` auto/wash, `ri:tools-line` repair/laundry, `ri:customer-service-2-line` general services) instead of the retail shipping-box SVG (`packaging.svg`).
+- **Counter POS, Service Provider Modal & Open-Tab Persistence (`src/pages/Sell/Counter.vue`, `src/pages/Sell/components/ServiceProviderModal.vue`, `src/stores/cart.js`, `src/components/testing.vue`):** Wired `<ProductThumbnail>` across Counter Cart (`50×50` rows), Product Grid (`160px` cards), Product List (`36×36` rows), and `ServiceProviderModal.vue`; updated `useCartStore.buildTabCartItem()` and `addItem()` to preserve `type`, `track_stock`, and `category_name` across saved tabs; added a `/test-page` reference card and verified clean Vite production build (`845` modules transformed, `33.19s`).
+
+### 7 Dec 2026 - Floor & Table Management PaySol Parity & 2D Floor Plan Designer (`Tables.List.vue`, `FloorPlanCanvas.vue`)
+- **Visual 2D Floor Plan Designer (`src/pages/Sell/components/FloorPlanCanvas.vue`, `src/pages/Sell/helpers/tableMeta.js`):** Added interactive blueprint floor map with section zone frames, realistic perimeter chairs/banquettes/bar stools around `square`, `round`, `rect`, `booth`, and `bar` silhouettes, live occupancy indicators (`available`, `occupied` with running KES total & active guest/tab label, `awaiting_payment`, `reserved`, `cleaning`), assigned waiter initials badges, clickable status legend filters, zoom/fit controls, and owner/manager **Edit layout** mode (`pointerdown` drag-and-drop with `20px` grid snap, `Auto-arrange`, inline shape/45° rotation toolbar, arrow-key nudging, and batch `PATCH /tables/layout` persistence).
+- **Full PaySol Manage Page Parity (`src/pages/Sell/Tables.List.vue`, `TableAddModal.vue`, `TableSectionModal.vue`, `TableDetailsDrawer.vue`, `TransferTableModal.vue`, `src/api/tables.js`):** Rebuilt `/sell/tables` with `.mini-stats-wid` clickable KPI cards + `SkeletonLoader`, `v-tab-ink` `.page-tabs` section tabs (with color dots + inline edit), `42px` `.staff-dash-toolbar` with `.ps-segmented` **`Floor plan | Cards | Table`** switcher, circular refresh, search (`?search=`), Status/Party-size/Waiter/Sort filters + mobile `.filter-dot` dropdown, `Show inactive tables` toggle, branch switcher, `+ Add Section` modal (`TableSectionModal.vue`), slide-over `TableDetailsDrawer.vue` inspector, `TransferTableModal.vue`, `RowActionsMenu`, and `ImageToast` feedback. Upgraded `TableAddModal.vue` with Edit mode, floor shape picker, waiter assignment, active switch, and `FieldHelpTip` guidance while keeping `SaveTabAside.vue` compatible.
+- **Universal Search & Component Reference (`src/pages/Search/helpers/searchMeta.js`, `src/nav/searchDestinations.js`, `src/components/testing.vue`):** Wired `'tables'` category into Universal Search results, expanded `Floor & Tables` keywords, added a static-data `FloorPlanCanvas` showcase card on `/test-page`, and verified clean production Vite build (`843` modules transformed, `29.12s`).
 
 ### 7 Dec 2026 - Safaricom Phone–ID Verification (`IdentityAPI`, `PhoneIdVerifyModal.vue`, `PhoneIdVerifyBox.vue`)
 - **Identity API Client, Shared Badge Meta & Explanatory Popup (`src/api/identity.js`, `src/components/Identity/PhoneIdVerifyModal.vue`, `src/components/Identity/PhoneIdVerifyBox.vue`):** Added `IdentityAPI.verifyPhoneId()`, `getPhoneIdStatusMeta()` button/badge styling (`Verify phone & ID`, `Phone verified`, `ID mismatch`, `Re-verify phone`, `Retry verify`), and `PhoneIdVerifyModal.vue` (`Teleport`, `z-index: 1068` so it stacks cleanly above both drawers and modals) explaining how Safaricom Phone–ID KYC checks ownership between mobile number and National ID, allowing National ID input when missing on saved records, and embedding consent confirmation + `<PhoneIdVerifyBox>`. Leaves `/activate` SMS/email OTP verification (`Auth.activate.vue`) unchanged.

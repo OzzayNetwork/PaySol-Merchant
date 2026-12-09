@@ -1292,6 +1292,8 @@
             <!-- GENERIC HEADER-PEGGED TABLE (Receipts, Suppliers, & Generic Price List) -->
             <template v-else>
                 <!-- Summary Report (Page 1 only, when rows exist) -->
+                <!-- Customer documents (9 Dec 2026): who it's for and the document's facts -->
+                <div v-if="isFirstPage && beforeDetailHtml" class="rpt-doc-html" v-html="beforeDetailHtml"></div>
                 <template v-if="isFirstPage && effectiveSummaryRows.length > 0">
                     <div
                         class="text-center fw-bold text-uppercase font-size-11 mb-2"
@@ -1330,11 +1332,11 @@
 
                 <!-- Detailed Report / Price List Table -->
                 <div
-                    v-if="isFirstPage && !menuMode"
+                    v-if="isFirstPage && !menuMode && detailHeading"
                     class="text-center fw-bold text-uppercase font-size-11 mb-2"
                     :style="[headingStyle, { color: palette.primary, letterSpacing: '0.55px' }]"
                 >
-                    DETAILED REPORT
+                    {{ detailHeading }}
                 </div>
                 <table class="w-100 mb-2 rpt-table">
                     <thead>
@@ -1363,7 +1365,9 @@
                                 :style="tdStyle"
                                 :class="{ 'text-end fw-bold text-dark text-nowrap rpt-num': col.align === 'right', 'font-monospace': col.mono }"
                             >
-                                {{ formatCellValue(r, col) }}
+                                <!-- col.html: trusted, already-escaped HTML from the caller (name + detail line) -->
+                                <span v-if="col.html" v-html="r[col.key]"></span>
+                                <template v-else>{{ formatCellValue(r, col) }}</template>
                             </td>
                         </tr>
                         <tr v-if="effectiveDetailRows.length === 0">
@@ -1372,7 +1376,7 @@
                             </td>
                         </tr>
                         <!-- Footer row only on final page -->
-                        <tr v-if="isLastPage" :style="totalRowStyle">
+                        <tr v-if="isLastPage && detailTotalRow" :style="totalRowStyle">
                             <td :colspan="effectiveDetailColumns.length" :style="totalTdStyle" class="fw-bold text-dark">
                                 {{ totalAllRowsCount.toLocaleString() }} {{ detailTotalLabel }}
                             </td>
@@ -1385,6 +1389,17 @@
                         </tr>
                     </tbody>
                 </table>
+                <!-- Totals, notes and terms of a customer document (last page) -->
+                <div v-if="isLastPage && afterDetailHtml" class="rpt-doc-html" v-html="afterDetailHtml"></div>
+                <!-- Signature lines: one tick in the design, the same on every document (9 Dec 2026) -->
+                <div v-if="isLastPage && showSignature && !menuMode" class="rpt-sig-row">
+                    <div v-for="label in effectiveSignatureLabels" :key="label" class="rpt-sig-box">
+                        <div class="rpt-sig-label" :style="[headingStyle, { color: palette.primary }]">{{ label }}</div>
+                        <div class="rpt-sig-line"><span>Name</span></div>
+                        <div class="rpt-sig-line"><span>Signature</span></div>
+                        <div class="rpt-sig-line"><span>Date</span></div>
+                    </div>
+                </div>
             </template>
         </div>
 
@@ -1534,6 +1549,22 @@ const props = defineProps({
     detailRows: { type: Array, default: () => [] },
     detailTotalAmount: { type: Number, default: null },
     detailTotalLabel: { type: String, default: "RECEIPTS" },
+
+    // Customer documents (9 Dec 2026: quotations first). documentMode turns off the sample rows the
+    // empty preview shows, so a quotation never borrows the receipts demo.
+    documentMode: { type: Boolean, default: false },
+    detailHeading: { type: String, default: "DETAILED REPORT" },
+    beforeDetailHtml: { type: String, default: "" },
+    afterDetailHtml: { type: String, default: "" },
+    detailTotalRow: { type: Boolean, default: true },
+    showSignature: { type: Boolean, default: false },
+    signatureLabels: { type: Array, default: () => [] },
+});
+
+// The business names its boxes (Kelvin, 9 Dec 2026: the signer isn't always who prepared it)
+const effectiveSignatureLabels = computed(() => {
+    const named = (props.signatureLabels || []).map((l) => String(l || "").trim()).filter(Boolean).slice(0, 3);
+    return named.length ? named : ["Authorised by", "Received by"];
 });
 
 const isFirstPage = computed(() => props.pageNumber <= 1);
@@ -1861,7 +1892,7 @@ const defaultDetailRows = [
 ];
 
 const effectiveSummaryRows = computed(() =>
-    props.summaryRows && props.summaryRows.length > 0 ? props.summaryRows : defaultSummaryRows
+    props.summaryRows && props.summaryRows.length > 0 ? props.summaryRows : props.documentMode ? [] : defaultSummaryRows
 );
 
 const totalSummaryCount = computed(() =>
@@ -1877,7 +1908,7 @@ const effectiveDetailColumns = computed(() =>
 );
 
 const effectiveDetailRows = computed(() =>
-    props.detailRows && props.detailRows.length > 0 ? props.detailRows : defaultDetailRows
+    props.detailRows && props.detailRows.length > 0 ? props.detailRows : props.documentMode ? [] : defaultDetailRows
 );
 
 const totalAllRowsCount = computed(() =>
@@ -1890,6 +1921,37 @@ const totalDetailAmount = computed(() =>
 </script>
 
 <style scoped>
+/* Customer-document pieces and signature lines (9 Dec 2026) */
+.rpt-doc-html {
+    font-size: 11px;
+}
+.rpt-sig-row {
+    display: flex;
+    gap: 28px;
+    margin-top: 22px;
+}
+.rpt-sig-box {
+    flex: 1;
+}
+.rpt-sig-label {
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    margin-bottom: 4px;
+}
+.rpt-sig-line {
+    border-bottom: 1px solid #94a3b8;
+    height: 24px;
+    display: flex;
+    align-items: flex-end;
+}
+.rpt-sig-line span {
+    font-size: 9px;
+    color: #64748b;
+    padding-bottom: 2px;
+}
+
 .rpt-table {
     border-collapse: collapse;
 }

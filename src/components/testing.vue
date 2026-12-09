@@ -25,6 +25,9 @@ import PayCycleQuickBar from '@/components/DatePickers/PayCycleQuickBar.vue'
 import PhoneIdVerifyBox from '@/components/Identity/PhoneIdVerifyBox.vue'
 import PhoneIdVerifyModal from '@/components/Identity/PhoneIdVerifyModal.vue'
 import ProviderFullLogsPanel from '@/pages/Staff/components/ProviderFullLogsPanel.vue'
+import FloorPlanCanvas from '@/pages/Sell/components/FloorPlanCanvas.vue'
+import ProductThumbnail from '@/components/Products/ProductThumbnail.vue'
+import { DISPOSITION_OPTIONS, REASON_OPTIONS, getDispositionMeta, getReasonMeta } from '@/pages/Sell/helpers/creditNoteMeta'
 import { getPhoneIdStatusMeta } from '@/api/identity'
 import { getPayCycleRanges } from '@/utils/payCycles'
 
@@ -106,6 +109,28 @@ const demoSalesDaily = [
 ]
 const demoTeamCommissionsViewMode = ref('summary')
 const demoTeamCommissionsIncludeZero = ref(true)
+const demoFloorEditMode = ref(false)
+const demoFloorSelectedId = ref('demo-t2')
+const demoFloorStatusFilter = ref('')
+const demoCounterPlaceholders = [
+    { id: 'ph-1', name: 'Tusker Lager 500ml', type: 'product', subtitle: 'Retail goods fallback' },
+    { id: 'ph-2', name: 'Men\'s Fade & Haircut', type: 'service', needs_provider: true, subtitle: 'Barber & salon' },
+    { id: 'ph-3', name: 'Deep Tissue Massage', type: 'service', needs_provider: true, subtitle: 'Spa & beauty' },
+    { id: 'ph-4', name: 'Executive Car Wash', type: 'service', needs_provider: true, subtitle: 'Auto & wash' },
+    { id: 'ph-5', name: 'Phone Screen Repair', type: 'service', needs_provider: true, subtitle: 'Repair & care' },
+    { id: 'ph-6', name: 'Consultation Session', type: 'service', needs_provider: true, subtitle: 'General service' },
+]
+const demoFloorSections = [
+    { id: 'sec-main', name: 'Main Dining', color: '#2164F3', sort_order: 1 },
+    { id: 'sec-vip', name: 'VIP Lounge', color: '#6B3FD1', sort_order: 2 },
+]
+const demoFloorTables = ref([
+    { id: 'demo-t1', table_number: 'T-01', label: 'Window Booth', section_id: 'sec-main', capacity: 4, shape: 'booth', pos_x: 70, pos_y: 80, rotation: 0, status: 'available', is_active: true },
+    { id: 'demo-t2', table_number: 'T-02', label: 'Center Round', section_id: 'sec-main', capacity: 4, shape: 'round', pos_x: 280, pos_y: 80, rotation: 0, status: 'occupied', assigned_waiter: { id: 1, name: 'Grace Wanjiku' }, tabs: [{ id: 'tab-1', tab_number: 'TAB-014', customer: { name: 'Kevin N.' }, total_amount: 3450, balance_due: 3450 }], is_active: true },
+    { id: 'demo-t3', table_number: 'T-03', label: 'Family Table', section_id: 'sec-main', capacity: 6, shape: 'rect', pos_x: 460, pos_y: 80, rotation: 0, status: 'awaiting_payment', assigned_waiter: { id: 2, name: 'Brian O.' }, tabs: [{ id: 'tab-2', tab_number: 'TAB-019', name: 'Group Bill', total_amount: 7200, balance_due: 7200 }], is_active: true },
+    { id: 'demo-v1', table_number: 'VIP-1', label: 'Private Lounge', section_id: 'sec-vip', capacity: 6, shape: 'round', pos_x: 120, pos_y: 280, rotation: 0, status: 'reserved', is_active: true },
+    { id: 'demo-b1', table_number: 'BAR-1', label: 'Counter Bar', section_id: 'sec-vip', capacity: 4, shape: 'bar', pos_x: 340, pos_y: 300, rotation: 0, status: 'cleaning', is_active: true },
+])
 const demoTeamCommissionsProviders = [
     { worker_id: 1, worker_name: 'James Mwangi', job_title: 'Barber' },
     { worker_id: 2, worker_name: 'Grace Wanjiku', job_title: 'Stylist' },
@@ -255,6 +280,13 @@ import HeaderShiftWidget from '@/components/Shifts/HeaderShiftWidget.vue'
 
 // Unified Document Preview & Designer (26 Nov 2026)
 import DocumentDesignerModal from '@/components/Documents/DocumentDesignerModal.vue'
+// Standards adopted 9 Dec 2026: line items, chart hover text, month presets
+import LineItemsTable from '@/components/Documents/LineItemsTable.vue'
+import TierEmblem from '@/components/Loyalty/TierEmblem.vue'
+import VisitWeeksGrid from '@/components/Customers/VisitWeeksGrid.vue'
+import HighchartBasic from '@/components/Charts/Highchart.Basic.vue'
+import { CHART_COLORS, shortTip, tipRow } from '@/utils/chartTips'
+import { startOfMonth, subMonths } from 'date-fns'
 
 const docDesignerOpen = ref(false)
 const docDesignerScenario = ref('multi') // 'single' | 'multi' | 'landscape'
@@ -743,6 +775,67 @@ function openDemoEvent(key) {
 function handleInventoryFilter() {
     showInventoryExample('Filter example', 'The Filter button emits an event. The page owns its filter aside and active filter count.')
 }
+
+
+// VisitWeeksGrid sample (9 Dec 2026): 52 weeks ending this week, a weekly regular with a few gaps
+const demoVisitWeeks = (() => {
+    const d = new Date()
+    d.setHours(0, 0, 0, 0)
+    d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
+    const out = []
+    for (let i = 51; i >= 0; i--) {
+        const w = new Date(d)
+        w.setDate(d.getDate() - i * 7)
+        // Deterministic pattern: mostly 1 visit, some 2-4, a few missed weeks
+        const visits = [1, 2, 1, 0, 1, 3, 1, 1, 0, 2, 4, 1, 1][i % 13] * (i === 0 ? 0 : 1)
+        out.push({
+            start: `${w.getFullYear()}-${String(w.getMonth() + 1).padStart(2, '0')}-${String(w.getDate()).padStart(2, '0')}`,
+            visits,
+            spend: visits * 1850,
+        })
+    }
+    return out
+})()
+const demoStreak = { period: 'week', current: 6, longest: 9 }
+
+// LineItemsTable sample: a photo line, a discounted line, a service and a custom line
+const demoLineItems = [
+    { id: 1, product_id: 11, product_type: 'goods', name: 'Tusker Lager 500ml', unit: 'crate', quantity: 10, unit_price: 2400, line_discount: 0, tax_rate: 16, tax_inclusive: true, line_total: 24000, image_url: null },
+    { id: 2, product_id: 12, product_type: 'goods', name: 'Coca-Cola 330ml Can', unit: 'piece', quantity: 24, unit_price: 75, line_discount_type: 'percent', line_discount_value: 10, line_discount: 180, tax_rate: 16, tax_inclusive: true, line_total: 1620, image_url: null },
+    { id: 3, product_id: 13, product_type: 'service', name: 'Event setup', description: 'Tables, sound check and two staff for the evening.', unit: 'job', quantity: 1, unit_price: 5000, line_discount: 0, tax_rate: 0, tax_inclusive: true, line_total: 5000, image_url: null },
+    { id: 4, product_id: null, product_type: null, name: 'Delivery to Kilimani', unit: '', quantity: 1, unit_price: 800, line_discount: 0, tax_rate: 16, tax_inclusive: true, line_total: 800, image_url: null },
+]
+const demoLineTotals = { subtotal: 31600, discount_total: 180, tax_total: 3669, total: 31420, currency: 'KES' }
+
+// Chart hover sample (utils/chartTips.js): primary vs subtle, short tooltip
+const demoTipWeeks = ['Week of 4 Nov', 'Week of 11 Nov', 'Week of 18 Nov', 'Week of 25 Nov', 'Week of 2 Dec']
+const demoTipReg = [42, 51, 38, 60, 55]
+const demoTipWalk = [88, 79, 95, 102, 90]
+const demoTipChart = {
+    chart: { type: 'column' },
+    xAxis: { categories: ['4 Nov', '11 Nov', '18 Nov', '25 Nov', '2 Dec'] },
+    yAxis: { title: { text: null }, gridLineColor: CHART_COLORS.track },
+    legend: { enabled: false },
+    plotOptions: { column: { borderRadius: 4, borderWidth: 0, groupPadding: 0.18 } },
+    tooltip: {
+        shared: true,
+        formatter() {
+            const i = (this.points[0].point || this.points[0]).index
+            return shortTip(demoTipWeeks[i], [
+                tipRow('Registered', demoTipReg[i], CHART_COLORS.primary),
+                tipRow('Walk-ins', demoTipWalk[i], CHART_COLORS.subtleDot),
+            ])
+        },
+    },
+    series: [
+        { name: 'Registered', data: demoTipReg, color: CHART_COLORS.primary },
+        { name: 'Walk-ins', data: demoTipWalk, color: CHART_COLORS.subtle },
+    ],
+}
+
+// DateRangePicker month presets sample: starts on Last 12 months
+const demoMonthFrom = ref(startOfMonth(subMonths(new Date(), 11)))
+const demoMonthTo = ref(new Date())
 
 </script>
 
@@ -1965,6 +2058,116 @@ function handleInventoryFilter() {
                 <SessionTimeoutModal ref="sessionTimeoutRef" :preview="true" />
             </section>
 
+            <!-- Standards adopted 9 Dec 2026: line items, chart hover text, month presets -->
+            <section class="col-12">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h2 class="h5 mb-1">LineItemsTable: the standard for a document's lines</h2>
+                        <code>src/components/Documents/LineItemsTable.vue · src/utils/lineItems.js</code>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small">
+                            Adopted from the quotation details (9 Dec). Every document with lines uses it: # · photo (the shop's,
+                            else the catalogue's; an icon for what it is when there's none; a dashed pencil for a custom line) ·
+                            name with "type · VAT" under it, the description and a discount chip · qty with its unit · unit price ·
+                            amount, then a tinted totals panel that says "VAT included" when prices carry it.
+                        </p>
+                        <LineItemsTable :items="demoLineItems" :totals="demoLineTotals" />
+                        <p class="small text-muted mt-3 mb-0">
+                            Props: <code>items</code> (API item rows with <code>image_url</code>), <code>totals</code>
+                            (<code>subtotal</code>, <code>discount_total</code>, <code>tax_total</code>, <code>total</code>,
+                            <code>currency</code>; leave out to hide the panel). Used by <code>QuotationDetailsModal</code>; receipts,
+                            invoices and credit notes should move to it. The printout reuses the helpers in <code>utils/lineItems.js</code>.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Loyalty look, 9 Dec 2026: tier emblems and the GitHub-style visits grid -->
+            <section class="col-12 col-xl-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h2 class="h5 mb-1">TierEmblem: one emblem per loyalty tier</h2>
+                        <code>src/components/Loyalty/TierEmblem.vue</code>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small">
+                            Bronze medal, Silver shield, Gold crown, Platinum diamond. Flat, in the tier's own shades, no shadows.
+                            Used on the loyalty card (58 px) and in the badge on the avatar's progress ring (16 px).
+                        </p>
+                        <div class="d-flex gap-4 align-items-end flex-wrap">
+                            <div v-for="t in ['bronze', 'silver', 'gold', 'platinum']" :key="t" class="text-center">
+                                <TierEmblem :tier="t" :size="58" />
+                                <div class="small text-muted text-capitalize mt-1">{{ t }}</div>
+                            </div>
+                        </div>
+                        <p class="small text-muted mt-3 mb-0">Props: <code>tier</code> (bronze | silver | gold | platinum), <code>size</code> (px).</p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="col-12 col-xl-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h2 class="h5 mb-1">VisitWeeksGrid: visits by week, GitHub style</h2>
+                        <code>src/components/Customers/VisitWeeksGrid.vue</code>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small">
+                            One square per week (not per day), columns are months, rows the weeks of the month. Shade = paid visits
+                            that week (none, 1, 2, 3, 4+), one hue; the current week is outlined. Hover shows the week, visits and spend.
+                        </p>
+                        <VisitWeeksGrid :weeks="demoVisitWeeks" :streak="demoStreak" />
+                        <p class="small text-muted mt-3 mb-0">
+                            Props: <code>weeks</code> (<code>customer.streak.weeks</code>: 52 × <code>{ start, visits, spend }</code>),
+                            <code>streak</code> (for "best streak"), <code>title</code>. Used on the quotation pop-up's Customer tab.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="col-12 col-xl-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h2 class="h5 mb-1">Chart hover text and colours</h2>
+                        <code>src/utils/chartTips.js · HighchartBasic</code>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small">
+                            Hover a column: the title on top, then one line per item with its figure in bold. Two groups compared
+                            use the primary and a subtle grey-blue. Up to 31 days show by day, up to 92 by week, longer by month.
+                        </p>
+                        <HighchartBasic :options="demoTipChart" :height="220" label="Sample: registered vs walk-ins by week" />
+                        <p class="small text-muted mt-3 mb-0">
+                            Exports: <code>tipTitle</code>, <code>tipRow</code>, <code>shortTip</code>, <code>speakingTooltip</code>,
+                            <code>TIP_BOX</code>, <code>CHART_COLORS</code>, <code>HEAT</code>. Remount a chart (<code>:key</code>)
+                            when its structure changes (bars ↔ stacked), as <code>chart.update</code> keeps old scales.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section class="col-12 col-xl-6">
+                <div class="card h-100">
+                    <div class="card-header">
+                        <h2 class="h5 mb-1">DateRangePicker with month presets</h2>
+                        <code>src/components/DatePickers/datePicker.facebookstyle.vue · month-presets</code>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small">
+                            Insight pages add <code>month-presets</code> for Last 3, 6 and 12 months (each from the 1st of its first
+                            month to today). The picker sits at the far right of the toolbar; Customers › Insights defaults to Last 12 months.
+                        </p>
+                        <div class="d-flex justify-content-end p-3 bg-light rounded-3 mb-3">
+                            <DateRangePicker v-model:date-from="demoMonthFrom" v-model:date-to="demoMonthTo" month-presets />
+                        </div>
+                        <p class="small text-muted mb-0">
+                            Picked: {{ demoMonthFrom ? demoMonthFrom.toDateString() : '–' }} → {{ demoMonthTo ? demoMonthTo.toDateString() : '–' }}
+                        </p>
+                    </div>
+                </div>
+            </section>
+
             <!-- Universal Search Omnibar (18 Nov 2026) -->
             <section class="col-12 col-xl-6">
                 <div class="card h-100">
@@ -2526,6 +2729,131 @@ function handleInventoryFilter() {
                     worker-name="Brian Mwangi"
                     :demo-items="demoProviderLogs"
                 />
+            </section>
+
+            <!-- Credit Note Reason & Stock Disposition Badges Showcase (8 Dec 2026) -->
+            <section class="mb-5">
+                <div class="card flat-card overflow-hidden">
+                    <div class="card-body border-bottom p-3 p-md-4">
+                        <h2 class="h5 mb-1">Credit Notes — Return Reasons &amp; Stock Dispositions</h2>
+                        <code>src/pages/Sell/helpers/creditNoteMeta.js</code> · <code>src/pages/Sell/CreditNotes.List.vue</code>
+                    </div>
+                    <div class="card-body p-3 p-md-4">
+                        <div class="small fw-semibold text-dark mb-2">Stock Dispositions</div>
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <span
+                                v-for="d in DISPOSITION_OPTIONS"
+                                :key="d.key"
+                                class="badge font-size-11 d-inline-flex align-items-center gap-1 px-2 py-1"
+                                :style="getDispositionMeta(d.key).style"
+                            >
+                                <Icon :icon="getDispositionMeta(d.key).icon" class="font-size-12" />
+                                <span>{{ d.label }}</span>
+                            </span>
+                        </div>
+                        <div class="small fw-semibold text-dark mb-2">Return Reason Tags</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <span
+                                v-for="r in REASON_OPTIONS"
+                                :key="r.key"
+                                class="badge font-size-11 px-2 py-1"
+                                :style="getReasonMeta(r.key).style"
+                            >
+                                {{ r.label }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Element Scrollbars (Sidebar SimpleBar Style) Showcase (7 Dec 2026) -->
+            <section class="mb-5">
+                <div class="card flat-card overflow-hidden">
+                    <div class="card-body border-bottom p-3 p-md-4">
+                        <h2 class="h5 mb-1">Element Scrollbars (Sidebar Menu Style)</h2>
+                        <code>src/assets/css/custom.css</code> · <code>.ps-scrollbar-autohide</code>
+                    </div>
+                    <div class="card-body p-3 p-md-4">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <div class="small fw-semibold text-dark mb-2">Always visible capsule (<code>4px</code> pill)</div>
+                                <div class="border rounded-3 bg-light p-2 overflow-y-auto" style="height: 150px;">
+                                    <div v-for="n in 10" :key="`sb-vis-${n}`" class="px-2 py-2 border-bottom bg-white rounded-2 mb-1 font-size-12 text-dark">
+                                        Scrollable row #{{ n }} — matches sidebar menu SimpleBar pill
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <div class="small fw-semibold text-dark mb-2">Hover auto-hide (<code>.ps-scrollbar-autohide</code>)</div>
+                                <div class="ps-scrollbar-autohide border rounded-3 bg-light p-2 overflow-y-auto" style="height: 150px;">
+                                    <div v-for="n in 10" :key="`sb-auto-${n}`" class="px-2 py-2 border-bottom bg-white rounded-2 mb-1 font-size-12 text-dark">
+                                        Auto-hide row #{{ n }} — fades in on pointer hover or focus
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Counter Service & Product Placeholders (7 Dec 2026) -->
+            <section class="mb-5">
+                <div class="card flat-card overflow-hidden">
+                    <div class="card-body border-bottom p-3 p-md-4">
+                        <h2 class="h5 mb-1">Counter Item &amp; Service Placeholders</h2>
+                        <code>src/components/Products/ProductThumbnail.vue</code> · <code>src/pages/Products/helpers/productMeta.js</code>
+                    </div>
+                    <div class="card-body p-3 p-md-4">
+                        <p class="small text-muted mb-3">
+                            Cart rows (<code>50×50</code>) and POS grid cards swap the shipping box for service icons matched to the service name or category, in the same neutral grey tone as <code>packaging.svg</code>.
+                        </p>
+                        <div class="row g-3">
+                            <div v-for="item in demoCounterPlaceholders" :key="item.id" class="col-12 col-sm-6 col-lg-4">
+                                <div class="border rounded-3 p-3 bg-white h-100 d-flex flex-column gap-3">
+                                    <ProductThumbnail :product="item" size="lg" />
+                                    <div class="d-flex align-items-center gap-2 pt-2 border-top">
+                                        <ProductThumbnail :product="item" size="md" />
+                                        <div class="min-w-0">
+                                            <div class="fw-semibold text-dark text-truncate font-size-13">{{ item.name }}</div>
+                                            <div class="text-muted font-size-11">{{ item.subtitle }}</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Interactive Floor Plan Designer Showcase (7 Dec 2026) -->
+            <section class="mb-5">
+                <div class="card flat-card overflow-hidden">
+                    <div class="card-body border-bottom p-3 p-md-4 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div>
+                            <h2 class="h5 mb-1">Interactive 2D Floor Plan &amp; Layout Editor</h2>
+                            <code>src/pages/Sell/components/FloorPlanCanvas.vue</code> · <code>src/pages/Sell/helpers/tableMeta.js</code>
+                        </div>
+                        <button
+                            type="button"
+                            class="btn btn-sm"
+                            :class="demoFloorEditMode ? 'btn-soft-primary border border-primary-subtle text-primary' : 'btn-white'"
+                            @click="demoFloorEditMode = !demoFloorEditMode"
+                        >
+                            {{ demoFloorEditMode ? 'Done Editing' : 'Try Edit Mode' }}
+                        </button>
+                    </div>
+                    <FloorPlanCanvas
+                        :tables="demoFloorTables"
+                        :sections="demoFloorSections"
+                        :selected-table-id="demoFloorSelectedId"
+                        :status-filter="demoFloorStatusFilter"
+                        editable
+                        v-model:edit-mode="demoFloorEditMode"
+                        @select-table="(t) => { if (t) demoFloorSelectedId = t.id }"
+                        @toggle-status-filter="(val) => { demoFloorStatusFilter = val }"
+                        @save-layout="() => { demoFloorEditMode = false }"
+                    />
+                </div>
             </section>
         </div>
 

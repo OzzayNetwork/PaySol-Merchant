@@ -16,12 +16,31 @@ export default {
     return tenantClient.post("/tables/sections", data);
   },
 
+  updateSection(id, data) {
+    return tenantClient.put(`/tables/sections/${id}`, data);
+  },
+
+  deleteSection(id) {
+    return tenantClient.delete(`/tables/sections/${id}`);
+  },
+
   createTable(data) {
     return tenantClient.post("/tables", data);
   },
 
   updateTable(id, data) {
     return tenantClient.put(`/tables/${id}`, data);
+  },
+
+  deleteTable(id) {
+    return tenantClient.delete(`/tables/${id}`);
+  },
+
+  saveLayout(branchId, tables) {
+    return tenantClient.patch("/tables/layout", {
+      branch_id: Number(branchId),
+      tables,
+    });
   },
 
   updateStatus(id, status, notes = null) {

@@ -35,6 +35,15 @@ function buildTabCartItem(item) {
       name: item.item_name || item.product?.name || "Item",
       sku: item.sku || item.product?.sku,
       image_url: item.product?.image_url || item.image_url || null,
+      type: item.product?.type || item.type || ((item.needs_provider ?? item.product?.needs_provider) ? "service" : null),
+      track_stock: item.product?.track_stock ?? item.track_stock ?? null,
+      category_name:
+        item.product?.category_name ||
+        (typeof item.product?.category === "object" && item.product?.category !== null
+          ? item.product.category.name
+          : item.product?.category) ||
+        item.category_name ||
+        "",
       size_label: item.product?.size_label || "",
       needs_provider: Boolean(item.needs_provider ?? item.product?.needs_provider),
       selling_price: Number(item.unit_price || 0),
@@ -270,6 +279,13 @@ export const useCartStore = defineStore("cart", {
             image_url: product.image_url || product.image,
             vat_type: product.vat_type || null,
             type: product.type || null,
+            track_stock: product.track_stock ?? null,
+            category_name:
+              product.category_name ||
+              (typeof product.category === 'object' && product.category !== null
+                ? product.category.name
+                : product.category) ||
+              '',
             needs_provider: Boolean(product.needs_provider),
             selling_price: Number(product.selling_price ?? product.price ?? product.sellingPrice ?? 0),
             stock: Number(product.stock_on_hand ?? product.stock ?? product.branch_stock ?? product.total_stock ?? product.stockLevel ?? 0),

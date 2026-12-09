@@ -4,7 +4,7 @@
       <div class="row g-0">
         <!-- Left: the background panel (hidden on phones) -->
         <div class="col-xl-8 col-lg-7 col-md-6 d-sm-none d-none d-md-block">
-          <div class="auth-full-bg pt-lg-5 p-4">
+          <div class="auth-full-bg auth-login-bg pt-lg-5 p-4">
             <div class="w-100">
               <div class="bg-overlay"></div>
               <div class="d-flex h-100 flex-column"></div>

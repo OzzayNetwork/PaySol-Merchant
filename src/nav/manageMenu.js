@@ -59,8 +59,18 @@ export default [
   // Floor and tables management (checkout S3 / restaurant operations)
   { label: 'Floor & Tables', to: '/sell/tables', icon: 'ri:restaurant-2-line', iconActive: 'ri:restaurant-2-fill', roles: SELLERS, otherLinks: ['/sell/tables'] },
 
-  // Find, view, print, download PDF and reprint receipts (26 Nov 2026)
-  { label: 'Receipts', to: '/sell/receipts', icon: 'ri:bill-line', iconActive: 'ri:bill-fill', roles: SELLERS, otherLinks: ['/sell/receipts'] },
+  // Sales: Receipts & Credit Notes (owner/manager) cleanly grouped (8 Dec 2026)
+  {
+    label: 'Sales',
+    icon: 'ri:bill-line',
+    iconActive: 'ri:bill-fill',
+    roles: SELLERS,
+    children: [
+      { label: 'Quotations', to: '/sell/quotations', roles: SELLERS },
+      { label: 'Receipts', to: '/sell/receipts', roles: SELLERS },
+      { label: 'Credit Notes', to: '/sell/credit-notes', roles: MANAGERS },
+    ],
+  },
 
   // Counter shifts & cash sessions history (22 Nov 2026)
   { label: 'Counter Shifts', to: '/shifts', icon: 'ri:time-line', iconActive: 'ri:time-fill', roles: SHIFT_TAKERS, otherLinks: ['/shifts'] },
@@ -123,6 +133,9 @@ export default [
 
   // Roles & Permissions mapping (/tenant/roles, /tenant/permissions, /staff/{id}/permissions, 6 Dec 2026)
   { label: 'Roles & Permissions', to: '/roles', icon: 'ri:shield-keyhole-line', iconActive: 'ri:shield-keyhole-fill', roles: MANAGERS, otherLinks: ['/roles'] },
+
+  // Customer book: loyalty, tabs, debt & delivery addresses (/tenant/customers, 8 Dec 2026)
+  { label: 'Customers', to: '/customers', icon: 'ri:group-line', iconActive: 'ri:group-fill', roles: MANAGERS, otherLinks: ['/customers'] },
 
   // Delivery riders & vehicle plates (/tenant/riders, 6 Dec 2026)
   { label: 'Riders', to: '/riders', icon: 'ri:e-bike-2-line', iconActive: 'ri:e-bike-2-fill', roles: MANAGERS, otherLinks: ['/riders'] },

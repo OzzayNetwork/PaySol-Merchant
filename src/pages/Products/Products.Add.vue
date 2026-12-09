@@ -20,6 +20,16 @@
         </div>
     </div>
 
+    <!-- Unsaved product from an earlier visit (refresh, closed tab, "Save draft & leave") -->
+    <DraftRestoreBanner
+        v-if="draftAvailable"
+        class="mb-3"
+        :saved-at="draftAvailable.savedAt"
+        :label="isEditing ? 'edit to this product' : 'product draft'"
+        @restore="draft.restore()"
+        @discard="draft.dismiss()"
+    />
+
     <div class="row justify-content-center">
         <div class="col-12">
             <div class="card" style="min-height: 76vh;">
@@ -748,9 +758,10 @@
     <!-- Leave-without-saving guard and the save-time review (informative, not blocking) -->
     <UnsavedChangesConfirm ref="leaveModal" modalId="productLeaveModal"
         title="Leave without saving?"
-        message="This product isn't saved yet. If you leave now, what you've keyed in will be lost."
-        stayText="Keep editing" leaveText="Leave anyway"
-        @confirm="guard.leave()" @cancel="guard.stay()" />
+        message="This product isn't saved yet. Keep what you've keyed in as a draft to pick up later (photos aren't kept), or leave without saving."
+        stayText="Keep editing" leaveText="Leave without saving" draftText="Save draft & leave"
+        @draft="draft.save(); guard.leave()"
+        @confirm="draft.clear(); guard.leave()" @cancel="guard.stay()" />
     <SaveReviewConfirm ref="reviewModal" modalId="productReviewModal"
         title="Add it as it is?" subtitle="A quick look before it goes in."
         :keyed="reviewSummary" :missing="reviewMissing" :saving="!!saving"
@@ -814,6 +825,8 @@ import SaveReviewConfirm from '@/components/guards/SaveReviewConfirm.vue'
 import PackTypeAddModal from '@/components/Data-tools/PackType.Add.modal.vue'
 import QuickCreate from './components/QuickCreate.modal.vue'
 import { useUnsavedGuard } from '@/composables/useUnsavedGuard'
+import { useFormDraft } from '@/composables/useFormDraft'
+import DraftRestoreBanner from '@/components/guards/DraftRestoreBanner.vue'
 import { useFieldFocus } from '@/composables/useFieldFocus'
 
 // Utils
@@ -1631,6 +1644,26 @@ const isDirty = computed(() => showInputs.value && (snapshotForm() !== pristineS
 watch(showInputs, (open) => { if (open) nextTick(markPristine) })
 const guard = useUnsavedGuard(() => isDirty.value, () => leaveModal.value?.open())
 
+// Recoverable draft (8 Dec 2026): everything typed is kept on this device; picked photos can't be
+const draft = useFormDraft(() => `product:${route.query.edit || 'new'}`, {
+    getState: () => ({ f: JSON.parse(JSON.stringify(form)), c: componentLines.value, k: keywordsText.value, nb: noBarcode.value }),
+    applyState: restoreProductDraft,
+    isDirty: () => isDirty.value,
+})
+const { available: draftAvailable } = draft
+watch([() => snapshotForm(), keywordsText], () => draft.schedule())
+
+function restoreProductDraft(d) {
+    const base = snapshotForm()   // what "unchanged" looks like right now (blank, or the loaded product)
+    Object.assign(form, d.f || {})
+    componentLines.value = d.c || []
+    keywordsText.value = d.k || ''
+    noBarcode.value = !!d.nb
+    showInputs.value = true
+    // Opening the form re-snapshots; put the baseline back afterwards so the restore counts as unsaved
+    setTimeout(() => { pristineSnap.value = base }, 0)
+}
+
 // Optional-but-useful fields worth a gentle nudge at save (why it helps + where to jump)
 const FIELD_META = {
     'Buying price': { why: 'See your real profit on every sale', focus: '#productCost' },
@@ -1894,6 +1927,7 @@ async function performSave(after) {
         }
 
         guard.disarm()   // saved — don't warn on the navigation/reset that follows
+        draft.clear()
         if (isEditing.value) {
             showToast('Changes Saved', `${product.name} has been updated.`)
             router.push({ path: `/products/${editId.value}`, query: { saved: '1' } })
@@ -1969,8 +2003,11 @@ onMounted(async () => {
     // Load it, prefill the form and skip the barcode step. (Nothing else below runs for an edit.)
     if (route.query.edit) {
         await loadForEdit(route.query.edit)
+        await nextTick()
+        draft.check()   // unsaved edits from earlier?
         return
     }
+    draft.check()
     // Products & Prices' Create → Service (?type=service): a service has no barcode, so open the form as a service
     // Create → Recipe / Bundle (?type=recipe|bundle) work the same way (29 Nov 2026)
     if (['service', 'recipe', 'bundle'].includes(route.query.type)) {

@@ -43,18 +43,10 @@
               :class="{ 'service-detail-row': mode === 'allocate' && allocatedEntries.length > 0 }"
             >
               <div class="d-flex align-items-center gap-2 min-w-0">
-                <div
-                  class="rounded-2 bg-light border d-flex align-items-center justify-content-center overflow-hidden flex-shrink-0"
-                  style="width: 38px; height: 38px;"
-                >
-                  <img
-                    v-if="productImage"
-                    :src="productImage"
-                    :alt="productName"
-                    class="w-100 h-100 object-fit-contain p-1"
-                  />
-                  <Icon v-else icon="ri:scissors-cut-line" class="text-primary fs-5" />
-                </div>
+                <ProductThumbnail
+                  :product="modalDisplayProduct"
+                  size="sm"
+                />
                 <div class="min-w-0">
                   <div class="fw-bold font-size-14 text-dark text-truncate">{{ productName }}</div>
                   <div class="font-size-12 text-muted">
@@ -456,6 +448,7 @@
 import { ref, computed, watch, nextTick } from 'vue';
 import { Icon } from '@iconify/vue';
 import ReferenceAlert from '@/components/ReferenceAlert.vue';
+import ProductThumbnail from '@/components/Products/ProductThumbnail.vue';
 import serviceWorkersApi from '@/api/serviceWorkers';
 import { useAuthStore } from '@/stores/auth';
 import { PRODUCT_TAG_TONES, productTagStyle } from '@/pages/Products/helpers/productMeta';
@@ -484,9 +477,16 @@ const productName = computed(() =>
   props.product?.name || props.product?.productname || props.editingItem?.product?.name || 'Service'
 );
 
-const productImage = computed(() =>
-  props.product?.image_url || props.product?.image || props.editingItem?.product?.image_url || null
-);
+const modalDisplayProduct = computed(() => {
+  const base = props.product || props.editingItem?.product || {};
+  return {
+    ...base,
+    name: productName.value,
+    type: base.type || 'service',
+    needs_provider: true,
+    image_url: base.image_url || base.image || props.editingItem?.product?.image_url || null,
+  };
+});
 
 const productDuration = computed(() =>
   props.product?.service_duration_min || props.editingItem?.product?.service_duration_min || null

@@ -17,9 +17,11 @@
             </div>
             <div>
               <h5 class="modal-title font-size-16 fw-bold mb-0" id="addCustomerModalLabel">
-                Register Customer
+                {{ editingId ? 'Edit customer' : 'Register Customer' }}
               </h5>
-              <p class="text-muted font-size-12 mb-0">Quick add customer without losing active cart</p>
+              <p class="text-muted font-size-12 mb-0">
+                {{ editingId ? 'Update their details. Balances and points stay as they are.' : 'Quick add customer without losing active cart' }}
+              </p>
             </div>
           </div>
           <button
@@ -75,22 +77,11 @@
               />
             </div>
 
-            <!-- Contact Person for Business -->
-            <div v-if="form.customer_type === 'business'" class="mb-3">
-              <label class="form-label font-size-13 fw-semibold text-dark mb-1">Contact Person</label>
-              <input
-                v-model="form.contact_person"
-                type="text"
-                class="form-control"
-                placeholder="e.g. Peter Njoroge"
-              />
-            </div>
-
             <!-- Phone & Email -->
             <div class="row g-3 mb-3">
               <div class="col-sm-6">
                 <label class="form-label font-size-13 fw-semibold text-dark mb-1 d-flex align-items-center justify-content-between">
-                  <span>Phone Number</span>
+                  <span>Phone Number <span class="text-danger">*</span></span>
                   <span v-if="isCheckingPhone" class="spinner-border spinner-border-sm text-primary" role="status"></span>
                 </label>
                 <div class="input-group">
@@ -99,12 +90,15 @@
                     v-model="form.phone"
                     type="tel"
                     class="form-control"
+                    :class="{ 'is-invalid': phoneError }"
                     placeholder="712 345 678"
                     maxlength="15"
+                    required
                     @input="handlePhoneInput"
                     autocomplete="off"
                   />
                 </div>
+                <small v-if="phoneError" class="text-danger font-size-11 d-block mt-1">{{ phoneError }}</small>
 
                 <!-- Existing Customer Warning Alert -->
                 <div
@@ -134,9 +128,96 @@
               </div>
             </div>
 
+            <!-- Gender (individuals, optional; tap again to clear) -->
+            <div v-if="form.customer_type === 'individual'" class="mb-3">
+              <label class="form-label font-size-13 fw-semibold text-dark mb-1">
+                Gender <span class="text-muted fw-normal font-size-12">— optional</span>
+              </label>
+              <div class="d-flex flex-wrap gap-2">
+                <button
+                  v-for="g in GENDERS"
+                  :key="g.value"
+                  type="button"
+                  class="btn btn-sm px-3 py-2 fw-semibold font-size-13 cq-chip"
+                  :class="form.gender === g.value ? 'btn-soft-primary is-on' : 'btn-white border text-secondary'"
+                  :aria-pressed="form.gender === g.value"
+                  @click="form.gender = form.gender === g.value ? null : g.value"
+                >
+                  {{ g.label }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Organisation details (business customers) -->
+            <div v-if="form.customer_type === 'business'" class="border rounded-3 p-3 mb-3 bg-light-subtle">
+              <h6 class="font-size-13 fw-bold text-dark mb-3 d-flex align-items-center gap-2">
+                <i class="bx bx-id-card text-primary font-size-16"></i> Who we deal with
+              </h6>
+              <div class="row g-2 mb-3">
+                <div class="col-sm-6">
+                  <label class="form-label font-size-12 text-muted mb-1">Contact person</label>
+                  <input v-model="form.contact_person_name" type="text" class="form-control" placeholder="e.g. Peter Njoroge" maxlength="150" />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label font-size-12 text-muted mb-1">Their role</label>
+                  <input v-model="form.contact_person_role" type="text" class="form-control" placeholder="e.g. Procurement officer" maxlength="100" />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label font-size-12 text-muted mb-1">Their phone</label>
+                  <input v-model="form.contact_person_phone" type="tel" class="form-control" placeholder="0712 345 678" maxlength="30" />
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label font-size-12 text-muted mb-1">Industry</label>
+                  <select v-model="form.industry" class="form-select">
+                    <option :value="null">Choose…</option>
+                    <option v-for="ind in industryOptions" :key="ind" :value="ind">{{ ind }}</option>
+                  </select>
+                </div>
+              </div>
+              <h6 class="font-size-13 fw-bold text-dark mb-2 d-flex align-items-center gap-2">
+                <i class="bx bx-wallet text-primary font-size-16"></i> Credit
+              </h6>
+              <div class="row g-2">
+                <div class="col-sm-6">
+                  <label class="form-label font-size-12 text-muted mb-1">Payment terms</label>
+                  <select v-model="form.payment_terms_days" class="form-select">
+                    <option v-for="t in termOptions" :key="String(t.value)" :value="t.value">{{ t.label }}</option>
+                  </select>
+                </div>
+                <div class="col-sm-6">
+                  <label class="form-label font-size-12 text-muted mb-1">Credit limit</label>
+                  <div class="input-group">
+                    <span class="input-group-text bg-light text-muted font-size-12">KES</span>
+                    <input
+                      :value="form.credit_limit"
+                      type="text"
+                      inputmode="numeric"
+                      class="form-control"
+                      placeholder="0 = no credit"
+                      @input="form.credit_limit = $event.target.value.replace(/[^\d]/g, '')"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Birthday (individuals): month + day only, for birthday promotions -->
+            <div v-if="form.customer_type === 'individual'" class="mb-3">
+              <label class="form-label font-size-13 fw-semibold text-dark mb-1 d-flex align-items-center gap-1">
+                <i class="bx bx-cake text-primary font-size-15"></i>
+                <span>Birthday</span>
+                <span class="text-muted fw-normal font-size-12">— for birthday offers, no year needed</span>
+              </label>
+              <BirthdayInput v-model:month="form.birth_month" v-model:day="form.birth_day" />
+              <small v-if="form.birth_month && !form.birth_day" class="text-warning font-size-11 d-block mt-1">Type the day too, or clear the month.</small>
+              <small v-else-if="!form.birth_month && form.birth_day" class="text-warning font-size-11 d-block mt-1">Pick the month too, or clear the day.</small>
+            </div>
+
             <!-- KRA PIN -->
             <div class="mb-3">
-              <label class="form-label font-size-13 fw-semibold text-dark mb-1">KRA Tax PIN</label>
+              <label class="form-label font-size-13 fw-semibold text-dark mb-1">
+                KRA Tax PIN <span class="text-muted fw-normal font-size-12">— optional</span>
+              </label>
               <input
                 v-model="form.tax_pin"
                 type="text"
@@ -147,8 +228,9 @@
               />
             </div>
 
-            <!-- Delivery Address Toggle Card -->
+            <!-- Delivery Address Toggle Card (new customers; addresses are managed elsewhere) -->
             <div
+              v-if="!editingId"
               class="border rounded-3 mb-3 overflow-hidden"
               :class="showAddressFields ? 'border-primary' : 'border-light-subtle'"
             >
@@ -280,11 +362,12 @@
             type="submit"
             form="quickCustomerForm"
             class="btn btn-primary d-inline-flex align-items-center gap-2 px-4 font-size-13 fw-semibold shadow-sm"
-            :disabled="isSubmitting || !form.name.trim()"
+            :disabled="isSubmitting || !canSubmit"
           >
             <span v-if="isSubmitting" class="spinner-border spinner-border-sm" role="status"></span>
             <i v-else class="bx bx-check-circle font-size-16"></i>
-            <span>{{ isSubmitting ? 'Registering...' : 'Save & Attach Customer' }}</span>
+            <span v-if="editingId">{{ isSubmitting ? 'Saving...' : 'Save changes' }}</span>
+            <span v-else>{{ isSubmitting ? 'Registering...' : 'Save & Attach Customer' }}</span>
           </button>
         </div>
       </div>
@@ -293,16 +376,23 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue';
+import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
 import customersApi from '@/api/customers';
 import GoogleLocationInput from '@/components/GoogleLocationInput.vue';
 import GoogleMapPreview from '@/components/GoogleMapPreview.vue';
+import BirthdayInput from '@/components/BirthdayInput.vue';
+import { GENDERS, INDUSTRIES, PAYMENT_TERMS } from '@/pages/Customers/helpers/customerMeta';
 
-const emit = defineEmits(['customer-created']);
+// customer-updated (8 Dec 2026): emitted after openEdit() + save
+const emit = defineEmits(['customer-created', 'customer-updated']);
+
+// Set by openEdit(): the form then PATCHes this customer instead of registering a new one
+const editingId = ref(null);
 
 const isSubmitting = ref(false);
 const isCheckingPhone = ref(false);
 const existingCustomer = ref(null);
+const phoneError = ref('');
 const showAddressFields = ref(false);
 const mapSearchQuery = ref('');
 const modalRef = ref(null);
@@ -311,12 +401,22 @@ let phoneSearchTimeout = null;
 
 const form = reactive({
   name: '',
-  contact_person: '',
   phone: '',
   email: '',
   customer_type: 'individual',
   tax_pin: '',
+  birth_month: null,
+  birth_day: null,
   notes: '',
+  // Individuals
+  gender: null,
+  // Organisations (business customers)
+  contact_person_name: '',
+  contact_person_phone: '',
+  contact_person_role: '',
+  industry: null,
+  payment_terms_days: null,
+  credit_limit: '',
   address: {
     town_city: '',
     estate_area: '',
@@ -329,9 +429,31 @@ const form = reactive({
   },
 });
 
+const phoneDigits = computed(() => form.phone.replace(/\D/g, ''));
+
+// Keep a stored value listed even if it isn't one of the presets
+const industryOptions = computed(() =>
+  form.industry && !INDUSTRIES.includes(form.industry) ? [form.industry, ...INDUSTRIES] : INDUSTRIES
+);
+const termOptions = computed(() =>
+  form.payment_terms_days !== null && !PAYMENT_TERMS.some((t) => t.value === form.payment_terms_days)
+    ? [...PAYMENT_TERMS, { value: form.payment_terms_days, label: `Within ${form.payment_terms_days} days` }]
+    : PAYMENT_TERMS
+);
+
+// Name + a real phone (9+ digits), no duplicate number, and a complete birthday if one was started
+const canSubmit = computed(() =>
+  form.name.trim() !== ''
+  && phoneDigits.value.length >= 9
+  && !existingCustomer.value
+  // Birthday is optional, but month and day go together
+  && (!!form.birth_month === !!form.birth_day)
+);
+
 const handlePhoneInput = () => {
   const raw = form.phone.replace(/\D/g, '');
   existingCustomer.value = null;
+  phoneError.value = '';
 
   if (raw.length < 9) return;
 
@@ -344,7 +466,8 @@ const handlePhoneInput = () => {
       const items = res.data?.data || res.data || [];
       const match = items.find((c) => {
         const cPhone = (c.phone || '').replace(/\D/g, '');
-        return cPhone.endsWith(raw.slice(-9));
+        // When editing, the customer's own number isn't a duplicate
+        return c.id !== editingId.value && cPhone.endsWith(raw.slice(-9));
       });
       if (match) {
         existingCustomer.value = match;
@@ -406,13 +529,23 @@ const onLocationCleared = () => {
 };
 
 const resetForm = () => {
+  editingId.value = null;
   form.name = '';
-  form.contact_person = '';
+  form.gender = null;
+  form.contact_person_name = '';
+  form.contact_person_phone = '';
+  form.contact_person_role = '';
+  form.industry = null;
+  form.payment_terms_days = null;
+  form.credit_limit = '';
   form.phone = '';
   form.email = '';
   form.customer_type = 'individual';
   form.tax_pin = '';
+  form.birth_month = null;
+  form.birth_day = null;
   form.notes = '';
+  phoneError.value = '';
   form.address.town_city = '';
   form.address.estate_area = '';
   form.address.county = '';
@@ -435,6 +568,11 @@ const closeModal = () => {
 
 const handleSubmit = async () => {
   if (!form.name.trim()) return;
+  if (phoneDigits.value.length < 9) {
+    phoneError.value = 'A phone number is required.';
+    return;
+  }
+  if (!canSubmit.value) return;
 
   isSubmitting.value = true;
   try {
@@ -443,36 +581,96 @@ const handleSubmit = async () => {
       ? (cleanPhone.startsWith('0') ? cleanPhone : cleanPhone.startsWith('254') ? `0${cleanPhone.slice(3)}` : `0${cleanPhone}`)
       : null;
 
+    const isIndividual = form.customer_type === 'individual';
+    const isBusiness = !isIndividual;
     const payload = {
       name: form.name.trim(),
       phone: formattedPhone,
       email: form.email.trim() || null,
       customer_type: form.customer_type,
       tax_pin: form.tax_pin.trim() ? form.tax_pin.trim().toUpperCase() : null,
-      notes: [
-        form.contact_person ? `Contact: ${form.contact_person.trim()}` : null,
-        form.notes ? form.notes.trim() : null,
-      ].filter(Boolean).join(' | ') || null,
+      birth_month: isIndividual && form.birth_month && form.birth_day ? form.birth_month : null,
+      birth_day: isIndividual && form.birth_month && form.birth_day ? form.birth_day : null,
+      notes: form.notes ? form.notes.trim() : null,
+      // Individuals
+      gender: isIndividual ? form.gender : null,
+      // Organisations
+      contact_person_name: isBusiness ? (form.contact_person_name.trim() || null) : null,
+      contact_person_phone: isBusiness ? (form.contact_person_phone.trim() || null) : null,
+      contact_person_role: isBusiness ? (form.contact_person_role.trim() || null) : null,
+      industry: isBusiness ? form.industry : null,
+      payment_terms_days: isBusiness ? form.payment_terms_days : null,
     };
+    if (isBusiness && form.credit_limit !== '') payload.credit_limit = Number(form.credit_limit);
 
-    if (showAddressFields.value && (form.address.town_city || form.address.building || form.address.estate_area || mapSearchQuery.value)) {
+    if (!editingId.value && showAddressFields.value && (form.address.town_city || form.address.building || form.address.estate_area || mapSearchQuery.value)) {
       payload.address = {
         ...form.address,
         building: form.address.building || mapSearchQuery.value || null,
       };
     }
 
-    const res = await customersApi.create(payload);
-    const customer = res.data?.customer || res.data;
-
-    emit('customer-created', customer);
+    if (editingId.value) {
+      const res = await customersApi.update(editingId.value, payload);
+      emit('customer-updated', res.data?.customer || res.data);
+    } else {
+      const res = await customersApi.create(payload);
+      emit('customer-created', res.data?.customer || res.data);
+    }
     resetForm();
     closeModal();
   } catch (error) {
     console.error('Error creating customer:', error);
-    alert(error.response?.data?.message || 'Failed to register customer. Please try again.');
+    const errs = error.response?.data?.errors || {};
+    if (errs.phone?.length) {
+      // e.g. "This number is already registered to …" — show it on the field
+      phoneError.value = errs.phone[0];
+    } else {
+      alert(error.response?.data?.message || 'Failed to register customer. Please try again.');
+    }
   } finally {
     isSubmitting.value = false;
   }
 };
+
+// ---- Edit an existing customer (8 Dec 2026) ----
+// Prefills the form and opens the modal; Save then PATCHes and emits customer-updated.
+function openEdit(c) {
+  if (!c?.id) return;
+  resetForm();
+  editingId.value = c.id;
+  form.customer_type = c.customer_type === 'business' ? 'business' : 'individual';
+  form.name = c.name || '';
+  // The field shows +254 in front, so drop a leading 0 / 254
+  form.phone = String(c.phone || '').replace(/\s+/g, '').replace(/^\+?254/, '').replace(/^0/, '');
+  form.email = c.email || '';
+  form.tax_pin = c.tax_pin || '';
+  form.birth_month = c.birth_month || null;
+  form.birth_day = c.birth_day || null;
+  form.notes = c.notes || '';
+  form.gender = c.gender || null;
+  form.contact_person_name = c.contact_person_name || '';
+  form.contact_person_phone = c.contact_person_phone || '';
+  form.contact_person_role = c.contact_person_role || '';
+  form.industry = c.industry || null;
+  form.payment_terms_days = c.payment_terms_days ?? null;
+  form.credit_limit = Number(c.credit_limit) > 0 ? String(Math.round(Number(c.credit_limit))) : '';
+  if (window.bootstrap && modalRef.value) {
+    window.bootstrap.Modal.getOrCreateInstance(modalRef.value).show();
+  }
+}
+
+// Closing an edit (X, backdrop, Esc) drops it, so the next "Add customer" opens blank.
+// A half-typed NEW customer is kept, as before, so a slip doesn't lose the work.
+const onHidden = () => { if (editingId.value && !isSubmitting.value) resetForm(); };
+onMounted(() => modalRef.value?.addEventListener('hidden.bs.modal', onHidden));
+onBeforeUnmount(() => modalRef.value?.removeEventListener('hidden.bs.modal', onHidden));
+
+defineExpose({ openEdit, resetForm });
 </script>
+
+<style scoped>
+.cq-chip.is-on {
+  outline: 1px solid #2164f3;
+}
+</style>

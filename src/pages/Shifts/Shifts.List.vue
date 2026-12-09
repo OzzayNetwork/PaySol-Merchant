@@ -1058,15 +1058,4 @@ onBeforeUnmount(() => {
 .letter-spacing-1 {
   letter-spacing: 0.5px;
 }
-
-.custom-scroll::-webkit-scrollbar {
-  width: 5px;
-}
-.custom-scroll::-webkit-scrollbar-track {
-  background: #f8f9fa;
-}
-.custom-scroll::-webkit-scrollbar-thumb {
-  background: #ced4da;
-  border-radius: 4px;
-}
 </style>

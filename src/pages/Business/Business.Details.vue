@@ -770,6 +770,8 @@
                                                     :show-branch="form.report_show_branch"
                                                     :show-kra-pin="form.report_show_kra_pin"
                                                     :show-tagline="form.report_show_tagline"
+                                                    :show-signature="form.report_show_signature"
+                                                    :signature-labels="form.report_signature_labels"
                                                     :primary-color="form.primary_color || '#2b59ff'"
                                                     :accent-color="form.accent_color || '#10b981'"
                                                     :business-name="form.name || 'YOUR BUSINESS NAME'"
@@ -976,7 +978,7 @@
                                                 <div class="fw-bold text-dark font-size-12">Print KRA PIN on Receipts</div>
                                                 <div class="text-muted font-size-11">Prints the business KRA PIN on customer receipts for tax records.</div>
                                             </div>
-                                            <div class="form-check form-switch m-0">
+                                            <div class="form-check form-switch design-switch m-0">
                                                 <input class="form-check-input" type="checkbox" role="switch" v-model="form.receipt_show_kra_pin" />
                                             </div>
                                         </div>
@@ -1173,7 +1175,7 @@
                                                 <label class="form-label fw-bold font-size-12">Bank &amp; M-Pesa Remittance</label>
                                                 <div class="d-flex align-items-center justify-content-between p-2 rounded border bg-light">
                                                     <span class="font-size-12 text-dark">Print Bank Accounts</span>
-                                                    <div class="form-check form-switch m-0">
+                                                    <div class="form-check form-switch design-switch m-0">
                                                         <input class="form-check-input" type="checkbox" role="switch" v-model="form.invoice_show_bank" />
                                                     </div>
                                                 </div>
@@ -1413,15 +1415,70 @@
                                                 <small class="text-muted font-size-11">e.g. QT-2026-0001</small>
                                             </div>
 
+                                            <!-- Quotation defaults (9 Dec 2026): what a new quote starts with, and what prints -->
                                             <div class="col-md-6">
-                                                <label class="form-label fw-bold font-size-12">Default Quote Validity Period</label>
-                                                <select v-model="form.quote_validity" class="form-select font-size-12">
-                                                    <option value="7 days">7 days</option>
-                                                    <option value="14 days">14 days</option>
-                                                    <option value="30 days">30 days</option>
-                                                    <option value="60 days">60 days</option>
-                                                </select>
-                                                <small class="text-muted font-size-11">Prices remain guaranteed for this duration from date of issuance.</small>
+                                                <label class="form-label fw-bold font-size-12">A new quote stays valid for</label>
+                                                <div class="input-group">
+                                                    <input v-model.number="form.quote_validity_days" type="number" min="1" max="365" class="form-control font-size-12" />
+                                                    <span class="input-group-text font-size-12">days</span>
+                                                </div>
+                                                <div class="d-flex flex-wrap gap-1 mt-2">
+                                                    <button
+                                                        v-for="d in [7, 14, 30, 60]"
+                                                        :key="d"
+                                                        type="button"
+                                                        class="btn btn-sm font-size-11 py-0 px-2"
+                                                        :class="Number(form.quote_validity_days) === d ? 'btn-primary' : 'btn-white border'"
+                                                        @click="form.quote_validity_days = d"
+                                                    >
+                                                        {{ d }} days
+                                                    </button>
+                                                </div>
+                                                <small class="text-muted font-size-11">Sets "Valid until" on new quotes; it can still be changed on each quote.</small>
+                                            </div>
+
+                                            <div class="col-md-6">
+                                                <label class="form-label fw-bold font-size-12">Footer message</label>
+                                                <input v-model="form.quote_footer" type="text" maxlength="200" class="form-control font-size-12" placeholder="Quotation · Thank you for considering us" />
+                                                <small class="text-muted font-size-11">Printed at the bottom of every quotation.</small>
+                                            </div>
+
+                                            <div class="col-12">
+                                                <label class="form-label fw-bold font-size-12">Default terms</label>
+                                                <textarea v-model="form.quote_terms" class="form-control font-size-12" rows="3" maxlength="5000"
+                                                    placeholder="e.g. 50% deposit confirms the order. Prices hold until the valid-until date."></textarea>
+                                                <small class="text-muted font-size-11">New quotes start with these terms. Left empty, the invoice terms are used.</small>
+                                            </div>
+
+                                            <div class="col-12">
+                                                <label class="form-label fw-bold font-size-12">Default notes</label>
+                                                <textarea v-model="form.quote_notes" class="form-control font-size-12" rows="2" maxlength="5000"
+                                                    placeholder="e.g. Delivery within Nairobi is free."></textarea>
+                                            </div>
+
+                                            <div class="col-12">
+                                                <label class="form-label fw-bold font-size-12 mb-2">On the printed quotation</label>
+                                                <div class="d-flex flex-wrap gap-3">
+                                                    <label class="form-check form-switch design-switch mb-0 cursor-pointer">
+                                                        <input v-model="form.quote_show_line_details" class="form-check-input mt-0" type="checkbox" role="switch" />
+                                                        <span class="font-size-12 text-dark">Type and VAT under each item</span>
+                                                    </label>
+                                                    <label class="form-check form-switch design-switch mb-0 cursor-pointer">
+                                                        <input v-model="form.quote_show_descriptions" class="form-check-input mt-0" type="checkbox" role="switch" />
+                                                        <span class="font-size-12 text-dark">Item descriptions</span>
+                                                    </label>
+                                                    <label class="form-check form-switch design-switch mb-0 cursor-pointer">
+                                                        <input v-model="form.quote_show_discounts" class="form-check-input mt-0" type="checkbox" role="switch" />
+                                                        <span class="font-size-12 text-dark">Discount on each line</span>
+                                                    </label>
+                                                    <label class="form-check form-switch design-switch mb-0 cursor-pointer">
+                                                        <input v-model="form.report_show_signature" class="form-check-input mt-0" type="checkbox" role="switch" />
+                                                        <span class="font-size-12 text-dark">Signature lines (every document)</span>
+                                                    </label>
+                                                </div>
+                                                <small class="text-muted font-size-11 d-block mt-1">
+                                                    The header design, fonts and colours are the ones in Report headers above; on a quotation, Customise opens the Design Studio.
+                                                </small>
                                             </div>
                                         </div>
                                     </div>
@@ -1653,6 +1710,8 @@
                                                                     :show-branch="form.report_show_branch"
                                                                     :show-kra-pin="form.report_show_kra_pin"
                                                                     :show-tagline="form.report_show_tagline"
+                                                    :show-signature="form.report_show_signature"
+                                                    :signature-labels="form.report_signature_labels"
                                                                     :primary-color="form.primary_color || '#1e56a0'"
                                                                     :accent-color="form.accent_color || '#0f172a'"
                                                                     :business-name="form.name || 'YOUR BUSINESS NAME'"
@@ -1698,19 +1757,58 @@
                                             <div class="col-md-6">
                                                 <label class="form-label fw-bold font-size-12 mb-2">Header Details</label>
                                                 <div class="d-flex flex-wrap gap-3 pt-1">
-                                                    <label class="form-check form-switch d-inline-flex align-items-center gap-2 mb-0 cursor-pointer">
+                                                    <label class="form-check form-switch design-switch mb-0 cursor-pointer">
                                                         <input v-model="form.report_show_branch" class="form-check-input mt-0" type="checkbox" role="switch" />
                                                         <span class="font-size-12 text-dark">Show Branch</span>
                                                     </label>
-                                                    <label class="form-check form-switch d-inline-flex align-items-center gap-2 mb-0 cursor-pointer">
+                                                    <label class="form-check form-switch design-switch mb-0 cursor-pointer">
                                                         <input v-model="form.report_show_kra_pin" class="form-check-input mt-0" type="checkbox" role="switch" />
                                                         <span class="font-size-12 text-dark">Show KRA PIN</span>
                                                     </label>
-                                                    <label class="form-check form-switch d-inline-flex align-items-center gap-2 mb-0 cursor-pointer">
+                                                    <label class="form-check form-switch design-switch mb-0 cursor-pointer">
                                                         <input v-model="form.report_show_tagline" class="form-check-input mt-0" type="checkbox" role="switch" />
                                                         <span class="font-size-12 text-dark">Show Tagline</span>
                                                     </label>
+                                                    <!-- One tick for every printed document (9 Dec 2026) -->
+                                                    <label class="form-check form-switch design-switch mb-0 cursor-pointer" title="Name, signature and date lines at the bottom of every printed document">
+                                                        <input v-model="form.report_show_signature" class="form-check-input mt-0" type="checkbox" role="switch" />
+                                                        <span class="font-size-12 text-dark">Show signature lines</span>
+                                                    </label>
                                                 </div>
+                                            </div>
+                                            <!-- Signature boxes: who signs is the business's choice (Kelvin, 9 Dec 2026) -->
+                                            <div v-if="form.report_show_signature" class="col-12">
+                                                <label class="form-label fw-bold font-size-12 mb-1">Signature boxes</label>
+                                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                                    <div v-for="(label, i) in form.report_signature_labels" :key="i" class="input-group input-group-sm" style="max-width: 240px;">
+                                                        <input
+                                                            v-model="form.report_signature_labels[i]"
+                                                            type="text"
+                                                            maxlength="40"
+                                                            class="form-control font-size-12"
+                                                            placeholder="e.g. Approved by"
+                                                            :aria-label="`Signature box ${i + 1} name`"
+                                                        />
+                                                        <button
+                                                            v-if="form.report_signature_labels.length > 1"
+                                                            type="button"
+                                                            class="btn btn-white border"
+                                                            :aria-label="`Remove signature box ${i + 1}`"
+                                                            @click="form.report_signature_labels.splice(i, 1)"
+                                                        >
+                                                            <Icon icon="ri:close-line" />
+                                                        </button>
+                                                    </div>
+                                                    <button
+                                                        v-if="form.report_signature_labels.length < 3"
+                                                        type="button"
+                                                        class="btn btn-sm btn-white border font-size-12 d-inline-flex align-items-center gap-1"
+                                                        @click="form.report_signature_labels.push('')"
+                                                    >
+                                                        <Icon icon="ri:add-line" /> Add a box
+                                                    </button>
+                                                </div>
+                                                <small class="text-muted font-size-11">Name each box for whoever signs (Approved by, Received by, Customer…). Each gets Name, Signature and Date lines, on every printed document.</small>
                                             </div>
                                         </div>
 
@@ -1781,6 +1879,8 @@
                                                         :show-branch="form.report_show_branch"
                                                         :show-kra-pin="form.report_show_kra_pin"
                                                         :show-tagline="form.report_show_tagline"
+                                                    :show-signature="form.report_show_signature"
+                                                    :signature-labels="form.report_signature_labels"
                                                         :primary-color="form.primary_color || '#1e56a0'"
                                                         :accent-color="form.accent_color || '#0f172a'"
                                                         :business-name="form.name || 'YOUR BUSINESS NAME'"
@@ -1858,6 +1958,51 @@
                                     tabindex="0"
                                     class="google-info-row is-clickable"
                                     :class="{ 'opacity-50': row.disabledWhenOff && !form.tabs_enabled }"
+                                    @click="openFieldEditor(row)"
+                                    @keydown.enter.prevent="openFieldEditor(row)"
+                                    @keydown.space.self.prevent="openFieldEditor(row)"
+                                >
+                                    <span class="google-info-label">
+                                        <span class="google-info-label-icon" :class="row.iconTone || 'is-blue'" aria-hidden="true">
+                                            <Icon :icon="row.icon" />
+                                        </span>
+                                        <span class="google-info-label-text">
+                                            <span>{{ row.label }}</span>
+                                            <FieldHelpTip
+                                                v-if="row.helpTip"
+                                                :title="row.helpTip.title"
+                                                :clue="row.helpTip.clue"
+                                                :text="row.helpTip.text"
+                                                :example="row.helpTip.example"
+                                            />
+                                        </span>
+                                    </span>
+                                    <div class="google-info-value-wrap">
+                                        <div class="google-info-value">{{ row.displayValue }}</div>
+                                        <div v-if="row.hint" class="google-info-hint">{{ row.hint }}</div>
+                                    </div>
+                                    <span class="google-info-action">
+                                        <Icon icon="ri:arrow-right-s-line" class="font-size-20" />
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="google-info-section">
+                            <div class="google-info-card-head">
+                                <h5 class="fw-semibold text-black mb-1 font-size-16">Returns &amp; credit note limits</h5>
+                                <p class="text-muted font-size-13 mb-0">
+                                    Control how long after a sale items can be returned or credited, and whether owners may approve late exceptions.
+                                </p>
+                            </div>
+
+                            <div class="google-info-list">
+                                <div
+                                    v-for="row in returnRuleRows"
+                                    :key="row.key"
+                                    role="button"
+                                    tabindex="0"
+                                    class="google-info-row is-clickable"
                                     @click="openFieldEditor(row)"
                                     @keydown.enter.prevent="openFieldEditor(row)"
                                     @keydown.space.self.prevent="openFieldEditor(row)"
@@ -2444,6 +2589,7 @@ import ReportDocumentPreview from "@/components/Reports/ReportDocumentPreview.vu
 import DocumentDesignerModal from "@/components/Documents/DocumentDesignerModal.vue";
 import FieldHelpTip from "@/components/Guidance/FieldHelpTip.vue";
 import { WEEK_START_OPTIONS, PAY_CYCLE_OPTIONS, describeSchedule, getPayCycleRanges } from "@/utils/payCycles";
+import { applyTenantLocale } from "@/utils/dates";
 import successImage from "@/assets/images/icons/check.png";
 import errorImage from "@/assets/images/icons/error.png";
 import paysolLogoUrl from "@/assets/images/color-log0.svg";
@@ -2706,6 +2852,8 @@ const liveReportBranding = computed(() => ({
         show_branch: form.report_show_branch,
         show_kra_pin: form.report_show_kra_pin,
         show_tagline: form.report_show_tagline,
+        show_signature: form.report_show_signature,
+        signature_labels: form.report_signature_labels,
         footer_label: form.report_footer_label,
         disclaimer: form.report_disclaimer,
     },
@@ -2720,6 +2868,8 @@ function onReportDesignerStyleChange(st) {
     form.report_show_branch = st.showBranch;
     form.report_show_kra_pin = st.showKraPin;
     form.report_show_tagline = st.showTagline;
+    if (typeof st.showSignature === "boolean") form.report_show_signature = st.showSignature;
+    if (Array.isArray(st.signatureLabels)) form.report_signature_labels = [...st.signatureLabels];
     form.report_footer_label = st.footerLabel;
     form.report_disclaimer = st.disclaimer;
 }
@@ -2821,6 +2971,13 @@ const form = reactive({
     receipt_prefix: "RCT-",
     quote_prefix: "QT-",
     quote_validity: "30 days",
+    quote_validity_days: 30,
+    quote_terms: "",
+    quote_notes: "",
+    quote_footer: "",
+    quote_show_descriptions: true,
+    quote_show_discounts: true,
+    quote_show_line_details: true,
     delivery_prefix: "DN-",
     credit_note_prefix: "CN-",
     purchase_order_prefix: "LPO-",
@@ -2834,6 +2991,8 @@ const form = reactive({
     report_show_branch: true,
     report_show_kra_pin: true,
     report_show_tagline: true,
+    report_show_signature: false,
+    report_signature_labels: ["Authorised by", "Received by"],
     report_footer_label: "Confidential · Internal Management Report",
     report_disclaimer: "The amounts shown on this report reflect recorded POS transactions as at this report generation date.",
 
@@ -2864,6 +3023,10 @@ const form = reactive({
     max_open_tabs_per_customer: 2,
     max_unpaid_tabs_per_cashier: 15,
     tab_limit_action: "warn",
+
+    // Return / Credit Note Policy
+    return_window_days: 7,
+    return_allow_owner_override: true,
 });
 
 // Dirty checking
@@ -2964,6 +3127,13 @@ async function fetchBusinessDetails() {
         form.receipt_prefix = data.documents?.receipt_prefix || "RCT-";
         form.quote_prefix = data.documents?.quote_prefix || "QT-";
         form.quote_validity = data.documents?.quote_validity || "30 days";
+        form.quote_validity_days = data.quotation_settings?.validity_days ?? 30;
+        form.quote_terms = data.quotation_settings?.terms || "";
+        form.quote_notes = data.quotation_settings?.notes || "";
+        form.quote_footer = data.quotation_settings?.footer || "";
+        form.quote_show_descriptions = data.quotation_settings?.show_descriptions ?? true;
+        form.quote_show_discounts = data.quotation_settings?.show_discounts ?? true;
+        form.quote_show_line_details = data.quotation_settings?.show_line_details ?? true;
         form.delivery_prefix = data.documents?.delivery_prefix || "DN-";
         form.credit_note_prefix = data.documents?.credit_note_prefix || "CN-";
         form.purchase_order_prefix = data.documents?.purchase_order_prefix || "LPO-";
@@ -2977,6 +3147,10 @@ async function fetchBusinessDetails() {
         form.report_show_branch = data.report?.show_branch ?? true;
         form.report_show_kra_pin = data.report?.show_kra_pin ?? true;
         form.report_show_tagline = data.report?.show_tagline ?? true;
+        form.report_show_signature = data.report?.show_signature ?? false;
+        form.report_signature_labels = Array.isArray(data.report?.signature_labels) && data.report.signature_labels.length
+            ? [...data.report.signature_labels]
+            : ["Authorised by", "Received by"];
         form.report_footer_label = data.report?.footer_label || "Confidential · Internal Management Report";
         form.report_disclaimer = data.report?.disclaimer || "The amounts shown on this report reflect recorded POS transactions as at this report generation date.";
 
@@ -2995,6 +3169,8 @@ async function fetchBusinessDetails() {
         form.timezone = data.locale?.timezone || "Africa/Nairobi";
         form.date_format = data.locale?.date_format || "d M Y";
         form.time_format = data.locale?.time_format || "12h";
+        // Apply this tenant's chosen date/time format app-wide for the session
+        applyTenantLocale(data.locale);
         form.week_starts_on = data.locale?.week_starts_on || data.schedule?.week_starts_on || "monday";
         form.commission_pay_cycle = data.schedule?.pay_cycle || "weekly";
         form.commission_cutoff_day = data.schedule?.cutoff_day || "last";
@@ -3010,6 +3186,10 @@ async function fetchBusinessDetails() {
         form.max_open_tabs_per_customer = data.tab_settings?.max_open_tabs_per_customer ?? 2;
         form.max_unpaid_tabs_per_cashier = data.tab_settings?.max_unpaid_tabs_per_cashier ?? 15;
         form.tab_limit_action = data.tab_settings?.tab_limit_action || "warn";
+
+        // Return / Credit Note Policy
+        form.return_window_days = data.return_settings?.return_window_days ?? 7;
+        form.return_allow_owner_override = data.return_settings?.return_allow_owner_override ?? true;
 
         originalFormSnapshot.value = JSON.stringify(form);
 
@@ -3037,6 +3217,9 @@ async function saveChanges() {
         const payload = {
             ...form,
             commission_biweekly_anchor: form.commission_biweekly_anchor || null,
+            // The older text setting follows the number (9 Dec 2026)
+            quote_validity: form.quote_validity_days ? `${form.quote_validity_days} days` : form.quote_validity,
+            report_signature_labels: (form.report_signature_labels || []).map((l) => String(l || "").trim()).filter(Boolean),
         };
         const response = await businessApi.update(payload);
         const updated = response.data?.data || {};
@@ -3532,6 +3715,57 @@ const tabRuleRows = computed(() => {
         },
     ];
 });
+
+const returnRuleRows = computed(() => [
+    {
+        key: "return_window_days",
+        label: "Return time limit",
+        icon: "ri:calendar-check-line",
+        iconTone: "is-rose",
+        displayValue: Number(form.return_window_days) > 0 ? `${form.return_window_days} days from sale` : "Unlimited (no age limit)",
+        hint: "How many days after checkout a receipt remains open for returns and credit notes.",
+        helpTip: {
+            title: "Return time limit",
+            clue: "Prevents old returns",
+            text: "Sets the maximum days after a sale when items can be returned. Set 7 days for minimarts/bars, 14–30 days for electronics/clothing, or 0 for unlimited.",
+            example: "Default <code>7 days</code>: receipts older than a week cannot be returned by managers.",
+        },
+        control: "number",
+        inputType: "number",
+        min: 0,
+        max: 365,
+        suffix: "Days",
+        modalTitle: "Edit return time limit",
+        modalHelp: "Protects your shop from accidental or fraudulent returns on old receipts. Enter 0 to remove the limit.",
+        presets: [
+            { value: 1, label: "1 day (Same/next day)" },
+            { value: 7, label: "7 days (Default)" },
+            { value: 14, label: "14 days" },
+            { value: 30, label: "30 days" },
+            { value: 0, label: "No limit" },
+        ],
+    },
+    {
+        key: "return_allow_owner_override",
+        label: "Late return exceptions",
+        icon: "ri:user-star-line",
+        iconTone: "is-amber",
+        displayValue: form.return_allow_owner_override ? "Owner can override with note" : "Strict lock for everyone",
+        hint: "Controls whether the business owner can approve a credit note after the return limit.",
+        helpTip: {
+            title: "Late return exceptions",
+            clue: "Owner override",
+            text: "When enabled, managers are still blocked cleanly after the return window, while the business owner can tick an override with a mandatory written reason.",
+            example: "Keep <code>Enabled</code> so you can still handle VIP or warranty exceptions safely.",
+        },
+        control: "radio",
+        modalTitle: "Late return exceptions",
+        options: [
+            { value: true, label: "Owner can override with note (Default)", desc: "Managers stay blocked; owners can approve with a mandatory explanation." },
+            { value: false, label: "Strict lock for everyone", desc: "Blocks all returns once the time window closes." },
+        ],
+    },
+]);
 
 const regionalRows = computed(() => [
     {
@@ -4131,6 +4365,49 @@ onMounted(() => {
 </script>
 
 <style scoped>
+/* Switches sized as on the design board (Kelvin, 28 Nov 2026; here 9 Dec 2026): a 44 x 24 track,
+   fully rounded, an 18px white knob 3px in; blue #2164F3 on, grey #CED4DA off.
+   Same block as Products.Add.vue (scoped styles, so each component carries its own copy). */
+.design-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 24px;
+    padding-left: 0;
+}
+.design-switch .form-check-input {
+    flex-shrink: 0;
+    float: none;
+    width: 44px;
+    height: 24px;
+    margin: 0;
+    cursor: pointer;
+    background-color: #ced4da;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='4' fill='%23fff'/%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-size: 18px 18px;
+    background-position: left 3px center;
+    border: 0;
+    border-radius: 12px;
+    transition: background-color 0.15s ease, background-position 0.15s ease;
+}
+.design-switch .form-check-input:checked,
+.design-switch .form-check-input:focus {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='4' fill='%23fff'/%3e%3c/svg%3e");
+}
+.design-switch .form-check-input:checked {
+    background-color: #2164f3;
+    background-position: right 3px center;
+}
+.design-switch .form-check-input:focus {
+    border: 0;
+    box-shadow: 0 0 0 3px rgba(33, 100, 243, 0.2);
+}
+.design-switch .form-check-input:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
 .business-details-page {
     padding-bottom: 3rem;
 }

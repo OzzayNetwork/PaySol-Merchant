@@ -766,6 +766,16 @@
                                             <span class="d-none d-xl-inline">Reprint</span>
                                         </button>
                                         <button
+                                            v-if="canManageReturns && canOrderBeReturned(rcp)"
+                                            type="button"
+                                            class="btn btn-sm btn-white d-inline-flex align-items-center gap-1 text-danger"
+                                            title="Issue Credit / Return Note"
+                                            @click="openReturnModal(rcp)"
+                                        >
+                                            <Icon icon="ri:refund-2-line" class="font-size-14" />
+                                            <span class="d-none d-xxl-inline">Return</span>
+                                        </button>
+                                        <button
                                             type="button"
                                             class="btn btn-sm btn-white d-inline-flex align-items-center"
                                             title="Download PDF"
@@ -879,6 +889,15 @@
                                 <span>Reprint</span>
                             </button>
                             <button
+                                v-if="canManageReturns && canOrderBeReturned(rcp)"
+                                type="button"
+                                class="btn btn-sm btn-white d-inline-flex align-items-center justify-content-center text-danger"
+                                title="Issue Credit / Return Note"
+                                @click="openReturnModal(rcp)"
+                            >
+                                <Icon icon="ri:refund-2-line" class="font-size-14" />
+                            </button>
+                            <button
                                 type="button"
                                 class="btn btn-sm btn-white d-inline-flex align-items-center justify-content-center"
                                 title="Download PDF"
@@ -944,6 +963,16 @@
             @printed="onReceiptPrinted"
             @order-updated="onOrderVerificationUpdated"
             @verify-error="(msg) => showToast('error', 'Verification Failed', msg)"
+            @returned="onCreditNoteIssued"
+        />
+
+        <!-- Return / Credit Note Modal -->
+        <CreateReturnNoteModal
+            :open="showReturnModal"
+            :order="returnTargetOrder"
+            @close="showReturnModal = false"
+            @created="onCreditNoteIssued"
+            @open-receipt="onOpenReceiptFromReturn"
         />
 
         <!-- Corporate Export & Email Report Modal -->
@@ -1001,8 +1030,11 @@ import ImageToast from "@/components/ImageToast.vue";
 import DateRangePicker from "@/components/DatePickers/datePicker.facebookstyle.vue";
 import ReceiptDetailsModal from "./components/ReceiptDetailsModal.vue";
 import ReceiptsExportModal from "./components/ReceiptsExportModal.vue";
+import CreateReturnNoteModal from "./components/CreateReturnNoteModal.vue";
 import PaymentStatusBadges from "@/components/Payments/PaymentStatus.Badges.vue";
 import { VERIFICATION_FILTERS } from "@/utils/paymentStatus";
+import { useAuthStore } from "@/stores/auth";
+import { canOrderBeReturned } from "./helpers/creditNoteMeta";
 
 // Utils
 import { formatKES } from "@/utils/currency";
@@ -1012,6 +1044,34 @@ import successImage from "@/assets/images/icons/check.png";
 import errorImage from "@/assets/images/icons/error.png";
 
 const route = useRoute();
+const authStore = useAuthStore();
+const canManageReturns = computed(() => {
+    const r = String(authStore.role || authStore.membership?.role || "").toLowerCase();
+    return r === "owner" || r === "manager";
+});
+const showReturnModal = ref(false);
+const returnTargetOrder = ref(null);
+
+function openReturnModal(rcp) {
+    if (!rcp?.id || !canManageReturns.value) return;
+    returnTargetOrder.value = rcp;
+    showReturnModal.value = true;
+}
+
+function onCreditNoteIssued(cn) {
+    showToast("success", "Credit Note Issued", `${cn?.credit_note_number || "Return"} recorded cleanly.`);
+    if (showDetailsModal.value && selectedReceiptId.value) {
+        fetchReceiptDetails(selectedReceiptId.value);
+    }
+    fetchReceipts(page.value);
+}
+
+async function onOpenReceiptFromReturn({ order, mode }) {
+    showReturnModal.value = false;
+    if (order?.id) {
+        await openReceipt(order, mode || "preview");
+    }
+}
 
 // Data & Pagination
 const receipts = ref([]);

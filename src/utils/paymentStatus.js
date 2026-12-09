@@ -18,6 +18,7 @@ export function orderPaymentMeta(status) {
     if (s === "partially_paid" || s === "partial") return { label: "Partly paid", icon: "ri:pie-chart-2-line", cls: "bg-info-subtle text-info" };
     if (s === "partially_refunded") return { label: "Partly refunded", icon: "ri:arrow-go-back-line", cls: "bg-secondary-subtle text-secondary" };
     if (s === "refunded") return { label: "Refunded", icon: "ri:arrow-go-back-line", cls: "bg-secondary-subtle text-secondary" };
+    if (s === "voided") return { label: "Voided", icon: "ri:forbid-2-line", cls: "bg-secondary-subtle text-secondary" };
     return { label: "Unpaid", icon: "ri:close-circle-line", cls: "bg-danger-subtle text-danger" };
 }
 

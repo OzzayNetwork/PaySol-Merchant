@@ -130,6 +130,42 @@ export function getUserPreferences() {
   return { ...userPreferences };
 }
 
+// ==================== TENANT LOCALE SYNC ====================
+
+// Map PHP date() tokens (how the tenant's format is stored, e.g. "d M Y")
+// to dayjs tokens (what the formatters above use, e.g. "DD MMM YYYY").
+const PHP_TO_DAYJS = {
+  d: 'DD', j: 'D', D: 'ddd', l: 'dddd', N: 'E', w: 'd',
+  m: 'MM', n: 'M', M: 'MMM', F: 'MMMM',
+  Y: 'YYYY', y: 'YY',
+  H: 'HH', G: 'H', h: 'hh', g: 'h',
+  i: 'mm', s: 'ss', A: 'A', a: 'a',
+};
+
+export function phpDateToDayjs(php) {
+  if (!php) return null;
+  let out = '';
+  for (const ch of String(php)) out += (PHP_TO_DAYJS[ch] ?? ch);
+  return out;
+}
+
+/**
+ * Apply a tenant's saved locale (from the business/settings payload) to the
+ * app-wide date/time formatters. Accepts the backend's locale object:
+ *   { date_format: 'd M Y', time_format: '12h'|'24h', timezone: 'Africa/Nairobi' }
+ */
+export function applyTenantLocale(locale) {
+  if (!locale) return;
+  const prefs = {};
+  const dj = phpDateToDayjs(locale.date_format);
+  if (dj) prefs.dateFormat = dj;
+  if (locale.time_format) {
+    prefs.timeFormat = (locale.time_format === '24h' || locale.time_format === 'H:i') ? '24h' : '12h';
+  }
+  if (locale.timezone) prefs.timezone = locale.timezone;
+  if (Object.keys(prefs).length) setUserPreferences(prefs);
+}
+
 /**
  * Reset to default preferences
  */

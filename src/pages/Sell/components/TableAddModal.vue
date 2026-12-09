@@ -14,9 +14,11 @@
           <div class="modal-header border-bottom px-4 py-3">
             <div>
               <h5 class="modal-title fw-bold text-dark fs-5 mb-0" id="addTableModalLabel">
-                {{ title }}
+                {{ isEditMode ? `Edit Table ${table?.table_number || ''}` : title }}
               </h5>
-              <small class="text-muted font-size-12">Register a new dining or lounge table for this branch</small>
+              <small class="text-muted font-size-12">
+                {{ isEditMode ? 'Update seating capacity, floor shape, section, or assigned waiter' : 'Register a new dining or lounge table for this branch' }}
+              </small>
             </div>
             <button
               type="button"
@@ -33,8 +35,9 @@
               <fieldset :disabled="tableAddLoading">
                 <!-- Table Number (required, live uniqueness check) -->
                 <div class="mb-3">
-                  <label for="tenantTableNumber" class="form-label fw-semibold text-dark font-size-13 mb-1">
-                    Table Number <span class="text-danger">*</span>
+                  <label for="tenantTableNumber" class="form-label fw-semibold text-dark font-size-13 mb-1 d-inline-flex align-items-center gap-1">
+                    <span>Table Number <span class="text-danger">*</span></span>
+                    <FieldHelpTip text="Short name guests and cashiers recognise quickly, like T-01, Patio-2, or VIP-A." />
                   </label>
                   <input
                     type="text"
@@ -49,7 +52,7 @@
                     required
                   />
                   <small v-if="!tableExists" class="text-muted d-block mt-1 font-size-12">
-                    A unique identifier for this table. Keep it short.
+                    Keep it short so it stays legible on your floor map and receipts.
                   </small>
                 </div>
 
@@ -125,9 +128,9 @@
 
                 <!-- Capacity + Min Capacity -->
                 <div class="row g-3 mb-3">
-                  <div class="col-sm-6">
+                  <div class="col-6">
                     <label for="tenantTableCapacity" class="form-label fw-semibold text-dark font-size-13 mb-1">
-                      Capacity
+                      Seats (Capacity)
                     </label>
                     <input
                       type="number"
@@ -139,9 +142,9 @@
                       max="100"
                     />
                   </div>
-                  <div class="col-sm-6">
+                  <div class="col-6">
                     <label for="tenantTableMinCapacity" class="form-label fw-semibold text-dark font-size-13 mb-1">
-                      Min. Capacity
+                      Min. Party
                     </label>
                     <input
                       type="number"
@@ -160,19 +163,66 @@
                   </div>
                 </div>
 
+                <!-- Floor Plan Shape -->
+                <div class="mb-3">
+                  <label class="form-label fw-semibold text-dark font-size-13 mb-1 d-inline-flex align-items-center gap-1">
+                    <span>Floor Plan Shape</span>
+                    <FieldHelpTip text="Controls how this table and its chairs appear on your 2D floor layout." />
+                  </label>
+                  <div class="row g-2">
+                    <div v-for="sh in TABLE_SHAPES" :key="sh.key" class="col-4 col-sm">
+                      <button
+                        type="button"
+                        class="btn w-100 py-2 px-1 d-flex flex-column align-items-center gap-1 font-size-11 fw-semibold ps-shape-btn"
+                        :class="tableShape === sh.key ? 'btn-soft-primary border border-primary-subtle text-primary' : 'btn-white text-muted'"
+                        @click="tableShape = sh.key"
+                      >
+                        <Icon :icon="sh.icon" class="fs-5" />
+                        <span class="text-truncate mw-100">{{ sh.label }}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Assigned Waiter (optional, shown when staff list passed) -->
+                <div v-if="staffList.length > 0" class="mb-3">
+                  <label for="tenantTableWaiter" class="form-label fw-semibold text-dark font-size-13 mb-1">
+                    Assigned Waiter / Host <span class="text-muted fw-normal">(Optional)</span>
+                  </label>
+                  <select id="tenantTableWaiter" v-model="assignedWaiterId" class="form-select">
+                    <option value="">Any server / Unassigned</option>
+                    <option v-for="person in staffList" :key="person.user_id || person.id" :value="String(person.user_id)">
+                      {{ person.name }} ({{ person.role_label || person.role }})
+                    </option>
+                  </select>
+                </div>
+
                 <!-- Notes / Description -->
-                <div class="mb-0">
+                <div class="mb-3">
                   <label for="tenantTableNotes" class="form-label fw-semibold text-dark font-size-13 mb-1">
                     Notes <span class="text-muted fw-normal">(Optional)</span>
                   </label>
                   <textarea
                     id="tenantTableNotes"
                     class="form-control"
-                    placeholder="Notes about this table..."
+                    placeholder="Window corner, power outlet nearby, wheelchair accessible..."
                     rows="2"
                     v-model="tableNotes"
                     maxlength="500"
                   ></textarea>
+                </div>
+
+                <!-- Active toggle (edit mode) -->
+                <div v-if="isEditMode" class="form-check form-switch mb-0">
+                  <input
+                    id="tenantTableActiveSwitch"
+                    v-model="tableIsActive"
+                    class="form-check-input cursor-pointer"
+                    type="checkbox"
+                  />
+                  <label class="form-check-label font-size-13 text-dark fw-medium cursor-pointer" for="tenantTableActiveSwitch">
+                    Table active on floor plan &amp; Counter POS
+                  </label>
                 </div>
               </fieldset>
             </form>
@@ -181,6 +231,16 @@
           <!-- Footer -->
           <div class="modal-footer border-top px-4 py-3 d-flex justify-content-end gap-2">
             <button
+              v-if="isEditMode"
+              type="button"
+              class="btn btn-white"
+              data-bs-dismiss="modal"
+              :disabled="tableAddLoading"
+            >
+              Cancel
+            </button>
+            <button
+              v-else
               type="button"
               class="btn btn-white"
               :disabled="tableAddLoading || !isDirty"
@@ -200,7 +260,7 @@
                 role="status"
                 aria-hidden="true"
               ></span>
-              <span>{{ tableAddLoading ? 'Saving...' : confirmText }}</span>
+              <span>{{ tableAddLoading ? 'Saving...' : isEditMode ? 'Save Changes' : confirmText }}</span>
             </button>
           </div>
         </div>
@@ -219,10 +279,13 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, onMounted, onBeforeUnmount } from "vue";
+import { ref, computed, watch, nextTick, onMounted, onBeforeUnmount } from "vue";
+import { Icon } from "@iconify/vue";
 import tablesApi from "@/api/tables";
 import { useShiftStore } from "@/stores/shift";
 import ImageToast from "@/components/ImageToast.vue";
+import FieldHelpTip from "@/components/Guidance/FieldHelpTip.vue";
+import { TABLE_SHAPES, TABLE_SHAPE_MAP, getTableFootprint } from "@/pages/Sell/helpers/tableMeta";
 import successImage from "@/assets/images/icons/check.png";
 import errorImage from "@/assets/images/icons/error.png";
 
@@ -232,9 +295,14 @@ const props = defineProps({
   confirmText: { type: String, default: "Save Table" },
   showSelect: { type: Boolean, default: true },
   existingTables: { type: Array, default: () => [] },
+  table: { type: Object, default: null },
+  branchId: { type: [Number, String], default: null },
+  defaultSectionId: { type: String, default: "" },
+  defaultPosition: { type: Object, default: null },
+  staffList: { type: Array, default: () => [] },
 });
 
-const emit = defineEmits(["table-added", "table-selected"]);
+const emit = defineEmits(["table-added", "table-updated", "table-selected", "close"]);
 
 const shiftStore = useShiftStore();
 
@@ -246,7 +314,12 @@ const tableLabel = ref("");
 const tableSection = ref("");
 const tableCapacity = ref(4);
 const tableMinCapacity = ref(1);
+const tableShape = ref("square");
+const assignedWaiterId = ref("");
 const tableNotes = ref("");
+const tableIsActive = ref(true);
+
+const isEditMode = computed(() => Boolean(props.table?.id));
 
 const availableSections = ref([]);
 const branchTables = ref([]);
@@ -271,6 +344,8 @@ function showToast(status, title, message) {
 
 function resolveBranchId() {
   return (
+    props.branchId ||
+    props.table?.branch_id ||
     shiftStore.activeShift?.branch_id ||
     shiftStore.selectedBranchId ||
     (shiftStore.branches?.length
@@ -286,6 +361,8 @@ const isDirty = computed(
     tableLabel.value.trim() !== "" ||
     tableSection.value.trim() !== "" ||
     tableNotes.value.trim() !== "" ||
+    tableShape.value !== "square" ||
+    assignedWaiterId.value !== "" ||
     tableCapacity.value !== 4 ||
     tableMinCapacity.value !== 1
 );
@@ -307,7 +384,9 @@ function handleTableNumberTyping() {
 
   const pool = branchTables.value.length ? branchTables.value : props.existingTables;
   const match = pool.find(
-    (t) => String(t.table_number || "").trim().toLowerCase() === needle
+    (t) =>
+      String(t.id) !== String(props.table?.id || "") &&
+      String(t.table_number || "").trim().toLowerCase() === needle
   );
 
   if (match) {
@@ -332,16 +411,54 @@ function hideModal() {
   }
 }
 
+function applyFormFromProps() {
+  if (props.table?.id) {
+    const t = props.table;
+    tableNumber.value = t.table_number || "";
+    tableLabel.value = t.label || "";
+    const matchedSec =
+      t.section?.name ||
+      availableSections.value.find((s) => String(s.id) === String(t.section_id))?.name ||
+      "";
+    tableSection.value = matchedSec;
+    tableCapacity.value = Number(t.capacity) || 4;
+    tableMinCapacity.value = Number(t.min_capacity) || 1;
+    tableShape.value = TABLE_SHAPE_MAP[t.shape] ? t.shape : "square";
+    assignedWaiterId.value = t.assigned_waiter_id ? String(t.assigned_waiter_id) : "";
+    tableNotes.value = t.notes || "";
+    tableIsActive.value = t.is_active !== false;
+    tableExists.value = false;
+    existingTableId.value = null;
+    return;
+  }
+
+  clearFormValuesOnly();
+  if (props.defaultSectionId) {
+    const sec = availableSections.value.find((s) => String(s.id) === String(props.defaultSectionId));
+    if (sec) tableSection.value = sec.name;
+  }
+}
+
 function clearFormValuesOnly() {
   tableNumber.value = "";
   tableLabel.value = "";
   tableSection.value = "";
   tableCapacity.value = 4;
   tableMinCapacity.value = 1;
+  tableShape.value = "square";
+  assignedWaiterId.value = "";
   tableNotes.value = "";
+  tableIsActive.value = true;
   tableExists.value = false;
   existingTableId.value = null;
 }
+
+watch(
+  () => props.table,
+  () => {
+    applyFormFromProps();
+  }
+);
 
 async function resetForm() {
   clearFormValuesOnly();
@@ -361,6 +478,13 @@ async function loadMetadata() {
     ]);
     availableSections.value = secRes.data?.data || [];
     branchTables.value = tblRes.data?.data || [];
+    if (isEditMode.value && !tableSection.value && props.table?.section_id) {
+      const matched = availableSections.value.find((s) => String(s.id) === String(props.table.section_id));
+      if (matched) tableSection.value = matched.name;
+    } else if (!isEditMode.value && !tableSection.value && props.defaultSectionId) {
+      const matched = availableSections.value.find((s) => String(s.id) === String(props.defaultSectionId));
+      if (matched) tableSection.value = matched.name;
+    }
     handleTableNumberTyping();
   } catch (err) {
     console.warn("Could not load table sections/metadata:", err);
@@ -388,7 +512,11 @@ async function handleSubmit() {
   }
 
   tableAddLoading.value = true;
-  showToast("loading", "Saving Table", `Creating table ${number}...`);
+  showToast(
+    "loading",
+    isEditMode.value ? "Updating Table" : "Saving Table",
+    isEditMode.value ? `Saving changes to ${number}...` : `Creating table ${number}...`
+  );
 
   try {
     // Resolve or create section if provided
@@ -413,39 +541,70 @@ async function handleSubmit() {
       }
     }
 
+    const cap = tableCapacity.value ? Number(tableCapacity.value) : 4;
+    const fp = getTableFootprint({ shape: tableShape.value, capacity: cap });
+
     const payload = {
       branch_id: Number(branchId),
       table_number: number,
       section_id: sectionId,
       label: tableLabel.value.trim() || null,
-      capacity: tableCapacity.value ? Number(tableCapacity.value) : 4,
+      capacity: cap,
       min_capacity: tableMinCapacity.value ? Number(tableMinCapacity.value) : 1,
+      shape: tableShape.value || "square",
+      assigned_waiter_id: assignedWaiterId.value ? Number(assignedWaiterId.value) : null,
       notes: tableNotes.value.trim() || null,
     };
 
-    const res = await tablesApi.createTable(payload);
-    const created = res.data?.data || res.data;
+    if (isEditMode.value) {
+      payload.is_active = tableIsActive.value;
+      if (props.table.shape !== tableShape.value || props.table.capacity !== cap) {
+        payload.width = fp.width;
+        payload.height = fp.height;
+      }
+      const res = await tablesApi.updateTable(props.table.id, payload);
+      const updated = res.data?.data || res.data;
 
-    showToast(
-      "success",
-      "Table Created",
-      `<strong>Table ${created?.table_number || number}</strong> was added successfully.`
-    );
+      showToast(
+        "success",
+        "Table Updated",
+        `<strong>Table ${updated?.table_number || number}</strong> has been updated.`
+      );
+      hideModal();
+      emit("table-updated", updated);
+      clearFormValuesOnly();
+    } else {
+      if (props.defaultPosition && props.defaultPosition.posX != null && props.defaultPosition.posY != null) {
+        payload.pos_x = Math.round(props.defaultPosition.posX);
+        payload.pos_y = Math.round(props.defaultPosition.posY);
+      }
+      payload.width = fp.width;
+      payload.height = fp.height;
 
-    hideModal();
-    emit("table-added", created);
-    if (created?.id) {
-      emit("table-selected", created.id);
+      const res = await tablesApi.createTable(payload);
+      const created = res.data?.data || res.data;
+
+      showToast(
+        "success",
+        "Table Created",
+        `<strong>Table ${created?.table_number || number}</strong> was added successfully.`
+      );
+
+      hideModal();
+      emit("table-added", created);
+      if (created?.id) {
+        emit("table-selected", created.id);
+      }
+      clearFormValuesOnly();
     }
-    clearFormValuesOnly();
   } catch (err) {
     const apiData = err?.response?.data;
     const fieldErrors = apiData?.errors;
     const msg =
       (fieldErrors && Object.values(fieldErrors).flat()[0]) ||
       apiData?.message ||
-      "Failed to create table. Please try again.";
-    showToast("error", "Could Not Create Table", msg);
+      `Failed to ${isEditMode.value ? "update" : "create"} table. Please try again.`;
+    showToast("error", isEditMode.value ? "Could Not Update Table" : "Could Not Create Table", msg);
   } finally {
     tableAddLoading.value = false;
   }
@@ -459,11 +618,13 @@ onMounted(() => {
   if (!el) return;
 
   onShownHandler = () => {
+    applyFormFromProps();
     loadMetadata();
     nextTick(() => tableNumberInputRef.value?.focus());
   };
   onHiddenHandler = () => {
     clearFormValuesOnly();
+    emit("close");
   };
 
   el.addEventListener("shown.bs.modal", onShownHandler);

@@ -344,3 +344,75 @@ export async function extractBlobApiError(error, fallback = 'Please try again.')
     }
     return msg || fallback
 }
+
+// Detect whether an item/product represents a service (used in Counter cart, grid, list, and modals)
+export function isServiceProduct(product) {
+    if (!product) return false
+    const type = String(product.type || '').toLowerCase()
+    return type === 'service' || Boolean(product.needs_provider)
+}
+
+// Neutral placeholder palette matching packaging.svg (#d1d5db / #e5e7eb on #f8f9fa)
+export const PLACEHOLDER_NEUTRAL_TONE = {
+    bg: '#f8f9fa',
+    color: '#b0b7c3',
+    border: '#e5e7eb',
+}
+
+// Service-aware placeholder icon & neutral palette for items without an uploaded photo
+const SERVICE_PLACEHOLDER_MATCHERS = [
+    {
+        pattern: /\b(hair|haircut|cut|trim|shave|fade|beard|braid|blow|weave|dread|barber|salon|loc|retouch|dye|style)\b/i,
+        icon: 'ri:scissors-2-line',
+        label: 'Salon & barber service',
+    },
+    {
+        pattern: /\b(spa|massage|facial|manicure|pedicure|nail|scrub|makeup|lash|brow|beauty|wellness|sauna)\b/i,
+        icon: 'ri:sparkling-2-line',
+        label: 'Spa & beauty service',
+    },
+    {
+        pattern: /\b(car|wash|detail|polish|tyre|tire|oil|lube|valet|engine|auto|bike|boda)\b/i,
+        icon: 'ri:car-line',
+        label: 'Auto & wash service',
+    },
+    {
+        pattern: /\b(repair|fix|install|setup|diagnostic|tailor|alter|sew|laundry|clean|iron|press|screen|phone)\b/i,
+        icon: 'ri:tools-line',
+        label: 'Repair & care service',
+    },
+]
+
+export function getProductPlaceholder(product) {
+    if (!isServiceProduct(product)) {
+        return {
+            isService: false,
+            icon: 'ri:box-3-line',
+            ...PLACEHOLDER_NEUTRAL_TONE,
+            label: 'Product',
+        }
+    }
+
+    const catText = typeof product?.category === 'object' && product?.category !== null
+        ? (product.category.name || '')
+        : (product?.category || '')
+    const haystack = `${product?.name || ''} ${product?.category_name || ''} ${catText}`.trim()
+
+    for (const matcher of SERVICE_PLACEHOLDER_MATCHERS) {
+        if (matcher.pattern.test(haystack)) {
+            return {
+                isService: true,
+                icon: matcher.icon,
+                ...PLACEHOLDER_NEUTRAL_TONE,
+                label: matcher.label,
+            }
+        }
+    }
+
+    return {
+        isService: true,
+        icon: 'ri:customer-service-2-line',
+        ...PLACEHOLDER_NEUTRAL_TONE,
+        label: 'Service',
+    }
+}
